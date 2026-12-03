@@ -63,13 +63,23 @@ def collect_feedback_batch(
                 if external_id is not None:
                     if not isinstance(external_id, str) or not external_id.strip():
                         raise ValueError("external_id_invalid")
-                    external_id = external_id[:200]
+                    if len(external_id) > 200:
+                        raise ValueError("external_id_invalid")
                     existing = db.query(Feedback.id).filter_by(
                         tenant_id=tenant_id, source=source, external_id=external_id
                     ).first()
                     if existing:
                         duplicates += 1
                         continue
+
+                for field_name, max_length in (
+                    ("branch_id", 100), ("product_id", 100), ("customer_ref", 160)
+                ):
+                    value = raw.get(field_name)
+                    if value is not None and (
+                        not isinstance(value, str) or len(value) > max_length
+                    ):
+                        raise ValueError(f"{field_name}_invalid")
 
                 occurred = raw.get("occurred_at")
                 if isinstance(occurred, str):
@@ -107,7 +117,7 @@ def collect_feedback_batch(
                 accepted += 1
             except (ValueError, TypeError, KeyError) as exc:
                 failed += 1
-                failure_details.append({"row": row_index, "reason": str(exc)[:80]})
+                failure_details.append({"row": row_index, "reason": type(exc).__name__})
 
         run = CollectionRun(
             id=run_id,
