@@ -8,6 +8,7 @@ from cfi.api.routes.imports import router as imports_router
 from cfi.api.routes.operations import router as operations_router
 from cfi.api.routes.qr import router as qr_router
 from cfi.core.bootstrap import create_schema
+from cfi.core.config import get_settings
 
 app = FastAPI(
     title="Coffee Feedback Intelligence API",
