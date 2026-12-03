@@ -33,6 +33,8 @@ services:
       CFI_CUSTOMER_PORTAL_BASE_URL: ${CFI_CUSTOMER_PORTAL_BASE_URL:?Set customer portal URL}
       CFI_CORS_ORIGINS: ${CFI_CORS_ORIGINS:?Set allowed dashboard and portal origins}
       CFI_EXTERNAL_AI_ENABLED: ${CFI_EXTERNAL_AI_ENABLED:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
     ports:
