@@ -1,5 +1,11 @@
 from datetime import datetime
+from typing import Literal
+
 from pydantic import BaseModel, Field
+
+
+IssueStatus = Literal["open", "in_progress", "blocked", "resolved", "closed"]
+IssuePriority = Literal["low", "medium", "high", "critical"]
 
 
 class CollectionStart(BaseModel):
@@ -14,15 +20,15 @@ class AnalysisOptions(BaseModel):
 
 class IssueCreate(BaseModel):
     title: str = Field(min_length=3, max_length=240)
-    description: str = ""
-    priority: str = "medium"
-    owner: str | None = None
+    description: str = Field(default="", max_length=10000)
+    priority: IssuePriority = "medium"
+    owner: str | None = Field(default=None, max_length=160)
     due_at: datetime | None = None
-    evidence_ids: list[str] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(default_factory=list, max_length=100)
 
 
 class IssueUpdate(BaseModel):
-    status: str | None = None
-    owner: str | None = None
-    priority: str | None = None
+    status: IssueStatus | None = None
+    owner: str | None = Field(default=None, max_length=160)
+    priority: IssuePriority | None = None
     due_at: datetime | None = None
