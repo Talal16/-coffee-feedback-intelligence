@@ -1,0 +1,64 @@
+from io import BytesIO
+from uuid import uuid4
+import qrcode
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
+from cfi.db.models import QRTarget
+from cfi.db.session import get_db
+from cfi.services.collection import collect_feedback_batch
+
+router = APIRouter(tags=["qr-feedback"])
+
+
+class QRCreate(BaseModel):
+    label: str = Field(min_length=2, max_length=160)
+    branch_id: str | None = None
+    product_id: str | None = None
+
+
+class PublicQRFeedback(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    text: str = Field(default="", max_length=4000)
+
+
+@router.post("/qr/targets", status_code=201)
+def create_qr_target(payload: QRCreate, principal: TenantPrincipal = Depends(get_tenant_principal),
+                     db: Session = Depends(get_db)):
+    from cfi.services.collection import ensure_tenant
+    ensure_tenant(db, principal.tenant_id)
+    token = uuid4().hex + uuid4().hex
+    target = QRTarget(id=str(uuid4()), token=token, tenant_id=principal.tenant_id,
+                      label=payload.label, branch_id=payload.branch_id, product_id=payload.product_id)
+    db.add(target); db.commit(); db.refresh(target)
+    return {"id": target.id, "label": target.label, "token": token,
+            "feedback_url": f"/api/v1/public/qr/{token}/feedback",
+            "qr_image_url": f"/api/v1/qr/targets/{target.id}/image"}
+
+
+@router.get("/qr/targets/{target_id}/image")
+def qr_image(target_id: str, principal: TenantPrincipal = Depends(get_tenant_principal),
+             db: Session = Depends(get_db)):
+    target = db.query(QRTarget).filter_by(id=target_id, tenant_id=principal.tenant_id).first()
+    if target is None:
+        raise HTTPException(status_code=404, detail="QR target not found")
+    image = qrcode.make(f"/api/v1/public/qr/{target.token}/feedback")
+    output = BytesIO(); image.save(output, format="PNG"); output.seek(0)
+    return StreamingResponse(output, media_type="image/png")
+
+
+@router.post("/public/qr/{token}/feedback", status_code=201)
+def submit_qr_feedback(token: str, payload: PublicQRFeedback, db: Session = Depends(get_db)):
+    target = db.query(QRTarget).filter_by(token=token, active=True).first()
+    if target is None:
+        raise HTTPException(status_code=404, detail="Feedback QR is unavailable")
+    record = {"rating": payload.rating, "text": payload.text, "branch_id": target.branch_id,
+              "product_id": target.product_id, "qr_target_id": target.id}
+    run, accepted, failed = collect_feedback_batch(
+        db, target.tenant_id, "qr", [record], permissions_verified=True
+    )
+    if accepted != 1:
+        raise HTTPException(status_code=422, detail="Feedback could not be accepted")
+    return {"status": "received", "message": "Thank you for your feedback"}
