@@ -18,7 +18,10 @@ export default function App() {
   const [assistantAnswer, setAssistantAnswer] = useState("");
   const [assistantEvidence, setAssistantEvidence] = useState<string[]>([]);
   const [confirmExternal, setConfirmExternal] = useState(false);
-  const [assistantLoading, setAssistantLoading] = useState(false);\n  const [analysisConsent, setAnalysisConsent] = useState(false);\n  const [analysisLoading, setAnalysisLoading] = useState(false);\n  const [analysisStatus, setAnalysisStatus] = useState("");
+  const [assistantLoading, setAssistantLoading] = useState(false);
+  const [analysisConsent, setAnalysisConsent] = useState(false);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [analysisStatus, setAnalysisStatus] = useState("");
 
   async function load() {
     if (!apiKey.trim()) { setError("Add your tenant API key to connect this dashboard."); return; }
@@ -38,7 +41,20 @@ export default function App() {
     finally { setLoading(false); }
   }
 
-  async function runQuality() {\n    if (!apiKey.trim()) return;\n    setAnalysisLoading(true); setAnalysisStatus(""); setError("");\n    try { const response = await fetch(`${API}/quality/validate`, {method:"POST", headers:{Authorization:`Bearer ${apiKey}`}}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Quality validation failed."); setAnalysisStatus(`${result.accepted_count} accepted · ${result.quarantined_count} quarantined`); await load(); }\n    catch(e){setError(e instanceof Error?e.message:"Quality validation failed.");} finally{setAnalysisLoading(false);}\n  }\n  async function runAnalysis(useGemini:boolean) {\n    if (!apiKey.trim() || (useGemini && !analysisConsent)) return;\n    setAnalysisLoading(true); setAnalysisStatus(""); setError("");\n    try { const response=await fetch(`${API}/analysis/run`,{method:"POST",headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({confirm_external_processing:useGemini})}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Analysis failed."); setAnalysisStatus(`Analysis completed using ${result.provider} · ${result.records_covered} records`); await load(); }\n    catch(e){setError(e instanceof Error?e.message:"Analysis failed.");} finally{setAnalysisLoading(false);}\n  }\n\n  async function askAssistant() {
+  async function runQuality() {
+    if (!apiKey.trim()) return;
+    setAnalysisLoading(true); setAnalysisStatus(""); setError("");
+    try { const response = await fetch(`${API}/quality/validate`, {method:"POST", headers:{Authorization:`Bearer ${apiKey}`}}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Quality validation failed."); setAnalysisStatus(`${result.accepted_count} accepted · ${result.quarantined_count} quarantined`); await load(); }
+    catch(e){setError(e instanceof Error?e.message:"Quality validation failed.");} finally{setAnalysisLoading(false);}
+  }
+  async function runAnalysis(useGemini:boolean) {
+    if (!apiKey.trim() || (useGemini && !analysisConsent)) return;
+    setAnalysisLoading(true); setAnalysisStatus(""); setError("");
+    try { const response=await fetch(`${API}/analysis/run`,{method:"POST",headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({confirm_external_processing:useGemini})}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Analysis failed."); setAnalysisStatus(`Analysis completed using ${result.provider} · ${result.records_covered} records`); await load(); }
+    catch(e){setError(e instanceof Error?e.message:"Analysis failed.");} finally{setAnalysisLoading(false);}
+  }
+
+  async function askAssistant() {
     if (!apiKey.trim() || !assistantQuestion.trim() || !confirmExternal) return;
     setAssistantLoading(true); setAssistantAnswer(""); setError("");
     try {
