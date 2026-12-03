@@ -20,7 +20,7 @@ def collect_feedback_batch(db: Session, tenant_id: str, source: str, records: li
         raise PermissionError("Connector permissions must be verified before collection")
     ensure_tenant(db, tenant_id)
     run_id = str(uuid4())
-    accepted = failed = 0
+    accepted = failed = 0\n    failure_details = []\n    row_index = 0
     for item in records:
         try:
             raw = dict(item)
@@ -39,7 +39,7 @@ def collect_feedback_batch(db: Session, tenant_id: str, source: str, records: li
                 raise ValueError("rating_out_of_range")
             if not isinstance(canonical["text"], str):
                 raise ValueError("text_must_be_string")
-            fingerprint = hashlib.sha256(json.dumps(raw, sort_keys=True, default=str).encode()).hexdigest()
+            fingerprint_payload = {"source": source, "external_id": raw.get("external_id"), "raw": raw}\n            if not raw.get("external_id"):\n                fingerprint_payload["ingest_nonce"] = str(uuid4())\n            fingerprint = hashlib.sha256(json.dumps(fingerprint_payload, sort_keys=True, default=str).encode()).hexdigest()
             exists = db.query(Feedback).filter_by(
                 tenant_id=tenant_id, source=source, content_hash=fingerprint
             ).first()
@@ -64,7 +64,7 @@ def collect_feedback_batch(db: Session, tenant_id: str, source: str, records: li
         status="completed" if failed == 0 else "partial", collected=accepted, failed=failed,
         permissions_verified=True, metadata_preserved=True,
         manifest={"records_collected": accepted, "records_failed": failed,
-                  "analysis_status": "pending", "raw_metadata_preserved": True},
+                  "analysis_status": "pending", "raw_metadata_preserved": True,\n                  "failure_details": failure_details},
     )
     db.add(run)
     db.commit()
