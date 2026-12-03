@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -10,10 +12,20 @@ from cfi.api.routes.qr import router as qr_router
 from cfi.core.bootstrap import create_schema
 from cfi.core.config import get_settings
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # SQLite/dev convenience only. Production startup never mutates the schema.
+    if get_settings().app_env == "development":
+        create_schema()
+    yield
+
+
 app = FastAPI(
     title="Coffee Feedback Intelligence API",
-    version="0.2.0",
+    version="0.3.0",
     description="Feedback → Intelligence → Action → Improvement",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -23,11 +35,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Authorization", "Content-Type"],
 )
-
-
-@app.on_event("startup")
-def startup() -> None:
-    create_schema()
 
 
 app.include_router(health_router, prefix="/api/v1")
