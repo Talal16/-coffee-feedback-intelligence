@@ -72,3 +72,22 @@ def test_collection_normalizes_naive_timestamps_to_utc():
     )
     record = db.query(Feedback).filter_by(tenant_id="tenant-time").one()
     assert record.occurred_at.replace(tzinfo=timezone.utc).utcoffset().total_seconds() == 0
+
+
+def test_collection_quarantines_bad_rows_without_leaking_input_values():
+    from cfi.db.models import Feedback
+
+    db = make_db()
+    run, accepted, failed = collect_feedback_batch(
+        db, "tenant-partial", "csv",
+        [
+            {"external_id": "good-1", "text": "valid"},
+            {"external_id": "bad-1", "text": {"private": "do-not-log"}},
+            {"external_id": "good-2", "text": "also valid"},
+        ],
+        True,
+    )
+    assert accepted == 2 and failed == 1
+    assert db.query(Feedback).filter_by(tenant_id="tenant-partial").count() == 2
+    assert run.manifest["failure_details"] == [{"row": 2, "reason": "TypeError"}]
+    assert "do-not-log" not in str(run.manifest)
