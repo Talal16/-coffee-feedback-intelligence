@@ -1,0 +1,3 @@
+# Privacy & Data Governance
+
+Customer reviews, orders, feedback, and PII remain in the customer's own deployment by default. Central lead registry is separate and receives only explicitly submitted signup data with consent; separate support consent from marketing consent. Anonymous QR feedback supported. Optional profiles/order association require transparent purpose and lawful consent. Define retention, deletion, export, access, correction, incident processes. Minimize data. Diagnostics redact secrets/PII. Support access is scoped, time-limited, audited, revocable. External AI requires tenant opt-in and disclosure. No customer data in public repo.
