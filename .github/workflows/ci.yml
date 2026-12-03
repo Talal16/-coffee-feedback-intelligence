@@ -42,3 +42,17 @@ jobs:
           node-version: "20"
       - run: npm install
       - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t cfi-api:ci .
+      - name: Validate Docker Compose configuration
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          CFI_TENANT_API_KEYS: ci-tenant=ci-only-secret
+          CFI_PUBLIC_BASE_URL: http://localhost:8000
+          CFI_CUSTOMER_PORTAL_BASE_URL: http://localhost:8081
+          CFI_CORS_ORIGINS: http://localhost:8080,http://localhost:8081
+        run: docker compose -f deployment/docker/docker-compose.yml config --quiet
