@@ -2,27 +2,32 @@
 
 This page distinguishes working code from planned product scope. It is updated as code lands.
 
-## Working foundation
-- FastAPI application and health endpoint.
-- SQLAlchemy persistence, SQLite development default, PostgreSQL driver dependency.
-- Tenant-scoped API key authentication (per-deployment configuration; development-only fixed key fallback).
-- Feedback ingestion API and immutable raw payload retention.
-- Authorized CSV import endpoint with a 5 MB cap and explicit import permission confirmation.
-- Dynamic QR target creation, QR PNG rendering, and anonymous mobile-first customer feedback portal.
-- Tenant-scoped read-only GPT assistant endpoint with deployment-level external-AI enablement plus per-request confirmation; bounded evidence retrieval, no arbitrary SQL or mutation.
-- Collection permission gate and run manifest.
-- Separate quality validation and deterministic baseline analysis services.
-- Issue create/list/update endpoints scoped by tenant.
-- React dashboard foundation for feedback, latest analysis, connection state, and empty states.
-- Initial unit tests for stage separation, permission gate, and tenant-scoped analysis.
+## Implemented in the current core-platform branch
+- FastAPI application with tenant API-key authentication and tenant-scoped feedback/issue/analysis queries.
+- SQLAlchemy persistence models for tenants, feedback, collection runs, analysis runs, issues and QR targets.
+- Authorized CSV ingestion with size cap, permission confirmation, row-level validation and import manifest.
+- Batch collection preserves raw payloads, records safe row-level failure reasons, normalizes timezone-naive timestamps to UTC, and detects repeat source IDs.
+- Separate quality validation and deterministic baseline analysis; no AI semantics are claimed by the baseline.
+- Optional Gemini Flash analysis and read-only OpenAI assistant with deployment enablement and per-request external-processing confirmation.
+- Dynamic QR target creation, QR PNG generation, and anonymous customer portal.
+- React dashboard and customer portal build pipelines.
+- Alembic migration framework and initial schema migration; production startup no longer calls `create_all`.
+- Issue status/priority values constrained by Pydantic schemas.
+- Unit tests for collection/quality/analysis separation, tenant scoping, auth fallback and issue validation.
 
 ## Not yet production-complete
-- User identity, invitations, RBAC, MFA, API-key rotation UI, database row-level security.
-- Durable queue, workers, scheduler, retries, incremental connector cursors, webhook signing.
-- Official integrations and OAuth consent flows.
-- Gemini Flash semantic analysis adapter, tenant-persisted AI consent, per-tenant budgets and usage metering.
-- Durable asynchronous GPT assistant jobs, citations validation, conversation history, approval workflow, and provider failover.
+- Full integration test run and CI result for this branch (must be verified before merge).
+- Database row-level security, user identity, invitations, RBAC, MFA and API-key rotation UI.
+- Durable queue, workers, scheduler, retries, incremental connector cursors and signed webhooks.
+- Official OAuth integrations and provider verification.
+- Per-tenant AI consent persistence, budgets, usage metering, idempotent analysis freshness and async assistant jobs.
+- Assistant citations validation, conversation history, approval workflow and provider failover.
 - QR printable PDF templates, survey customization, abuse/rate limiting, accessibility and E2E portal coverage.
 - Customer/order/product/branch management APIs and consent workflows.
-- Local Agent, credential vault, support registry/Telegram, Railway deployment automation.
-- E2E/browser tests, backup restore, security testing, production observability.
+- Local Agent credential vault, support registry/Telegram and Railway deployment automation.
+- E2E/browser tests, backup restore, security testing and production observability.
+
+## Required release gate
+Do not deploy production until `alembic upgrade head`, database backup/restore, tenant-isolation tests,
+secret/dependency scanning, API rate limits, and end-to-end import → quality → analysis → dashboard tests
+have been completed and reviewed.
