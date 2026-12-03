@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from cfi.api.routes.assistant import router as assistant_router
 from cfi.api.routes.feedback import router as feedback_router
 from cfi.api.routes.health import router as health_router
 from cfi.api.routes.imports import router as imports_router
@@ -21,6 +22,7 @@ def startup() -> None:
 
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(feedback_router, prefix="/api/v1")
+app.include_router(assistant_router, prefix="/api/v1")
 app.include_router(operations_router, prefix="/api/v1")
 app.include_router(qr_router, prefix="/api/v1")
 app.include_router(imports_router, prefix="/api/v1")
