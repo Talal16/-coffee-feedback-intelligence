@@ -19,7 +19,7 @@ class Tenant(Base):
 
 class Feedback(Base):
     __tablename__ = "feedback"
-    __table_args__ = (Index("ix_feedback_tenant_created", "tenant_id", "created_at"),)
+    __table_args__ = (\n        Index("ix_feedback_tenant_created", "tenant_id", "created_at"),\n        UniqueConstraint("tenant_id", "source", "content_hash", name="uq_feedback_dedupe"),\n    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
     source: Mapped[str] = mapped_column(String(80))
