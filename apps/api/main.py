@@ -16,6 +16,14 @@ app = FastAPI(
     description="Feedback → Intelligence → Action → Improvement",
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in get_settings().cfi_cors_origins.split(",") if origin.strip()],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
 
 @app.on_event("startup")
 def startup() -> None:
