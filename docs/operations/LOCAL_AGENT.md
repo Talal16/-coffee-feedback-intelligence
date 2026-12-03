@@ -1,0 +1,3 @@
+# Local Agent
+
+Python CLI connects only explicitly selected local files/directories/databases. Read-only and narrow by default. Never scan arbitrary home directories, browser profiles, SSH folders, environment files, or secret stores. Preview paths and record counts before import. Store local secrets in OS keychain. For unattended cloud sync, cloud runtime needs credentials or an online local agent tunnel; never claim tokens remain local if transmitted to cloud. Approval required for writes/deletes/shell/broad filesystem access.
