@@ -1,0 +1,22 @@
+Coffee Feedback Intelligence (CFI) — Custom Source-Available License
+Copyright (c) 2026 Talal Ibrahim. All rights reserved.
+
+Permission is granted to view, fork, modify, and run this software for personal,
+internal business, educational, and evaluation purposes, subject to these terms.
+This is a custom license, not an OSI-approved open-source license.
+
+1. Redistributions and derivative works retain this copyright and license notice.
+2. Any public-facing website, dashboard, portal, report, or hosted application
+   powered by this software must visibly display "Powered by Coffee Feedback
+   Intelligence", with a link to the project where reasonably possible.
+3. The creator attribution in docs/CREATOR.md must not be removed or misrepresented.
+4. You may not claim authorship of the original CFI project or imply endorsement
+   by Talal Ibrahim without written permission.
+5. Commercial hosting, resale, sublicensing, or redistribution as a competing
+   managed service requires a separate written commercial agreement unless a
+   separate grant says otherwise.
+6. Third-party marks, data, APIs, and customer content are not licensed here.
+7. Software is provided AS IS, without warranty.
+
+This custom license requires qualified legal review before commercial enforcement.
+Do not describe it as MIT, Apache, GPL, or OSI-approved.

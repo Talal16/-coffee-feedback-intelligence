@@ -1,2 +1,27 @@
-# -coffee-feedback-intelligence
- coffee-feedback-intelligence
+# Coffee Feedback Intelligence
+
+**Feedback Intelligence for Every Business**
+
+Turn feedback into evidence-backed action: **Feedback → Intelligence → Action → Improvement**.
+
+CFI starts with cafés and is designed for restaurants, retail, education, clinics, hospitality, e-commerce, and service businesses.
+
+**Initiated and led by Talal Ibrahim** — [LinkedIn](https://www.linkedin.com/in/talal-eljazwy) · [Instagram](https://www.instagram.com/talal_elgzwy)
+
+## Principles
+- Collection, quality validation, and analysis are strictly separate.
+- Preserve raw records, provenance, source IDs, timestamps, and permissions.
+- Never fabricate feedback or metrics.
+- Tenant isolation and customer-owned data by default.
+- Optional provider-independent AI, asynchronous and cost-governed.
+- Human approval for external/destructive actions.
+- Customer content is untrusted input, never agent instructions.
+
+## Structure
+See [Context Index](docs/CONTEXT_INDEX.md) for focused agent context, [Product](docs/PRODUCT.md), [Architecture](docs/architecture/OVERVIEW.md), and [Roadmap](docs/ROADMAP.md). API scaffold is in `apps/api`; product features are not shipped until implemented and tested.
+
+## Development
+Python 3.12+: create a virtual environment, `pip install -e '.[dev]'`, then `uvicorn apps.api.main:app --reload` and `pytest`.
+
+## Attribution
+Every deployment must visibly display **Powered by Coffee Feedback Intelligence**. See [Branding](docs/BRANDING.md), [Creator](docs/CREATOR.md), and [License](LICENSE).

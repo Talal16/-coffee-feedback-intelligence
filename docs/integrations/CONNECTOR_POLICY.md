@@ -1,0 +1,5 @@
+# Connector Catalog & Policy
+
+For each connector document official method, auth type, scopes, fields, limits, rate limits, webhook/polling, freshness, pagination/checkpoints, retention, revocation, errors, support state. Patterns: OAuth, API keys, signed webhooks, CSV/XLSX, authorized read-only DB, Drive/Sheets, POS/CRM/support, social/messaging APIs, app-store APIs/exports, customer portal, Local Agent. Availability depends on provider API, account eligibility, export, scopes, terms; never promise universal access.
+
+Official APIs/terms only. No scraping behind login, private messages without explicit scope/legal basis, rate-limit bypass, or access-control circumvention. Never read/reuse excluded Google Maps exports; no Maps scraper. Secrets remain in customer-owned vault; connectors receive least-privilege references.
