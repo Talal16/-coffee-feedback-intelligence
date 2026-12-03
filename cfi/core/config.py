@@ -1,0 +1,19 @@
+from functools import lru_cache
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    app_env: str = "development"
+    database_url: str = "sqlite:///./cfi.db"
+    cfi_tenant_api_keys: str = ""
+    ai_provider: str = "none"
+    gemini_api_key: str = ""
+    openai_api_key: str = ""
+    analysis_stale_minutes: int = 60
+    max_feedback_page_size: int = 100
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
