@@ -29,6 +29,11 @@ export default function App() {
   const [qrBranch, setQrBranch] = useState("");
   const [qrImageUrl, setQrImageUrl] = useState("");
   const [qrMessage, setQrMessage] = useState("");
+  const [issueTitle, setIssueTitle] = useState("");
+  const [issueDescription, setIssueDescription] = useState("");
+  const [issuePriority, setIssuePriority] = useState("medium");
+  const [issueOwner, setIssueOwner] = useState("");
+  const [issueMessage, setIssueMessage] = useState("");
 
   async function load() {
     if (!apiKey.trim()) { setError("Add your tenant API key to connect this dashboard."); return; }
@@ -110,6 +115,52 @@ export default function App() {
     }
   }
 
+  async function createIssue() {
+    if (!apiKey.trim() || issueTitle.trim().length < 3) return;
+    setIssueMessage("Saving action…");
+    setError("");
+    try {
+      const response = await fetch(`${API}/issues`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: issueTitle.trim(),
+          description: issueDescription.trim(),
+          priority: issuePriority,
+          owner: issueOwner.trim() || null,
+          evidence_ids: []
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not create improvement action.");
+      setIssueTitle("");
+      setIssueDescription("");
+      setIssueOwner("");
+      setIssueMessage("Improvement action created.");
+      await load();
+    } catch (e) {
+      setIssueMessage("");
+      setError(e instanceof Error ? e.message : "Could not create improvement action.");
+    }
+  }
+
+  async function updateIssueStatus(issue: Issue) {
+    if (!apiKey.trim()) return;
+    const status = issue.status === "resolved" ? "open" : "resolved";
+    try {
+      const response = await fetch(`${API}/issues/${encodeURIComponent(issue.id)}`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not update action.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update action.");
+    }
+  }
+
   async function askAssistant() {
     if (!apiKey.trim() || !assistantQuestion.trim() || !confirmExternal) return;
     setAssistantLoading(true); setAssistantAnswer(""); setError("");
@@ -160,7 +211,18 @@ export default function App() {
       </section>}
 
       {tab==="actions" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">IMPROVEMENT TRACKER</span><h2>Issues and assigned actions</h2></div><CheckCircle2 size={18}/></div>
-        {issues.length===0?<div className="empty"><CheckCircle2 size={24}/><b>No actions recorded</b><p>Approved findings can be converted into issues with an owner, priority and due date through the API.</p></div>:issues.map(x=><div className="feedback-row" key={x.id}><div className="feedback-body"><b>{x.title}</b><small>{x.priority} priority · {x.owner||"Unassigned"} · {x.id}</small></div><span className="pill">{x.status}</span></div>)}
+        <div className="issue-create">
+          <b>Create an improvement action</b>
+          <input value={issueTitle} onChange={e=>setIssueTitle(e.target.value)} placeholder="Action title (at least 3 characters)"/>
+          <textarea value={issueDescription} onChange={e=>setIssueDescription(e.target.value)} placeholder="Describe the customer problem and intended fix…"/>
+          <div className="key-form">
+            <select value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}><option value="low">Low priority</option><option value="medium">Medium priority</option><option value="high">High priority</option><option value="critical">Critical priority</option></select>
+            <input value={issueOwner} onChange={e=>setIssueOwner(e.target.value)} placeholder="Owner (optional)"/>
+            <button onClick={createIssue} disabled={!apiKey||issueTitle.trim().length<3}>Create action</button>
+          </div>
+          {issueMessage&&<small className="disclaimer">{issueMessage}</small>}
+        </div>
+        {issues.length===0?<div className="empty"><CheckCircle2 size={24}/><b>No actions recorded</b><p>When an issue is identified, create an action above and assign an owner to track improvement.</p></div>:issues.map(x=><div className="feedback-row" key={x.id}><div className="feedback-body"><b>{x.title}</b><small>{x.priority} priority · {x.owner||"Unassigned"} · {x.id}</small></div><span className="pill">{x.status}</span><button className="text-button" onClick={()=>updateIssueStatus(x)}>{x.status==="resolved"?"Reopen":"Mark resolved"}</button></div>)}
       </section>}
 
       {tab==="sources" && <>
