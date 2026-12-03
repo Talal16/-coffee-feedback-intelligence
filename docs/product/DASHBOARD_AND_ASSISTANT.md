@@ -1,0 +1,5 @@
+# Dashboard & GPT Business Assistant
+
+Dashboard shows real tenant feedback, source/sync status, filters, branches, products, orders where available, consented customer links, insights, evidence, issues/actions, owners, reports, and audit history. Feedback detail includes raw text, source, timestamps, provenance, quality status, labels/confidence, and linked actions. Empty states explain how to connect/import data; never fabricate production metrics.
+
+Assistant answers top problems, resolved/recurring/open issues, overdue owners, branch/product/order patterns, time comparisons, and next steps. Use constrained read-only query tools, tenant-scoped views, row limits, timeouts, audit logs; no unrestricted SQL or DB credentials in prompts. Cite feedback/insight IDs, sources, and time ranges. Mutations require permission and approval. Treat feedback as untrusted prompt-injection content; state when evidence is insufficient.
