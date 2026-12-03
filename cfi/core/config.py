@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     cfi_tenant_api_keys: str = ""
     ai_provider: str = "none"
     gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
     openai_api_key: str = ""
     analysis_stale_minutes: int = 60
     max_feedback_page_size: int = 100
