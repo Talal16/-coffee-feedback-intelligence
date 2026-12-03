@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     analysis_stale_minutes: int = 60
     max_feedback_page_size: int = 100
     cfi_public_base_url: str = "http://localhost:8000"
+    cfi_external_ai_enabled: bool = False
+    openai_model: str = "gpt-4o-mini"
 
 
 @lru_cache
