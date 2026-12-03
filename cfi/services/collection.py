@@ -8,6 +8,7 @@ import json
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from cfi.db.models import CollectionRun, Feedback, Tenant
@@ -97,24 +98,29 @@ def collect_feedback_batch(
                     json.dumps(fingerprint_payload, sort_keys=True, default=str).encode()
                 ).hexdigest()
 
-                db.add(Feedback(
-                    id=str(uuid4()),
-                    tenant_id=tenant_id,
-                    source=source,
-                    external_id=external_id,
-                    rating=rating,
-                    text=text,
-                    branch_id=raw.get("branch_id"),
-                    product_id=raw.get("product_id"),
-                    customer_ref=raw.get("customer_ref"),
-                    occurred_at=occurred or datetime.now(timezone.utc),
-                    raw_payload=raw,
-                    content_hash=fingerprint,
-                    quality_status="pending",
-                ))
-                # Flush inside the loop so duplicate source IDs in the same batch are seen.
-                db.flush()
-                accepted += 1
+                try:
+                    # Savepoints let a concurrent duplicate fail without rolling back
+                    # unrelated valid records in the same import batch.
+                    with db.begin_nested():
+                        db.add(Feedback(
+                            id=str(uuid4()),
+                            tenant_id=tenant_id,
+                            source=source,
+                            external_id=external_id,
+                            rating=rating,
+                            text=text,
+                            branch_id=raw.get("branch_id"),
+                            product_id=raw.get("product_id"),
+                            customer_ref=raw.get("customer_ref"),
+                            occurred_at=occurred or datetime.now(timezone.utc),
+                            raw_payload=raw,
+                            content_hash=fingerprint,
+                            quality_status="pending",
+                        ))
+                        db.flush()
+                    accepted += 1
+                except IntegrityError:
+                    duplicates += 1
             except (ValueError, TypeError, KeyError) as exc:
                 failed += 1
                 failure_details.append({"row": row_index, "reason": type(exc).__name__})
