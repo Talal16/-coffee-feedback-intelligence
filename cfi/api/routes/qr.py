@@ -35,7 +35,7 @@ def create_qr_target(payload: QRCreate, principal: TenantPrincipal = Depends(get
                       label=payload.label, branch_id=payload.branch_id, product_id=payload.product_id)
     db.add(target); db.commit(); db.refresh(target)
     return {"id": target.id, "label": target.label, "token": token,
-            "feedback_url": f"{get_settings().cfi_public_base_url.rstrip("/")}/api/v1/public/qr/{token}/feedback",
+            "feedback_url": f"{get_settings().cfi_customer_portal_base_url.rstrip("/")}/q/{token}",
             "qr_image_url": f"/api/v1/qr/targets/{target.id}/image"}
 
 
