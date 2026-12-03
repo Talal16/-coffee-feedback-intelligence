@@ -61,7 +61,7 @@ def test_collection_deduplicates_stable_source_ids_across_batches():
 
 
 def test_collection_normalizes_naive_timestamps_to_utc():
-    from datetime import datetime, timezone
+    from datetime import timezone
     from cfi.db.models import Feedback
 
     db = make_db()
