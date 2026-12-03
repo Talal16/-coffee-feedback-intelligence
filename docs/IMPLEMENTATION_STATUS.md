@@ -10,7 +10,7 @@ This page distinguishes working code from planned product scope. It is updated a
 - Separate quality validation and deterministic baseline analysis; no AI semantics are claimed by the baseline.
 - Optional Gemini Flash analysis and read-only OpenAI assistant with deployment enablement and per-request external-processing confirmation.
 - Dynamic QR target creation, QR PNG generation, and anonymous customer portal.
-- React dashboard and customer portal build pipelines.
+- React dashboard with authorized CSV import, QR creation/preview, improvement-action creation/resolution, feedback/insights/assistant views; customer portal build pipeline.
 - Alembic migration framework and initial schema migration; production startup no longer calls `create_all`.
 - Issue status/priority values constrained by Pydantic schemas.
 - Unit tests for collection/quality/analysis separation, tenant scoping, auth fallback and issue validation.
