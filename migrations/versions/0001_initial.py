@@ -34,6 +34,7 @@ def upgrade():
         sa.Column("quality_status", sa.String(length=30), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.UniqueConstraint("tenant_id", "source", "content_hash", name="uq_feedback_dedupe"),
+        sa.UniqueConstraint("tenant_id", "source", "external_id", name="uq_feedback_external_id"),
     )
     op.create_index("ix_feedback_tenant_id", "feedback", ["tenant_id"])
     op.create_index("ix_feedback_tenant_created", "feedback", ["tenant_id", "created_at"])
