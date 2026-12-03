@@ -40,3 +40,35 @@ def test_tenant_scoped_analysis_does_not_mix_data():
     validate_pending_feedback(db, "tenant-a")
     result = analyze_validated_feedback(db, "tenant-a")
     assert result["records_covered"] == 1
+
+
+def test_collection_deduplicates_stable_source_ids_across_batches():
+    from cfi.db.models import Feedback
+
+    db = make_db()
+    first, accepted, failed = collect_feedback_batch(
+        db, "tenant-dedupe", "csv",
+        [{"external_id": "source-123", "rating": 5, "text": "Great"}], True
+    )
+    second, accepted_again, failed_again = collect_feedback_batch(
+        db, "tenant-dedupe", "csv",
+        [{"external_id": "source-123", "rating": 1, "text": "Changed payload"}], True
+    )
+    assert accepted == 1 and failed == 0
+    assert accepted_again == 0 and failed_again == 0
+    assert second.manifest["records_duplicate"] == 1
+    assert db.query(Feedback).filter_by(tenant_id="tenant-dedupe").count() == 1
+
+
+def test_collection_normalizes_naive_timestamps_to_utc():
+    from datetime import timezone
+    from cfi.db.models import Feedback
+
+    db = make_db()
+    collect_feedback_batch(
+        db, "tenant-time", "csv",
+        [{"external_id": "time-1", "text": "hello", "occurred_at": "2026-12-01T10:00:00"}],
+        True,
+    )
+    record = db.query(Feedback).filter_by(tenant_id="tenant-time").one()
+    assert record.occurred_at.replace(tzinfo=timezone.utc).utcoffset().total_seconds() == 0
