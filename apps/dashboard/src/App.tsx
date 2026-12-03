@@ -22,6 +22,13 @@ export default function App() {
   const [analysisConsent, setAnalysisConsent] = useState(false);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [analysisStatus, setAnalysisStatus] = useState("");
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [importAuthorized, setImportAuthorized] = useState(false);
+  const [sourceMessage, setSourceMessage] = useState("");
+  const [qrLabel, setQrLabel] = useState("");
+  const [qrBranch, setQrBranch] = useState("");
+  const [qrImageUrl, setQrImageUrl] = useState("");
+  const [qrMessage, setQrMessage] = useState("");
 
   async function load() {
     if (!apiKey.trim()) { setError("Add your tenant API key to connect this dashboard."); return; }
@@ -52,6 +59,55 @@ export default function App() {
     setAnalysisLoading(true); setAnalysisStatus(""); setError("");
     try { const response=await fetch(`${API}/analysis/run`,{method:"POST",headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({confirm_external_processing:useGemini})}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Analysis failed."); setAnalysisStatus(`Analysis completed using ${result.provider} · ${result.records_covered} records`); await load(); }
     catch(e){setError(e instanceof Error?e.message:"Analysis failed.");} finally{setAnalysisLoading(false);}
+  }
+
+  async function importCsv() {
+    if (!apiKey.trim() || !csvFile || !importAuthorized) return;
+    setSourceMessage("Importing CSV…");
+    setError("");
+    try {
+      const form = new FormData();
+      form.append("file", csvFile);
+      const response = await fetch(`${API}/imports/csv?permissions_verified=true`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: form
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "CSV import failed.");
+      setSourceMessage(`Import complete: ${result.records_collected} collected · ${result.records_failed} failed · analysis pending`);
+      setCsvFile(null);
+      await load();
+    } catch (e) {
+      setSourceMessage("");
+      setError(e instanceof Error ? e.message : "CSV import failed.");
+    }
+  }
+
+  async function createQrTarget() {
+    if (!apiKey.trim() || qrLabel.trim().length < 2) return;
+    setQrMessage("Creating feedback QR…");
+    setError("");
+    try {
+      const response = await fetch(`${API}/qr/targets`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ label: qrLabel.trim(), branch_id: qrBranch.trim() || null })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "QR creation failed.");
+      const imageResponse = await fetch(`${API}${result.qr_image_url}`, {
+        headers: { Authorization: `Bearer ${apiKey}` }
+      });
+      if (!imageResponse.ok) throw new Error("QR was created, but its image could not be loaded.");
+      if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
+      setQrImageUrl(URL.createObjectURL(await imageResponse.blob()));
+      setQrMessage(`QR ready · ${result.feedback_url}`);
+      setQrLabel("");
+    } catch (e) {
+      setQrMessage("");
+      setError(e instanceof Error ? e.message : "QR creation failed.");
+    }
   }
 
   async function askAssistant() {
@@ -107,7 +163,23 @@ export default function App() {
         {issues.length===0?<div className="empty"><CheckCircle2 size={24}/><b>No actions recorded</b><p>Approved findings can be converted into issues with an owner, priority and due date through the API.</p></div>:issues.map(x=><div className="feedback-row" key={x.id}><div className="feedback-body"><b>{x.title}</b><small>{x.priority} priority · {x.owner||"Unassigned"} · {x.id}</small></div><span className="pill">{x.status}</span></div>)}
       </section>}
 
-      {tab==="sources" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">CONNECTORS</span><h2>Data source registry</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>Connector catalog</b><p>CSV import and CFI QR feedback are available in this foundation. POS, social, messaging, app-store, CRM and Drive connectors require official provider access and are listed in docs/integrations/CONNECTOR_CATALOG.md.</p></div></section>}
+      {tab==="sources" && <>
+        <section className="panel">
+          <div className="panel-head"><div><span className="eyebrow">AUTHORIZED DATA IMPORT</span><h2>Import customer feedback</h2></div><Database size={18}/></div>
+          <p className="assistant-note">Upload a UTF-8 CSV containing optional columns: external_id, rating, text, branch_id, product_id, occurred_at. Maximum size: 5 MB.</p>
+          <div className="key-form"><input type="file" accept=".csv,text/csv" onChange={e=>setCsvFile(e.target.files?.[0] || null)}/><button onClick={importCsv} disabled={!apiKey||!csvFile||!importAuthorized}>Import CSV</button></div>
+          <label className="consent"><input type="checkbox" checked={importAuthorized} onChange={e=>setImportAuthorized(e.target.checked)}/> I confirm I am authorized to import this business feedback into this CFI workspace.</label>
+          {sourceMessage&&<small className="disclaimer">{sourceMessage}</small>}
+        </section>
+        <section className="panel">
+          <div className="panel-head"><div><span className="eyebrow">CUSTOMER FEEDBACK PORTAL</span><h2>Create a branch QR code</h2></div><Coffee size={18}/></div>
+          <p className="assistant-note">Create a dynamic QR code that opens the anonymous customer feedback form. Print and place it at the relevant branch.</p>
+          <div className="key-form"><input value={qrLabel} onChange={e=>setQrLabel(e.target.value)} placeholder="QR label (e.g. Nasr City counter)"/><input value={qrBranch} onChange={e=>setQrBranch(e.target.value)} placeholder="Branch ID (optional)"/><button onClick={createQrTarget} disabled={!apiKey||qrLabel.trim().length<2}>Create QR</button></div>
+          {qrMessage&&<small className="disclaimer">{qrMessage}</small>}
+          {qrImageUrl&&<div className="qr-preview"><img src={qrImageUrl} alt="Customer feedback QR code"/><a href={qrImageUrl} download="cfi-feedback-qr.png">Download QR PNG</a></div>}
+        </section>
+        <section className="panel"><div className="panel-head"><div><span className="eyebrow">CONNECTORS</span><h2>Other data sources</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>Official connector catalog</b><p>POS, social, messaging, app-store, CRM and Drive connectors require official provider access. No unauthorized scraping or access is performed. See docs/integrations/CONNECTOR_CATALOG.md.</p></div></section>
+      </>}
 
       {tab==="assistant" && <section className="panel assistant-panel"><div className="panel-head"><div><span className="eyebrow">READ-ONLY BUSINESS ASSISTANT</span><h2>Ask questions about your feedback</h2></div><Sparkles size={18}/></div><p className="assistant-note">Questions are answered using a limited, tenant-scoped set of recent feedback, issues and the latest analysis. The assistant cannot change records.</p><textarea className="assistant-input" value={assistantQuestion} onChange={e=>setAssistantQuestion(e.target.value)} placeholder="What are the most common problems customers are reporting?"/><label className="consent"><input type="checkbox" checked={confirmExternal} onChange={e=>setConfirmExternal(e.target.checked)}/> I understand selected business feedback and issue data will be sent to the configured OpenAI service to answer this question.</label><button className="refresh" onClick={askAssistant} disabled={assistantLoading||!apiKey||!assistantQuestion.trim()||!confirmExternal}>{assistantLoading?"Thinking…":"Ask CFI"}</button>{assistantAnswer&&<div className="assistant-answer"><b>Answer</b><p>{assistantAnswer}</p><small>Available evidence IDs: {assistantEvidence.length?assistantEvidence.join(", "):"No evidence IDs returned"}</small></div>}</section>}
 
