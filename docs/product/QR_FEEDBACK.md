@@ -1,0 +1,3 @@
+# QR Feedback Portal
+
+Mobile-first feedback without mandatory accounts. Dynamic QR identity per branch/table/receipt/product/business location; stable IDs allow survey changes without reprinting. Short flow: rating, optional topic, optional free text, optional product/branch/order context. Anonymous by default. Optional identity/order association requires transparent purpose, consent, retention, and access controls. Preserve QR source ID/campaign. Provide branded printable PDF templates and Powered by Coffee Feedback Intelligence attribution. Rate-limit abuse without blocking legitimate customers.
