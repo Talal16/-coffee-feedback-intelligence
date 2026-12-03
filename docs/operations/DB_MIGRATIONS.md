@@ -7,7 +7,9 @@ Before deploying a release:
 
 1. Back up the tenant database and verify the restore procedure.
 2. Run `alembic upgrade head` with the same `DATABASE_URL` as the API.
-3. Deploy the API and workers.
+   With the Docker Compose stack, run
+   `docker compose -f deployment/docker/docker-compose.yml exec api alembic upgrade head`.
+3. Deploy/restart the API and workers.
 4. Verify `GET /api/v1/health` and tenant-scoped smoke tests.
 
 For a schema change, update SQLAlchemy models, generate a migration with
