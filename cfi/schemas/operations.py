@@ -8,6 +8,10 @@ class CollectionStart(BaseModel):
     permissions_verified: bool = False
 
 
+class AnalysisOptions(BaseModel):
+    confirm_external_processing: bool = False
+
+
 class IssueCreate(BaseModel):
     title: str = Field(min_length=3, max_length=240)
     description: str = ""
