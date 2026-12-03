@@ -27,6 +27,7 @@ class Feedback(Base):
     __table_args__ = (
         Index("ix_feedback_tenant_created", "tenant_id", "created_at"),
         UniqueConstraint("tenant_id", "source", "content_hash", name="uq_feedback_dedupe"),
+        UniqueConstraint("tenant_id", "source", "external_id", name="uq_feedback_external_id"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
