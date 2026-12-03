@@ -18,7 +18,7 @@ export default function App() {
   const [assistantAnswer, setAssistantAnswer] = useState("");
   const [assistantEvidence, setAssistantEvidence] = useState<string[]>([]);
   const [confirmExternal, setConfirmExternal] = useState(false);
-  const [assistantLoading, setAssistantLoading] = useState(false);
+  const [assistantLoading, setAssistantLoading] = useState(false);\n  const [analysisConsent, setAnalysisConsent] = useState(false);\n  const [analysisLoading, setAnalysisLoading] = useState(false);\n  const [analysisStatus, setAnalysisStatus] = useState("");
 
   async function load() {
     if (!apiKey.trim()) { setError("Add your tenant API key to connect this dashboard."); return; }
@@ -38,7 +38,7 @@ export default function App() {
     finally { setLoading(false); }
   }
 
-  async function askAssistant() {
+  async function runQuality() {\n    if (!apiKey.trim()) return;\n    setAnalysisLoading(true); setAnalysisStatus(""); setError("");\n    try { const response = await fetch(`${API}/quality/validate`, {method:"POST", headers:{Authorization:`Bearer ${apiKey}`}}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Quality validation failed."); setAnalysisStatus(`${result.accepted_count} accepted · ${result.quarantined_count} quarantined`); await load(); }\n    catch(e){setError(e instanceof Error?e.message:"Quality validation failed.");} finally{setAnalysisLoading(false);}\n  }\n  async function runAnalysis(useGemini:boolean) {\n    if (!apiKey.trim() || (useGemini && !analysisConsent)) return;\n    setAnalysisLoading(true); setAnalysisStatus(""); setError("");\n    try { const response=await fetch(`${API}/analysis/run`,{method:"POST",headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({confirm_external_processing:useGemini})}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Analysis failed."); setAnalysisStatus(`Analysis completed using ${result.provider} · ${result.records_covered} records`); await load(); }\n    catch(e){setError(e instanceof Error?e.message:"Analysis failed.");} finally{setAnalysisLoading(false);}\n  }\n\n  async function askAssistant() {
     if (!apiKey.trim() || !assistantQuestion.trim() || !confirmExternal) return;
     setAssistantLoading(true); setAssistantAnswer(""); setError("");
     try {
@@ -83,7 +83,7 @@ export default function App() {
         </section>
       </>}
 
-      {tab==="insights" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">ANALYSIS</span><h2>What the validated data says</h2></div><Sparkles size={18}/></div>
+      {tab==="insights" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">ANALYSIS</span><h2>What the validated data says</h2></div><Sparkles size={18}/></div><div className="analysis-controls"><button className="text-button" onClick={runQuality} disabled={analysisLoading||!apiKey}>Validate pending feedback</button><button className="text-button" onClick={()=>runAnalysis(false)} disabled={analysisLoading||!apiKey}>Run baseline analysis</button><label className="consent"><input type="checkbox" checked={analysisConsent} onChange={e=>setAnalysisConsent(e.target.checked)}/> I authorize sending validated feedback to the configured Gemini Flash service for this analysis.</label><button className="refresh" onClick={()=>runAnalysis(true)} disabled={analysisLoading||!apiKey||!analysisConsent}>{analysisLoading?"Analyzing…":"Analyze with Gemini Flash"}</button>{analysisStatus&&<small className="disclaimer">{analysisStatus}</small>}</div>
         {!insight?<div className="empty"><Sparkles size={24}/><b>Analysis not available</b><p>Run quality validation first, then start an analysis run. Dashboard refreshes do not repeatedly call an AI model.</p></div>:<><div className="insight-number">{insight.records_covered ?? 0}<small>validated records analyzed</small></div><p className="insight-summary">{insight.summary}</p>{insight.frequent_terms?.map(t=><div className="term" key={t.term}><span>{t.term}</span><b>{t.count}</b></div>)}<small className="disclaimer">Frequent terms are not semantic themes or causal explanations.</small></>}
       </section>}
 
