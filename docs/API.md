@@ -14,7 +14,7 @@ Base path: `/api/v1`. Protected routes require `Authorization: Bearer <tenant-ap
 - POST /collection/runs — register a source collection run; permission confirmation required. This currently registers a run; connector execution is not yet implemented.
 - POST /imports/csv — authorized CSV import; multipart file, max 5 MB; requires permissions_verified=true.
 - POST /quality/validate — validate pending feedback and quarantine invalid records.
-- POST /analysis/run — deterministic baseline over validated feedback.
+- POST /analysis/run — deterministic baseline by default. Send `{"confirm_external_processing":true}` only when the tenant has authorized Gemini processing; deployment must also set `CFI_EXTERNAL_AI_ENABLED=true` and `GEMINI_API_KEY`. Only validated records (up to 200) are sent. Model is configured with `GEMINI_MODEL`.
 - GET /insights/latest — latest tenant analysis result.
 
 ## Issues
