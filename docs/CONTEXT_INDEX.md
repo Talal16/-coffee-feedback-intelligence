@@ -13,6 +13,6 @@ Start here; load only relevant documents.
 - QR: product/QR_FEEDBACK.md
 - Security/privacy: security/THREAT_MODEL.md, security/PRIVACY.md
 - Deployment/local: operations/DEPLOYMENT.md, operations/LOCAL_AGENT.md
-- Engineering workflow: DEVELOPMENT.md, agents/DEVELOPMENT_WORKFLOW.md
+- Engineering workflow: DEVELOPMENT.md, agents/DEVELOPMENT_WORKFLOW.md, agents/PRODUCT_MANAGER.md, agents/UX_AGENT.md, agents/TECH_LEAD.md, agents/ENGINEERING_MANAGER.md, agents/BACKEND_AGENT.md, agents/FRONTEND_AGENT.md, agents/QA_AGENT.md, agents/SECURITY_AGENT.md, agents/RELEASE_MANAGER.md, agents/CONTEXT_BUDGET.md
 
 Context policy: never read the entire repo for routine work. Read the role, relevant architecture, and acceptance criteria only. Record durable decisions in docs/decisions/.
