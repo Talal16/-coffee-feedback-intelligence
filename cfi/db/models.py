@@ -1,6 +1,10 @@
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint
+
+from sqlalchemy import (
+    Boolean, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
+
 from cfi.db.base import Base
 
 
@@ -10,6 +14,7 @@ def now_utc() -> datetime:
 
 class Tenant(Base):
     __tablename__ = "tenants"
+
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
     business_type: Mapped[str] = mapped_column(String(80), default="cafe")
@@ -19,7 +24,11 @@ class Tenant(Base):
 
 class Feedback(Base):
     __tablename__ = "feedback"
-    __table_args__ = (\n        Index("ix_feedback_tenant_created", "tenant_id", "created_at"),\n        UniqueConstraint("tenant_id", "source", "content_hash", name="uq_feedback_dedupe"),\n    )
+    __table_args__ = (
+        Index("ix_feedback_tenant_created", "tenant_id", "created_at"),
+        UniqueConstraint("tenant_id", "source", "content_hash", name="uq_feedback_dedupe"),
+    )
+
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
     source: Mapped[str] = mapped_column(String(80))
@@ -34,11 +43,11 @@ class Feedback(Base):
     content_hash: Mapped[str] = mapped_column(String(64))
     quality_status: Mapped[str] = mapped_column(String(30), default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
-    __table_args__ = (UniqueConstraint("tenant_id", "source", "content_hash", name="uq_feedback_dedupe"),)
 
 
 class CollectionRun(Base):
     __tablename__ = "collection_runs"
+
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
     source_id: Mapped[str] = mapped_column(String(100))
@@ -54,6 +63,7 @@ class CollectionRun(Base):
 
 class AnalysisRun(Base):
     __tablename__ = "analysis_runs"
+
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
     status: Mapped[str] = mapped_column(String(30))
@@ -66,6 +76,7 @@ class AnalysisRun(Base):
 
 class Issue(Base):
     __tablename__ = "issues"
+
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
     title: Mapped[str] = mapped_column(String(240))
@@ -77,8 +88,10 @@ class Issue(Base):
     evidence_ids: Mapped[list] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
+
 class QRTarget(Base):
     __tablename__ = "qr_targets"
+
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
