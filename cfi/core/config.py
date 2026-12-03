@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     max_feedback_page_size: int = 100
     cfi_public_base_url: str = "http://localhost:8000"
     cfi_customer_portal_base_url: str = "http://localhost:5174"
+    cfi_cors_origins: str = "http://localhost:5173,http://localhost:5174"
     cfi_external_ai_enabled: bool = False
     openai_model: str = "gpt-4o-mini"
 
