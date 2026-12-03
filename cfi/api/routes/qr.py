@@ -6,6 +6,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
+from cfi.core.config import get_settings
 from cfi.db.models import QRTarget
 from cfi.db.session import get_db
 from cfi.services.collection import collect_feedback_batch
@@ -34,7 +35,7 @@ def create_qr_target(payload: QRCreate, principal: TenantPrincipal = Depends(get
                       label=payload.label, branch_id=payload.branch_id, product_id=payload.product_id)
     db.add(target); db.commit(); db.refresh(target)
     return {"id": target.id, "label": target.label, "token": token,
-            "feedback_url": f"/api/v1/public/qr/{token}/feedback",
+            "feedback_url": f"{get_settings().cfi_public_base_url.rstrip(chr(47))}/api/v1/public/qr/{token}/feedback",
             "qr_image_url": f"/api/v1/qr/targets/{target.id}/image"}
 
 
@@ -44,7 +45,7 @@ def qr_image(target_id: str, principal: TenantPrincipal = Depends(get_tenant_pri
     target = db.query(QRTarget).filter_by(id=target_id, tenant_id=principal.tenant_id).first()
     if target is None:
         raise HTTPException(status_code=404, detail="QR target not found")
-    image = qrcode.make(f"/api/v1/public/qr/{target.token}/feedback")
+    image = qrcode.make(f"{get_settings().cfi_public_base_url.rstrip(chr(47))}/api/v1/public/qr/{target.token}/feedback")
     output = BytesIO(); image.save(output, format="PNG"); output.seek(0)
     return StreamingResponse(output, media_type="image/png")
 
