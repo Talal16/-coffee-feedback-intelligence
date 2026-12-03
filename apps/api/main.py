@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from cfi.api.routes.assistant import router as assistant_router
 from cfi.api.routes.feedback import router as feedback_router
