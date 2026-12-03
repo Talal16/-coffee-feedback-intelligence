@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     analysis_stale_minutes: int = 60
     max_feedback_page_size: int = 100
+    cfi_public_base_url: str = "http://localhost:8000"
 
 
 @lru_cache
