@@ -1,13 +1,17 @@
 from uuid import uuid4
-from fastapi import APIRouter, Depends, HTTPException
+import httpx
+from fastapi import APIRouter, Body, Depends, HTTPException
 from sqlalchemy.orm import Session
+
+from cfi.ai.providers.gemini import analyze_feedback as gemini_analyze_feedback
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
+from cfi.core.config import get_settings
+from cfi.db.models import AnalysisRun, CollectionRun, Feedback, Issue
 from cfi.db.session import get_db
-from cfi.db.models import Issue, AnalysisRun
-from cfi.schemas.operations import CollectionStart, IssueCreate, IssueUpdate
+from cfi.schemas.operations import AnalysisOptions, CollectionStart, IssueCreate, IssueUpdate
+from cfi.services.analysis import analyze_validated_feedback
 from cfi.services.collection import ensure_tenant
 from cfi.services.quality import validate_pending_feedback
-from cfi.services.analysis import analyze_validated_feedback
 
 router = APIRouter(tags=["operations"])
 
@@ -18,12 +22,16 @@ def start_collection(payload: CollectionStart, principal: TenantPrincipal = Depe
     if not payload.permissions_verified:
         raise HTTPException(status_code=403, detail="Verify source permissions before collecting")
     ensure_tenant(db, principal.tenant_id)
-    run = __import__("cfi.db.models", fromlist=["CollectionRun"]).CollectionRun(
+    run = CollectionRun(
         id=str(uuid4()), tenant_id=principal.tenant_id, source_id=payload.source_id,
         connector_type=payload.connector_type, status="pending", permissions_verified=True,
-        manifest={"analysis_status": "pending"})
-    db.add(run); db.commit(); db.refresh(run)
-    return {"run_id": run.id, "status": run.status, "analysis_status": "pending"}
+        manifest={"analysis_status": "pending"},
+    )
+    db.add(run)
+    db.commit()
+    db.refresh(run)
+    return {"run_id": run.id, "status": run.status, "analysis_status": "pending",
+            "note": "This endpoint registers a run; connector execution is not yet implemented."}
 
 
 @router.post("/quality/validate")
@@ -32,13 +40,37 @@ def run_quality(principal: TenantPrincipal = Depends(get_tenant_principal), db: 
 
 
 @router.post("/analysis/run")
-def run_analysis(principal: TenantPrincipal = Depends(get_tenant_principal), db: Session = Depends(get_db)):
-    result = analyze_validated_feedback(db, principal.tenant_id)
-    run = AnalysisRun(id=str(uuid4()), tenant_id=principal.tenant_id, status="completed",
-                      provider="deterministic", model="baseline-v1",
-                      records_covered=result["records_covered"], result=result)
-    db.add(run); db.commit()
-    return {"run_id": run.id, **result}
+def run_analysis(
+    principal: TenantPrincipal = Depends(get_tenant_principal),
+    db: Session = Depends(get_db),
+    payload: AnalysisOptions = Body(default=AnalysisOptions()),
+):
+    settings = get_settings()
+    provider = "deterministic"
+    model = "baseline-v1"
+    if payload.confirm_external_processing:
+        if not settings.cfi_external_ai_enabled or not settings.gemini_api_key:
+            raise HTTPException(status_code=403, detail="External Gemini analysis is not enabled/configured")
+        rows = (db.query(Feedback).filter_by(tenant_id=principal.tenant_id, quality_status="validated")
+                .order_by(Feedback.occurred_at.desc()).limit(200).all())
+        records = [{"id": row.id, "rating": row.rating, "text": row.text,
+                    "branch_id": row.branch_id, "product_id": row.product_id,
+                    "source": row.source, "occurred_at": row.occurred_at.isoformat()} for row in rows]
+        try:
+            result = gemini_analyze_feedback(records, settings.gemini_api_key, settings.gemini_model)
+        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+            raise HTTPException(status_code=502, detail="Gemini analysis failed; no source records were changed") from exc
+        provider = "gemini"
+        model = settings.gemini_model
+    else:
+        result = analyze_validated_feedback(db, principal.tenant_id)
+    run = AnalysisRun(
+        id=str(uuid4()), tenant_id=principal.tenant_id, status="completed",
+        provider=provider, model=model, records_covered=result["records_covered"], result=result,
+    )
+    db.add(run)
+    db.commit()
+    return {"run_id": run.id, "provider": provider, "model": model, **result}
 
 
 @router.get("/insights/latest")
@@ -53,7 +85,9 @@ def create_issue(payload: IssueCreate, principal: TenantPrincipal = Depends(get_
                  db: Session = Depends(get_db)):
     ensure_tenant(db, principal.tenant_id)
     issue = Issue(id=str(uuid4()), tenant_id=principal.tenant_id, **payload.model_dump())
-    db.add(issue); db.commit(); db.refresh(issue)
+    db.add(issue)
+    db.commit()
+    db.refresh(issue)
     return issue
 
 
@@ -70,5 +104,6 @@ def update_issue(issue_id: str, payload: IssueUpdate, principal: TenantPrincipal
         raise HTTPException(status_code=404, detail="Issue not found")
     for key, value in payload.model_dump(exclude_unset=True).items():
         setattr(issue, key, value)
-    db.commit(); db.refresh(issue)
+    db.commit()
+    db.refresh(issue)
     return issue
