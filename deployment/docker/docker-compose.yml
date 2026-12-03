@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cfi
+      POSTGRES_USER: cfi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - cfi_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cfi -d cfi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - cfi_redis:/data
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://cfi:${POSTGRES_PASSWORD}@postgres:5432/cfi
+      CFI_TENANT_API_KEYS: ${CFI_TENANT_API_KEYS:?Configure tenant API keys}
+      CFI_PUBLIC_BASE_URL: ${CFI_PUBLIC_BASE_URL:?Set public API URL}
+      CFI_CUSTOMER_PORTAL_BASE_URL: ${CFI_CUSTOMER_PORTAL_BASE_URL:?Set customer portal URL}
+      CFI_CORS_ORIGINS: ${CFI_CORS_ORIGINS:?Set allowed dashboard and portal origins}
+      CFI_EXTERNAL_AI_ENABLED: ${CFI_EXTERNAL_AI_ENABLED:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: ../../apps/dashboard
+      args:
+        VITE_CFI_API_URL: ${VITE_CFI_API_URL:-http://localhost:8000/api/v1}
+    ports:
+      - "8080:80"
+    depends_on: [api]
+    restart: unless-stopped
+
+  customer-portal:
+    build:
+      context: ../../apps/customer-portal
+      args:
+        VITE_CFI_API_URL: ${VITE_CFI_API_URL:-http://localhost:8000/api/v1}
+    ports:
+      - "8081:80"
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  cfi_postgres:
+  cfi_redis:

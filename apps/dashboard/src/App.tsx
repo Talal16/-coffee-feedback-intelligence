@@ -1,0 +1,117 @@
+import { useState } from "react";
+import { Activity, AlertCircle, ArrowUpRight, CheckCircle2, Coffee, Database, MessageSquare, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
+
+type Feedback = { id: string; source: string; rating: number | null; text: string; branch_id: string | null; occurred_at: string; quality_status: string };
+type Issue = { id: string; title: string; status: string; priority: string; owner: string | null };
+type Insight = { records_covered?: number; summary?: string; frequent_terms?: {term:string;count:number}[]; limitations?: string[] };
+const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
+
+export default function App() {
+  const [apiKey, setApiKey] = useState("");
+  const [feedback, setFeedback] = useState<Feedback[]>([]);
+  const [issues, setIssues] = useState<Issue[]>([]);
+  const [insight, setInsight] = useState<Insight | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState("overview");
+  const [assistantQuestion, setAssistantQuestion] = useState("");
+  const [assistantAnswer, setAssistantAnswer] = useState("");
+  const [assistantEvidence, setAssistantEvidence] = useState<string[]>([]);
+  const [confirmExternal, setConfirmExternal] = useState(false);
+  const [assistantLoading, setAssistantLoading] = useState(false);
+  const [analysisConsent, setAnalysisConsent] = useState(false);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [analysisStatus, setAnalysisStatus] = useState("");
+
+  async function load() {
+    if (!apiKey.trim()) { setError("Add your tenant API key to connect this dashboard."); return; }
+    setLoading(true); setError("");
+    try {
+      const headers = { Authorization: `Bearer ${apiKey}` };
+      const [f, i, a] = await Promise.all([
+        fetch(`${API}/feedback?limit=50`, {headers}),
+        fetch(`${API}/insights/latest`, {headers}),
+        fetch(`${API}/issues`, {headers})
+      ]);
+      if (!f.ok || !i.ok || !a.ok) throw new Error("API connection failed. Check the API URL and tenant key.");
+      setFeedback(await f.json());
+      setInsight((await i.json()).analysis);
+      setIssues(await a.json());
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load tenant data."); }
+    finally { setLoading(false); }
+  }
+
+  async function runQuality() {
+    if (!apiKey.trim()) return;
+    setAnalysisLoading(true); setAnalysisStatus(""); setError("");
+    try { const response = await fetch(`${API}/quality/validate`, {method:"POST", headers:{Authorization:`Bearer ${apiKey}`}}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Quality validation failed."); setAnalysisStatus(`${result.accepted_count} accepted · ${result.quarantined_count} quarantined`); await load(); }
+    catch(e){setError(e instanceof Error?e.message:"Quality validation failed.");} finally{setAnalysisLoading(false);}
+  }
+  async function runAnalysis(useGemini:boolean) {
+    if (!apiKey.trim() || (useGemini && !analysisConsent)) return;
+    setAnalysisLoading(true); setAnalysisStatus(""); setError("");
+    try { const response=await fetch(`${API}/analysis/run`,{method:"POST",headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({confirm_external_processing:useGemini})}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Analysis failed."); setAnalysisStatus(`Analysis completed using ${result.provider} · ${result.records_covered} records`); await load(); }
+    catch(e){setError(e instanceof Error?e.message:"Analysis failed.");} finally{setAnalysisLoading(false);}
+  }
+
+  async function askAssistant() {
+    if (!apiKey.trim() || !assistantQuestion.trim() || !confirmExternal) return;
+    setAssistantLoading(true); setAssistantAnswer(""); setError("");
+    try {
+      const response = await fetch(`${API}/assistant/ask`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({question: assistantQuestion, confirm_external_processing: true})
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail || "Assistant request failed.");
+      setAssistantAnswer(payload.answer);
+      setAssistantEvidence([...(payload.evidence_feedback_ids || []), ...(payload.evidence_issue_ids || [])]);
+    } catch (e) { setError(e instanceof Error ? e.message : "Assistant request failed."); }
+    finally { setAssistantLoading(false); }
+  }
+
+  const rated = feedback.filter(x => x.rating !== null);
+  const mean = rated.length ? (rated.reduce((n,x)=>n+(x.rating || 0),0)/rated.length).toFixed(1) : "—";
+  const nav = [["overview","Overview",Activity],["feedback","Feedback",MessageSquare],["insights","Intelligence",Sparkles],["actions","Actions",CheckCircle2],["sources","Data sources",Database],["assistant","Ask CFI",Sparkles]] as const;
+
+  return <div className="shell">
+    <aside className="sidebar">
+      <div className="brand"><span className="brand-mark"><Coffee size={21}/></span><div><b>coffee intelligence</b><small>FEEDBACK PLATFORM</small></div></div>
+      <div className="workspace"><span className="dot"/> Workspace <span className="muted">DEVELOPMENT</span></div>
+      <nav>{nav.map(([id,label,Icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={17}/>{label}</button>)}</nav>
+      <div className="sidebar-bottom"><ShieldCheck size={16}/> Tenant-scoped workspace</div>
+    </aside>
+    <main>
+      <header><div><span className="eyebrow">FEEDBACK INTELLIGENCE / WORKSPACE</span><h1>{tab==="overview"?"Good morning.":tab==="feedback"?"Customer feedback":tab==="insights"?"Business intelligence":tab==="actions"?"Improvement actions":tab==="assistant"?"Ask your business data":"Connected sources"}</h1><p>Turn customer signals into measurable improvements.</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button></header>
+      <section className="connect"><div><b>Connect your CFI workspace</b><p>Enter the tenant API key configured by your administrator. It stays in this browser session only.</p></div><div className="key-form"><input type="password" value={apiKey} onChange={e=>setApiKey(e.target.value)} placeholder="Tenant API key"/><button onClick={load} disabled={loading}>Connect</button></div></section>
+      {error && <div className="error"><AlertCircle size={17}/>{error}</div>}
+
+      {(tab==="overview" || tab==="feedback") && <>
+        {tab==="overview" && <section className="metrics">
+          <article><span>Feedback records</span><strong>{feedback.length || "—"}</strong><small>Imported and available</small></article>
+          <article><span>Average rating</span><strong>{mean}{mean!=="—"&&<em>/5</em>}</strong><small>Based on rated feedback</small></article>
+          <article><span>Validated records</span><strong>{feedback.filter(x=>x.quality_status==="validated").length || "—"}</strong><small>Passed quality checks</small></article>
+          <article><span>Open issues</span><strong>{issues.filter(x=>x.status==="open").length || "—"}</strong><small>Awaiting resolution</small></article>
+        </section>}
+        <section className="panel"><div className="panel-head"><div><span className="eyebrow">CUSTOMER VOICE</span><h2>{tab==="overview"?"Recent feedback":"All loaded feedback"}</h2></div><button className="text-button" onClick={()=>setTab("feedback")}>View feedback <ArrowUpRight size={15}/></button></div>
+          {feedback.length===0?<div className="empty"><MessageSquare size={25}/><b>No feedback imported yet</b><p>Connect an authorized source or submit feedback through the API. Real records will appear here; no demo data is generated.</p></div>:<div className="feedback-list">{feedback.slice(0,tab==="overview"?8:50).map(x=><div className="feedback-row" key={x.id}><div className="rating">{x.rating??"—"}</div><div className="feedback-body"><b>{x.text || "Rating submitted without a comment"}</b><small>{x.source} · {x.branch_id || "Branch not specified"} · {new Date(x.occurred_at).toLocaleString()}</small></div><span className={`pill ${x.quality_status}`}>{x.quality_status}</span></div>)}</div>}
+        </section>
+      </>}
+
+      {tab==="insights" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">ANALYSIS</span><h2>What the validated data says</h2></div><Sparkles size={18}/></div><div className="analysis-controls"><button className="text-button" onClick={runQuality} disabled={analysisLoading||!apiKey}>Validate pending feedback</button><button className="text-button" onClick={()=>runAnalysis(false)} disabled={analysisLoading||!apiKey}>Run baseline analysis</button><label className="consent"><input type="checkbox" checked={analysisConsent} onChange={e=>setAnalysisConsent(e.target.checked)}/> I authorize sending validated feedback to the configured Gemini Flash service for this analysis.</label><button className="refresh" onClick={()=>runAnalysis(true)} disabled={analysisLoading||!apiKey||!analysisConsent}>{analysisLoading?"Analyzing…":"Analyze with Gemini Flash"}</button>{analysisStatus&&<small className="disclaimer">{analysisStatus}</small>}</div>
+        {!insight?<div className="empty"><Sparkles size={24}/><b>Analysis not available</b><p>Run quality validation first, then start an analysis run. Dashboard refreshes do not repeatedly call an AI model.</p></div>:<><div className="insight-number">{insight.records_covered ?? 0}<small>validated records analyzed</small></div><p className="insight-summary">{insight.summary}</p>{insight.frequent_terms?.map(t=><div className="term" key={t.term}><span>{t.term}</span><b>{t.count}</b></div>)}<small className="disclaimer">Frequent terms are not semantic themes or causal explanations.</small></>}
+      </section>}
+
+      {tab==="actions" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">IMPROVEMENT TRACKER</span><h2>Issues and assigned actions</h2></div><CheckCircle2 size={18}/></div>
+        {issues.length===0?<div className="empty"><CheckCircle2 size={24}/><b>No actions recorded</b><p>Approved findings can be converted into issues with an owner, priority and due date through the API.</p></div>:issues.map(x=><div className="feedback-row" key={x.id}><div className="feedback-body"><b>{x.title}</b><small>{x.priority} priority · {x.owner||"Unassigned"} · {x.id}</small></div><span className="pill">{x.status}</span></div>)}
+      </section>}
+
+      {tab==="sources" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">CONNECTORS</span><h2>Data source registry</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>Connector catalog</b><p>CSV import and CFI QR feedback are available in this foundation. POS, social, messaging, app-store, CRM and Drive connectors require official provider access and are listed in docs/integrations/CONNECTOR_CATALOG.md.</p></div></section>}
+
+      {tab==="assistant" && <section className="panel assistant-panel"><div className="panel-head"><div><span className="eyebrow">READ-ONLY BUSINESS ASSISTANT</span><h2>Ask questions about your feedback</h2></div><Sparkles size={18}/></div><p className="assistant-note">Questions are answered using a limited, tenant-scoped set of recent feedback, issues and the latest analysis. The assistant cannot change records.</p><textarea className="assistant-input" value={assistantQuestion} onChange={e=>setAssistantQuestion(e.target.value)} placeholder="What are the most common problems customers are reporting?"/><label className="consent"><input type="checkbox" checked={confirmExternal} onChange={e=>setConfirmExternal(e.target.checked)}/> I understand selected business feedback and issue data will be sent to the configured OpenAI service to answer this question.</label><button className="refresh" onClick={askAssistant} disabled={assistantLoading||!apiKey||!assistantQuestion.trim()||!confirmExternal}>{assistantLoading?"Thinking…":"Ask CFI"}</button>{assistantAnswer&&<div className="assistant-answer"><b>Answer</b><p>{assistantAnswer}</p><small>Available evidence IDs: {assistantEvidence.length?assistantEvidence.join(", "):"No evidence IDs returned"}</small></div>}</section>}
+
+      <footer>Powered by Coffee Feedback Intelligence <span>Initiated and led by Talal Ibrahim</span></footer>
+    </main>
+  </div>;
+}

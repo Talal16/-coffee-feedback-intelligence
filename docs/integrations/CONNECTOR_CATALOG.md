@@ -1,0 +1,21 @@
+# Connector Catalog & Delivery Status
+
+Status meanings: **Implemented** = code exists and is covered by tests; **Planned** = architecture/backlog only; **Provider-dependent** = official access/scopes/account tier/exports required.
+
+| Source | Approved method | Status | Notes |
+|---|---|---|---|
+| QR customer portal | CFI-generated token and API | Foundation implemented | Anonymous rating/text; dynamic target; rate limiting and PDF print templates remain |
+| CSV | Owner upload | Implemented foundation | 5 MB cap; UTF-8; explicit authorization confirmation |
+| Excel | Owner upload | Planned | Validate formulas/macros; never execute workbook content |
+| POS / Orders | Official API, webhook, read-only DB/export | Provider-dependent | Tenant-owned credentials and least privilege |
+| Google Sheets / Drive | OAuth official APIs or explicit export | Planned | Explicit scopes and consent |
+| Facebook / Instagram | Official Meta APIs | Provider-dependent | Eligible business account, permissions, app review where required |
+| WhatsApp Business | Official Cloud API / approved provider webhook | Provider-dependent | No private inbox access without approved scope |
+| Google Play reviews | Official API/export | Provider-dependent | Availability and permissions vary |
+| Apple App Store reviews | Official API/export | Provider-dependent | Availability and permissions vary |
+| CRM / Helpdesk / Email | Official APIs, webhooks, authorized mailbox | Planned | Avoid broad mailbox scopes |
+| Website / In-app feedback | CFI SDK/API | Planned | Auth, idempotency, rate limits |
+| Local files / databases | Explicit Local Agent selection | Planned | Read-only narrow paths; no home-directory scan |
+| Google Maps | No scraper; only future official authorized method if allowed | Restricted | Do not read/reuse excluded uploaded Maps review exports |
+
+No connector may bypass access controls, scrape private pages, evade rate limits, or expand beyond granted scopes. The Data Collection Agent only transports and preserves source data; quality and analysis are separate pipeline stages. Collection coverage and sync freshness must be shown honestly.

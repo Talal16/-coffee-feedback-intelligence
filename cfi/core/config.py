@@ -1,0 +1,25 @@
+from functools import lru_cache
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    app_env: str = "development"
+    database_url: str = "sqlite:///./cfi.db"
+    cfi_tenant_api_keys: str = ""
+    ai_provider: str = "none"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    openai_api_key: str = ""
+    analysis_stale_minutes: int = 60
+    max_feedback_page_size: int = 100
+    cfi_public_base_url: str = "http://localhost:8000"
+    cfi_customer_portal_base_url: str = "http://localhost:5174"
+    cfi_cors_origins: str = "http://localhost:5173,http://localhost:5174"
+    cfi_external_ai_enabled: bool = False
+    openai_model: str = "gpt-4o-mini"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
