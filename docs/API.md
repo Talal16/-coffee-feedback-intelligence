@@ -22,6 +22,10 @@ Base path: `/api/v1`. Protected routes require `Authorization: Bearer <tenant-ap
 
 Background jobs use a database-backed queue, retry policy and worker lease. Start a worker with `cfi-worker --poll-seconds 3`; see [Background Workers](operations/BACKGROUND_WORKERS.md). External AI is never invoked by a background job.
 
+## Privacy and tenant data
+- GET /privacy/export — download a JSON export of all tenant-owned data, including raw feedback payloads.
+- DELETE /privacy/data?confirm=true — permanently delete the tenant and associated records. Requests without explicit confirmation are rejected; deletion is blocked while a worker job is running.
+
 ## Business catalog
 - POST /catalog/branches, GET /catalog/branches, PATCH /catalog/branches/{branch_id}
 - POST /catalog/products, GET /catalog/products, PATCH /catalog/products/{product_id}
@@ -47,4 +51,4 @@ Background jobs use a database-backed queue, retry policy and worker lease. Star
 Required headers: `rating,text`. Supported optional columns: `external_id,branch_id,product_id,occurred_at`. Rating is 1–5. CSV supports UTF-8/UTF-8-BOM. XLSX reads the first worksheet and rejects formula cells, macros, duplicate/unsupported columns and oversized sheets. Raw row values are retained for provenance.
 
 ## Important limitations
-API keys are a bootstrap auth mechanism, not a complete identity/RBAC platform. Official OAuth connectors, rate limiting, webhook signature verification, API key rotation UI, tenant-level consent/budgets, full audit/observability and backup/restore drills remain required before production.
+API keys are a bootstrap auth mechanism, not a complete identity/RBAC platform. Official OAuth connectors, rate limiting, webhook signature verification, API key rotation UI, tenant-level consent/budgets, deletion audit retention, full observability and backup/restore drills remain required before production.
