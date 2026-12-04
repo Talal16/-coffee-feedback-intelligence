@@ -4,7 +4,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from apps.api.main import app
-from cfi.api.dependencies import get_db, get_tenant_principal
+from cfi.api.dependencies import get_db
 from cfi.core.config import Settings
 from cfi.db.base import Base
 from cfi.db.models import Tenant
