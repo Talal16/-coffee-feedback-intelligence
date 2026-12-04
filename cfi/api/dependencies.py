@@ -1,6 +1,5 @@
 import hmac
 from dataclasses import dataclass
-from fastapi import Request
 from sqlalchemy.orm import Session
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -17,7 +16,6 @@ class TenantPrincipal:
 
 
 def get_tenant_principal(
-    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> TenantPrincipal:
