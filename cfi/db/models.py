@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import (
-    Boolean, DateTime, ForeignKey, Index, Integer, JSON, Numeric, String, Text, UniqueConstraint,
+    Boolean, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, JSON, Numeric, String, Text, UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -148,7 +148,10 @@ class TenantAISettings(Base):
 
 class Customer(Base):
     __tablename__ = "customers"
-    __table_args__ = (UniqueConstraint("tenant_id", "external_ref", name="uq_customer_tenant_external_ref"),)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "external_ref", name="uq_customer_tenant_external_ref"),
+        UniqueConstraint("id", "tenant_id", name="uq_customers_id_tenant"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
@@ -164,6 +167,17 @@ class Order(Base):
     __tablename__ = "orders"
     __table_args__ = (
         UniqueConstraint("tenant_id", "external_id", name="uq_order_tenant_external_id"),
+        UniqueConstraint("id", "tenant_id", name="uq_orders_id_tenant"),
+        ForeignKeyConstraint(
+            ["branch_id", "tenant_id"],
+            ["business_branches.id", "business_branches.tenant_id"],
+            name="fk_orders_branch_tenant",
+        ),
+        ForeignKeyConstraint(
+            ["customer_id", "tenant_id"],
+            ["customers.id", "customers.tenant_id"],
+            name="fk_orders_customer_tenant",
+        ),
         Index("ix_orders_tenant_occurred", "tenant_id", "occurred_at"),
     )
 
@@ -181,7 +195,20 @@ class Order(Base):
 
 class OrderItem(Base):
     __tablename__ = "order_items"
-    __table_args__ = (Index("ix_order_items_tenant_order", "tenant_id", "order_id"),)
+    __table_args__ = (
+        Index("ix_order_items_tenant_order", "tenant_id", "order_id"),
+        ForeignKeyConstraint(
+            ["order_id", "tenant_id"],
+            ["orders.id", "orders.tenant_id"],
+            name="fk_order_items_order_tenant",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["product_id", "tenant_id"],
+            ["business_products.id", "business_products.tenant_id"],
+            name="fk_order_items_product_tenant",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
@@ -216,6 +243,9 @@ class APIKey(Base):
 
 class WebhookEndpoint(Base):
     __tablename__ = "webhook_endpoints"
+    __table_args__ = (
+        UniqueConstraint("id", "tenant_id", name="uq_webhook_endpoints_id_tenant"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
@@ -232,6 +262,11 @@ class WebhookDelivery(Base):
         Index("ix_webhook_deliveries_claim", "status", "available_at", "created_at"),
         Index("ix_webhook_deliveries_tenant_created", "tenant_id", "created_at"),
         UniqueConstraint("endpoint_id", "event_id", name="uq_webhook_delivery_endpoint_event"),
+        ForeignKeyConstraint(
+            ["endpoint_id", "tenant_id"],
+            ["webhook_endpoints.id", "webhook_endpoints.tenant_id"],
+            name="fk_webhook_deliveries_endpoint_tenant",
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -278,6 +313,18 @@ class PublicRateLimit(Base):
 
 class QRTarget(Base):
     __tablename__ = "qr_targets"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["branch_id", "tenant_id"],
+            ["business_branches.id", "business_branches.tenant_id"],
+            name="fk_qr_targets_branch_tenant",
+        ),
+        ForeignKeyConstraint(
+            ["product_id", "tenant_id"],
+            ["business_products.id", "business_products.tenant_id"],
+            name="fk_qr_targets_product_tenant",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     token: Mapped[str] = mapped_column(String(64), unique=True, index=True)

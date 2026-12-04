@@ -1,6 +1,6 @@
 # Logical Data Model
 
-Every tenant-owned entity has tenant_id and database-enforced isolation.
+Every tenant-owned entity has tenant_id. Composite tenant-aware foreign keys enforce same-tenant relationships for orders, order items, QR targets and outbound webhook deliveries. Other entity access remains tenant-filtered in the application layer; do not interpret this as universal database row-level security.
 
 Tenant; User/Membership/Role; Branch; Product; optional Customer with consent; Order; Feedback; immutable RawRecord; CollectionRun/Manifest; QualityResult/QuarantineRecord; AnalysisRun; Insight/EvidenceLink; Issue/Action/Assignment; Verification; Connector/CredentialReference; AuditEvent.
 

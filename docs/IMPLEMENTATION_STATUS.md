@@ -43,3 +43,12 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47397502659 — all 6 jobs passed; 62 backend tests passed; Ruff passed; dashboard, customer portal, SDK, Docker and Railway IaC checks passed.
 - CI exposed an upstream dependency-range issue: unconstrained FastAPI resolved to 0.165.1, whose telemetry middleware failed against the resolved OpenTelemetry API during TestClient requests. Constraining FastAPI to the 0.115 minor line resolved it; CI now uses FastAPI 0.115.14 / Starlette 0.46.2.
 - This is a focused source review, not a complete tenant-isolation certification. Browser/cache boundaries, database-level tenant constraints, worker/deletion races, proxy trust, DNS rebinding and production configuration remain unverified.
+
+
+## In review — database-enforced relationship integrity (PR #11)
+- Composite tenant-aware foreign keys added for order, order-item, QR target and outbound webhook delivery references.
+- Migration 0010_tenant_scoped_relationships checks existing references first and fails closed with counts for any orphaned/cross-tenant rows.
+- Added database-integrity tests with SQLite foreign-key enforcement enabled.
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/11
+- CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47398953080 — all 7 jobs passed; main Python suite 66 passed; PostgreSQL 16 applied the full Alembic chain through 0010 and passed all 4 database-integrity tests; Ruff and all frontend/SDK/Docker/Railway checks passed.
+- This is not universal row-level security; remaining tenant-owned tables still depend on scoped queries and require further review.
