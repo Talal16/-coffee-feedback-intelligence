@@ -249,3 +249,12 @@ Append a dated entry whenever work is performed:
 - SQLite integrity tests run with foreign keys enabled. A dedicated PostgreSQL 16 CI job applies the complete Alembic chain through 0010 and runs the same tests against the migrated schema.
 - CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47398953080 — all 7 jobs passed; 66 main Python tests; 4 PostgreSQL relationship-integrity tests; Ruff, dashboard, customer portal, SDK, Docker and Railway IaC passed.
 - This is not universal RLS: other tenant-owned entities still depend on application-scoped queries; browser/cache, worker/deletion races, proxy trust and SSRF/DNS rebinding remain.
+
+
+### 2026-12-04 — Outbound webhook DNS rebinding mitigation (PR #12)
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
+- Branch: `fix/outbound-webhook-dns-pinning`, based on PR #10 branch; independent of PR #11 database constraints.
+- Delivery now resolves the endpoint immediately before sending, rejects any non-global DNS answer, connects to the selected validated IP literal, and preserves the original hostname for HTTP Host and TLS SNI/certificate verification using HTTPX's documented `sni_hostname` extension.
+- Redirects remain disabled, environment proxies are not trusted, and HTTP/2 is disabled for the pinned request path.
+- CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47399727468 — all 6 jobs passed; 64 backend tests; Ruff, dashboard, customer portal, SDK, Docker and Railway IaC passed.
+- No production receiver or customer data was contacted. Real external receiver interoperability and production egress firewall policy remain staging tasks.
