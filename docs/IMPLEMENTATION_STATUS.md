@@ -51,3 +51,13 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47397502659 — all 6 jobs passed; 62 backend tests passed; Ruff passed; dashboard, customer portal, SDK, Docker and Railway IaC checks passed.
 - CI exposed an upstream dependency-range issue: unconstrained FastAPI resolved to 0.165.1, whose telemetry middleware failed against the resolved OpenTelemetry API during TestClient requests. Constraining FastAPI to the 0.115 minor line resolved it; CI now uses FastAPI 0.115.14 / Starlette 0.46.2.
 - This is a focused source review, not a complete tenant-isolation certification. Browser/cache boundaries, database-level tenant constraints, worker/deletion races, proxy trust, DNS rebinding and production configuration remain unverified.
+
+
+## Implemented — outbound webhook DNS pinning (PR #12)
+- Outbound delivery resolves the host immediately before sending and connects to a validated public IP literal.
+- Original hostname is retained for HTTP Host and TLS SNI/certificate verification.
+- Mixed public/private DNS answers are rejected; redirects and environment proxy inheritance remain disabled.
+- Added DNS pinning and mixed-answer regression tests plus docs/security/OUTBOUND_WEBHOOK_SSRF.md.
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
+- CI on the original PR head passed all 6 jobs, including 64 backend tests, Ruff, dashboard, customer portal, SDK, Docker and Railway IaC. The branch is being reconciled with the merged tenant-constraint changes; CI must be rerun on the reconciled head before merge.
+- Real external receiver interoperability and production egress controls remain staging tasks.

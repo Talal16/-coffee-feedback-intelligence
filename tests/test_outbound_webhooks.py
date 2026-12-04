@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import socket
 from datetime import datetime, timezone
 from unittest.mock import Mock
 
@@ -16,7 +17,7 @@ from cfi.db.base import Base
 from cfi.db.models import Tenant, WebhookDelivery
 from cfi.db.session import get_db
 from cfi.services.audit import record_audit_event
-from cfi.services.outbound_webhooks import deliver_one, signing_secret
+from cfi.services.outbound_webhooks import ResolvedDestination, deliver_one, resolve_destination, signing_secret
 
 
 def make_client(monkeypatch):
@@ -98,17 +99,31 @@ def test_audit_action_enqueues_and_worker_sends_signed_delivery(monkeypatch):
             def __exit__(self, *_args):
                 return False
 
-            def post(self, url, content, headers):
-                sent.update(url=url, content=content, headers=headers)
+            def send(self, request):
+                sent.update(
+                    url=str(request.url),
+                    content=request.content,
+                    headers=request.headers,
+                    extensions=request.extensions,
+                )
                 return Mock(status_code=204)
 
         monkeypatch.setattr("cfi.services.outbound_webhooks.httpx.Client", FakeClient)
-        monkeypatch.setattr("cfi.services.outbound_webhooks.validate_destination", lambda _url: None)
+        monkeypatch.setattr(
+            "cfi.services.outbound_webhooks.resolve_destination",
+            lambda _url: ResolvedDestination(
+                host="hooks.example.com",
+                address="93.184.216.34",
+                pinned_url="https://93.184.216.34/cfi",
+            ),
+        )
         assert deliver_one(db, "test-worker") is True
         db.refresh(delivery)
         assert delivery.status == "succeeded"
         assert delivery.attempts == 1
-        assert sent["url"] == "https://hooks.example.com/cfi"
+        assert sent["url"] == "https://93.184.216.34/cfi"
+        assert sent["headers"]["Host"] == "hooks.example.com"
+        assert sent["extensions"]["sni_hostname"] == "hooks.example.com"
         timestamp = sent["headers"]["X-CFI-Timestamp"]
         secret = signing_secret(endpoint_id, "hooks-a")
         expected = hmac.new(
@@ -146,11 +161,18 @@ def test_failed_delivery_is_retried_with_backoff(monkeypatch):
             def __exit__(self, *_args):
                 return False
 
-            def post(self, *_args, **_kwargs):
+            def send(self, _request):
                 return Mock(status_code=503)
 
         monkeypatch.setattr("cfi.services.outbound_webhooks.httpx.Client", FailedClient)
-        monkeypatch.setattr("cfi.services.outbound_webhooks.validate_destination", lambda _url: None)
+        monkeypatch.setattr(
+            "cfi.services.outbound_webhooks.resolve_destination",
+            lambda _url: ResolvedDestination(
+                host="hooks.example.com",
+                address="93.184.216.34",
+                pinned_url="https://93.184.216.34/cfi",
+            ),
+        )
         before = datetime.now(timezone.utc)
         assert deliver_one(db, "test-worker") is True
         db.refresh(delivery)
@@ -175,6 +197,34 @@ def test_private_or_non_https_webhook_destinations_are_rejected(monkeypatch):
         validate_destination("http://hooks.example.com")
     with pytest.raises(HTTPException):
         validate_destination("https://localhost/hook")
+
+
+def test_webhook_dns_resolution_is_pinned_to_a_public_ip(monkeypatch):
+    monkeypatch.setattr(
+        "cfi.services.outbound_webhooks.socket.getaddrinfo",
+        lambda *_args, **_kwargs: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))
+        ],
+    )
+    destination = resolve_destination("https://hooks.example.com/cfi?event=1")
+    assert destination.host == "hooks.example.com"
+    assert destination.address == "93.184.216.34"
+    assert destination.pinned_url == "https://93.184.216.34/cfi?event=1"
+
+
+def test_webhook_dns_resolution_rejects_mixed_public_and_private_answers(monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+
+    monkeypatch.setattr(
+        "cfi.services.outbound_webhooks.socket.getaddrinfo",
+        lambda *_args, **_kwargs: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.5", 443)),
+        ],
+    )
+    with pytest.raises(HTTPException):
+        resolve_destination("https://rebind.example/hook")
 
 
 
