@@ -208,3 +208,15 @@ Append a dated entry whenever work is performed:
 - Database: disposable PostgreSQL 16 service in GitHub Actions only. No production DB touched.
 - Not done: full soak/load testing, tenant isolation audit, production backup encryption/off-site setup or restore drill.
 - Next exact action: merge PR #7 after review, retarget/merge PR #8, then continue tenant-isolation audit and isolated backup/restore drill.
+
+
+### 2026-12-04 — PostgreSQL backup/restore CI drill (PR #9)
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/9
+- Branch: `test/postgres-backup-restore-drill`, stacked on PR #8.
+- Scope: exercise the existing backup/restore scripts against disposable PostgreSQL 16.16 databases.
+- Files changed: `.github/workflows/ci.yml`, `docs/IMPLEMENTATION_STATUS.md`, `docs/operations/BACKUP_RESTORE.md`.
+- Validation: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47347720003 — all 7 jobs passed; Python 66 passed; Ruff passed; backup/restore integration job passed.
+- Drill evidence: custom-format backup, SHA-256 and manifest created; mismatched target DB name rejected; restore to separate `cfi_restore` DB completed; synthetic row read back successfully.
+- Compatibility finding: the default runner client was newer than PostgreSQL 16 and emitted a `transaction_timeout` command unsupported by PG16. CI now pins PostgreSQL 16 client binaries to match the service.
+- Not done: no production DB touched; no encrypted/off-site backup, retention/scheduler, monitoring, key-recovery procedure or production staging restore drill.
+- Next exact action: merge PR #7, retarget/merge #8, then #9; continue tenant-isolation review and operational backup controls.
