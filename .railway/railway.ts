@@ -11,7 +11,6 @@ import {
 const repository = "Talal16/-coffee-feedback-intelligence";
 
 export default defineRailway((ctx) => {
-  const production = ctx.environment === "production";
   const db = postgres("cfi-postgres");
   const rootSource = github(repository, { branch: "main" });
   const dashboardSource = github(repository, {
@@ -50,7 +49,6 @@ export default defineRailway((ctx) => {
     preDeploy: "alembic upgrade head",
     healthcheck: "/api/v1/health/ready",
     healthcheckTimeout: 120,
-    replicas: production ? 1 : 1,
     env: backendEnvironment,
   });
 
