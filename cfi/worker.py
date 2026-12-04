@@ -5,7 +5,7 @@ import socket
 import time
 from uuid import uuid4
 
-from cfi.db.models import AnalysisJob, AnalysisRun
+from cfi.db.models import AnalysisRun
 from cfi.db.session import SessionLocal
 from cfi.services.analysis import analyze_validated_feedback
 from cfi.services.jobs import claim_job, fail_job, finish_job
