@@ -69,6 +69,14 @@ async def receive_webhook(
         raise HTTPException(status_code=413, detail="Webhook exceeds the 5,000-event limit")
     if any(not isinstance(event, dict) for event in events):
         raise HTTPException(status_code=422, detail="Every webhook event must be an object")
+    if any(
+        not isinstance(event.get("external_id"), str) or not event["external_id"].strip()
+        for event in events
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Every webhook event must include a stable external_id for replay-safe delivery",
+        )
 
     db: Session = SessionLocal()
     try:
