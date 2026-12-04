@@ -45,3 +45,12 @@ This narrows the worker's duplicate-result window for database-backed analysis, 
 ## Production operations
 
 Docker Compose runs a one-shot migration service before the API and worker. For orchestrators, run `alembic upgrade head` as a release job before rolling out API/worker containers. Keep at least one worker replica running and alert on old pending jobs and terminal failures.
+
+
+## Tenant deletion and job-claim locking
+
+Tenant deletion selects all of the tenant's analysis jobs using `SELECT ... FOR UPDATE` before checking for running jobs. Worker claims use PostgreSQL `FOR UPDATE SKIP LOCKED`. The PostgreSQL integration tests in `tests/test_postgres_tenant_deletion_races.py` exercise both transaction orderings:
+- a worker claims/updates first, so deletion waits and then observes the committed running job;
+- deletion locks first, so the worker skips the locked job rather than claiming it.
+
+These tests use only the CI-provisioned disposable `cfi_test` database. They cover analysis-job row locking, not webhook deliveries or every tenant-owned resource.
