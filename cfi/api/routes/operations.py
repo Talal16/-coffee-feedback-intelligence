@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from cfi.ai.providers.gemini import analyze_feedback as gemini_analyze_feedback
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.core.config import get_settings
-from cfi.db.models import AnalysisRun, CollectionRun, Feedback, Issue
+from cfi.db.models import AnalysisJob, AnalysisRun, CollectionRun, Feedback, Issue
 from cfi.db.session import get_db
 from cfi.schemas.operations import AnalysisOptions, CollectionStart, IssueCreate, IssueUpdate
 from cfi.services.analysis import analyze_validated_feedback
@@ -159,6 +159,24 @@ def latest_analysis(
         > latest_run.created_at.replace(tzinfo=None)
     )
     if stale:
+        queued_job = (
+            db.query(AnalysisJob)
+            .filter(
+                AnalysisJob.tenant_id == principal.tenant_id,
+                AnalysisJob.job_type == "analysis.baseline",
+                AnalysisJob.status.in_(["pending", "running"]),
+            )
+            .order_by(AnalysisJob.created_at.desc())
+            .first()
+        )
+        if queued_job is not None:
+            return {
+                "analysis": latest_run.result if latest_run else None,
+                "created_at": latest_run.created_at if latest_run else None,
+                "analysis_status": "queued",
+                "job_id": queued_job.id,
+                "auto_refreshed": False,
+            }
         result = analyze_validated_feedback(db, principal.tenant_id)
         latest_run = AnalysisRun(
             id=str(uuid4()),
