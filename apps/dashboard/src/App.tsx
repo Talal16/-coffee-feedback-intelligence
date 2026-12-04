@@ -7,6 +7,7 @@ type Branch = { id: string; name: string; address: string | null; active: boolea
 type Product = { id: string; name: string; category: string | null; active: boolean };
 type Insight = { records_covered?: number; summary?: string; frequent_terms?: {term:string;count:number}[]; limitations?: string[] };
 const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
+const RAILWAY_REFERRAL_URL = import.meta.env.VITE_RAILWAY_REFERRAL_URL || "https://railway.com?referralCode=CSli_G";
 
 export default function App() {
   const [apiKey, setApiKey] = useState("");
@@ -294,6 +295,7 @@ export default function App() {
       <div className="workspace"><span className="dot"/> Workspace <span className="muted">DEVELOPMENT</span></div>
       <nav>{nav.map(([id,label,Icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={17}/>{label}</button>)}</nav>
       <div className="sidebar-bottom"><ShieldCheck size={16}/> Tenant-scoped workspace</div>
+      <a className="railway-referral" href={RAILWAY_REFERRAL_URL} target="_blank" rel="noopener noreferrer"><span><b>Deploy on Railway</b><small>Eligible new accounts may get $20 credits</small></span><ArrowUpRight size={16}/></a>
     </aside>
     <main>
       <header><div><span className="eyebrow">FEEDBACK INTELLIGENCE / WORKSPACE</span><h1>{tab==="overview"?"Good morning.":tab==="feedback"?"Customer feedback":tab==="insights"?"Business intelligence":tab==="actions"?"Improvement actions":tab==="assistant"?"Ask your business data":"Connected sources"}</h1><p>Turn customer signals into measurable improvements.</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button></header>
