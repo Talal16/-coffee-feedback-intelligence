@@ -62,6 +62,7 @@ export default defineRailway(() => {
     source: dashboardSource,
     env: {
       VITE_CFI_API_URL: preserve(),
+      VITE_RAILWAY_REFERRAL_URL: "https://railway.com?referralCode=CSli_G",
     },
   });
 
