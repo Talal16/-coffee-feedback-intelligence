@@ -1,4 +1,6 @@
+import pytest
 from sqlalchemy import create_engine
+from sqlalchemy.exc import StatementError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -100,17 +102,14 @@ def test_analysis_result_and_job_acknowledgement_roll_back_together():
     claimed = claim_job(db, "worker-atomic")
     assert claimed is not None
 
-    try:
+    with pytest.raises(StatementError):
         finish_job_with_analysis(
             db,
             job.id,
             "worker-atomic",
             {"records_covered": object()},
         )
-    except (TypeError, ValueError):
-        db.rollback()
-    else:
-        raise AssertionError("A non-serializable result should fail the transaction")
+    db.rollback()
 
     db.refresh(job)
     assert job.status == "running"
