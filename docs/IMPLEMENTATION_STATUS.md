@@ -17,14 +17,22 @@ This page distinguishes implemented and tested code from planned product scope.
 - Installable synchronous Python SDK covers feedback, analysis jobs, customers/orders, issues, catalog and outbound webhook management; API errors preserve HTTP status, detail and headers. CI covers backend migrations/tests/lint, Railway IaC type-check, independent SDK tests/lint, both frontend builds, Docker image build, Compose validation and backup/restore shell safety checks.
 
 ## Current release validation
-PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. The PR CI run passed all six jobs, including 61 backend tests, Alembic migration, Ruff, SDK tests/lint, Railway IaC TypeScript check, both frontend builds, Docker image build and Compose validation. The merge-commit CI run should still be checked separately before a production deployment.
+PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. Its PR CI run passed all six jobs, including backend tests, Alembic migration, Ruff, SDK tests/lint, Railway IaC TypeScript check, both frontend builds, Docker image build and Compose validation. The merge-commit CI run should still be checked separately before a production deployment.
+
+## In review — PR #7
+[PR #7: atomically complete analysis worker jobs](https://github.com/Talal16/-coffee-feedback-intelligence/pull/7) contains a reliability fix not yet merged to `main`:
+- Analysis result insertion and job acknowledgement now share one database transaction.
+- Completion is conditional on the job still being `running` and owned by the completing worker, fencing workers whose lease has been reclaimed.
+- Regression tests cover normal worker execution, stale lease ownership, and transaction rollback when result serialization fails.
+- CI run [47345430450](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47345430450) passed all six jobs; Python reports 63 passed tests and Ruff passed.
+- This narrows the duplicate-result crash window for the deterministic database-backed analysis handler. It is not a claim of exactly-once processing for all handlers or external side effects.
 
 ## Remaining production gaps
 - Official OAuth connectors, provider-specific webhook adapters/verification and incremental connector cursors. Generic signed inbound and tenant-configured outbound webhook transports plus a synchronous Python SDK are implemented; receiver-specific adapters and async SDK remain pending.
 - Human user identity, invitations, MFA, ownership transfer and fine-grained custom permissions; API-key-level viewer/analyst/admin/owner roles, expiry and revocation are implemented. Tenant-level external AI consent and request-count budgets are implemented.
 - Distributed abuse detection, IP reputation controls and configurable per-route limits; egress firewall/DNS pinning and deletion audit retention.
 - Per-tenant token/currency usage metering, async external AI, provider failover and validated assistant citations.
-- Concurrency-safe insight refresh and full at-least-once idempotency review under process crashes.
+- Concurrency-safe insight refresh and full at-least-once/idempotency review under PostgreSQL process crashes, concurrent workers, and future external side effects remain pending; PR #7 addresses only the atomic database completion path described above.
 - POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
 - QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
 - PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available; encryption, off-site storage, scheduling, retention and verified restore drills remain outstanding.
@@ -45,10 +53,11 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - This is a focused source review, not a complete tenant-isolation certification. Browser/cache boundaries, database-level tenant constraints, worker/deletion races, proxy trust, DNS rebinding and production configuration remain unverified.
 
 
-## In review — outbound webhook DNS pinning (PR #12)
-- Outbound delivery now resolves the host immediately before sending and connects to a validated public IP literal.
+## Implemented — outbound webhook DNS pinning (PR #12)
+- Outbound delivery resolves the host immediately before sending and connects to a validated public IP literal.
 - Original hostname is retained for HTTP Host and TLS SNI/certificate verification.
 - Mixed public/private DNS answers are rejected; redirects and environment proxy inheritance remain disabled.
 - Added DNS pinning and mixed-answer regression tests plus docs/security/OUTBOUND_WEBHOOK_SSRF.md.
 - PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
-- CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47399727468 — all 6 jobs passed; 64 backend tests; Ruff, dashboard, customer portal, SDK, Docker and Railway IaC passed. Real external receiver interoperability and production egress controls remain staging tasks.
+- CI on the original PR head passed all 6 jobs, including 64 backend tests, Ruff, dashboard, customer portal, SDK, Docker and Railway IaC. The branch is being reconciled with the merged tenant-constraint changes; CI must be rerun on the reconciled head before merge.
+- Real external receiver interoperability and production egress controls remain staging tasks.
