@@ -73,7 +73,8 @@ def submit_qr_feedback(
     client_ip = request.client.host if request.client else "unknown"
     try:
         request_count = consume_public_rate_limit(
-            db, scope=f"qr:{target.token}", client_ip=client_ip, limit=5, window_seconds=60
+            db, tenant_id=target.tenant_id, scope=f"qr:{target.token}",
+            client_ip=client_ip, limit=5, window_seconds=60
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail="Public feedback protection is not configured") from exc
