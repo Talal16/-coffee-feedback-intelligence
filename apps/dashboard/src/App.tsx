@@ -124,7 +124,7 @@ export default function App() {
     try {
       const form = new FormData();
       form.append("file", csvFile);
-      const response = await fetch(`${API}/imports/csv?permissions_verified=true`, {
+      const response = await fetch(`${API}/imports/${csvFile.name.toLowerCase().endsWith(".xlsx") ? "xlsx" : "csv"}?permissions_verified=true`, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}` },
         body: form
@@ -309,8 +309,8 @@ export default function App() {
       {tab==="sources" && <>
         <section className="panel">
           <div className="panel-head"><div><span className="eyebrow">AUTHORIZED DATA IMPORT</span><h2>Import customer feedback</h2></div><Database size={18}/></div>
-          <p className="assistant-note">Upload a UTF-8 CSV containing optional columns: external_id, rating, text, branch_id, product_id, occurred_at. Maximum size: 5 MB.</p>
-          <div className="key-form"><input type="file" accept=".csv,text/csv" onChange={e=>setCsvFile(e.target.files?.[0] || null)}/><button onClick={importCsv} disabled={!apiKey||!csvFile||!importAuthorized}>Import CSV</button></div>
+          <p className="assistant-note">Upload a CSV or XLSX file with rating and text columns. Optional columns: external_id, branch_id, product_id, occurred_at. XLSX formulas are rejected. Maximum size: 5 MB.</p>
+          <div className="key-form"><input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e=>setCsvFile(e.target.files?.[0] || null)}/><button onClick={importCsv} disabled={!apiKey||!csvFile||!importAuthorized}>Import CSV</button></div>
           <label className="consent"><input type="checkbox" checked={importAuthorized} onChange={e=>setImportAuthorized(e.target.checked)}/> I confirm I am authorized to import this business feedback into this CFI workspace.</label>
           {sourceMessage&&<small className="disclaimer">{sourceMessage}</small>}
         </section>
