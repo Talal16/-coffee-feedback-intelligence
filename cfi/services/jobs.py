@@ -56,7 +56,7 @@ def claim_job(db: Session, worker_id: str, lease_seconds: int = 300) -> Analysis
     expired = db.query(AnalysisJob).filter(
         AnalysisJob.status == "running",
         AnalysisJob.locked_at < now - timedelta(seconds=lease_seconds),
-    ).all()
+    ).with_for_update(skip_locked=True).all()
     for job in expired:
         job.locked_at = None
         job.locked_by = None
