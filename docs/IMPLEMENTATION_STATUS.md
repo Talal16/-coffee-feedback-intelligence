@@ -6,7 +6,7 @@ This page distinguishes implemented and tested code from planned product scope.
 - FastAPI API with tenant API-key authentication and tenant-scoped feedback, issue, analysis, jobs and catalog operations.
 - SQLAlchemy models and Alembic migrations for tenant data, feedback, collection runs, analysis runs, issues, QR targets, durable analysis jobs, branches and products.
 - Production startup does not call create_all; Docker Compose runs migrations as a one-shot release dependency before API and worker.
-- Authorized CSV and XLSX ingestion with 5 MB and 10,000-row caps, required headers, explicit permission confirmation, raw-payload retention, row-level validation and stable source-ID deduplication. XLSX formulas and macro-enabled files are rejected.
+- Authorized CSV and XLSX ingestion with 5 MB and 10,000-row caps, required headers, explicit permission confirmation, raw-payload retention, row-level validation and stable source-ID deduplication. XLSX formulas and macro-enabled files are rejected. Signed inbound webhooks use per-tenant HMAC-SHA256 secrets, a timestamp replay window, payload limits and the same idempotent collection pipeline.
 - Separate quality validation and deterministic baseline analysis; newly accepted quality records enqueue background analysis.
 - Database-backed worker queue with tenant-scoped deduplication, PostgreSQL SKIP LOCKED claims, leases, retry backoff, terminal failure and a worker CLI. Baseline analysis streams records and bounds returned evidence samples.
 - API to enqueue jobs and retrieve status; readiness endpoint exposes aggregate database/queue health without tenant content.
@@ -20,7 +20,7 @@ This page distinguishes implemented and tested code from planned product scope.
 Verify checks against the latest branch head before review. A green earlier commit does not certify later commits.
 
 ## Remaining production gaps
-- Official OAuth connectors, webhooks, provider verification and incremental connector cursors.
+- Official OAuth connectors, provider-specific webhook adapters/verification and incremental connector cursors. Generic signed inbound webhook transport is implemented.
 - User identity, invitations, RBAC, MFA, API-key rotation and tenant-level configuration/consent.
 - Rate limiting and abuse controls for public QR feedback and public APIs; deletion audit retention.
 - Per-tenant AI budgets, usage metering, async external AI, provider failover and validated assistant citations.
