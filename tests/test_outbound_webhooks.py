@@ -175,3 +175,33 @@ def test_private_or_non_https_webhook_destinations_are_rejected(monkeypatch):
         validate_destination("http://hooks.example.com")
     with pytest.raises(HTTPException):
         validate_destination("https://localhost/hook")
+
+
+
+def test_tenant_deletion_waits_for_active_delivery_then_removes_webhook_data(monkeypatch):
+    client, db, engine = make_client(monkeypatch)
+    try:
+        endpoint = client.post("/api/v1/webhooks/endpoints", json={
+            "url": "https://hooks.example.com/cfi", "event_types": ["*"],
+        }).json()
+        delivery = WebhookDelivery(
+            id="active-delivery", tenant_id="hooks-a", endpoint_id=endpoint["id"],
+            event_id="event-active", event_type="order.created", payload={},
+            status="delivering", attempts=1, max_attempts=8,
+            available_at=datetime.now(timezone.utc),
+        )
+        db.add(delivery)
+        db.commit()
+        blocked = client.delete("/api/v1/privacy/data?confirm=true")
+        assert blocked.status_code == 409
+        delivery.status = "failed"
+        db.commit()
+        deleted = client.delete("/api/v1/privacy/data?confirm=true")
+        assert deleted.status_code == 200
+        assert deleted.json()["deleted_records"]["webhook_deliveries"] == 1
+        assert deleted.json()["deleted_records"]["webhook_endpoints"] == 1
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+        engine.dispose()
