@@ -45,6 +45,8 @@ Outbound webhooks use **at-least-once** delivery. A receiver can accept an event
 
 This narrows the worker's duplicate-result window for database-backed analysis, but does not make every possible handler or external side effect exactly-once. Any future handler that performs external side effects must use a provider idempotency key or an outbox/inbox design.
 
+Outbound webhook delivery is also at-least-once: a receiver can accept a request while the worker crashes before saving the acknowledgement, so a later lease recovery may send the same delivery again. Receivers must deduplicate using the stable `X-CFI-Delivery` ID. PR #20 adds disposable PostgreSQL tests for concurrent claims, expired-lease recovery, and terminal handling at the retry limit; these tests do not simulate a live external receiver or prove exactly-once delivery.
+
 ## Production operations
 
 Docker Compose runs a one-shot migration service before the API and worker. For orchestrators, run `alembic upgrade head` as a release job before rolling out API/worker containers. Keep at least one worker replica running and alert on old pending jobs and terminal failures.
