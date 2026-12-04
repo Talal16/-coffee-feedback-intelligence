@@ -63,9 +63,31 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - Real external receiver interoperability and production egress controls remain staging tasks.
 
 
-## In review — AI governance read-role enforcement (PR #16)
-- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/16
-- The shared authorization dependency now requires admin for AI governance reads as well as updates, keeping access aligned with the documented role matrix.
-- Viewer and analyst keys receive HTTP 403; admin can read the settings. Tests use the real managed-key authentication path rather than overriding the principal.
-- Local verification: four targeted RBAC/governance tests passed; Ruff and `git diff --check` passed. PR CI is pending.
-- This is one confirmed role-boundary correction, not completion of the broader tenant isolation review.
+## PostgreSQL verification — tenant deletion versus worker claims
+
+- Added `tests/test_postgres_tenant_deletion_races.py`, which uses a dedicated `cfi_test` PostgreSQL database and synthetic tenant/job rows.
+- The tests exercise both lock orderings used by the current implementation: a worker obtains the job row lock first and deletion waits/observes the committed `running` state; deletion obtains the row lock first and a worker's `SKIP LOCKED` claim cannot take the job until the deletion transaction releases it.
+- CI now starts an ephemeral PostgreSQL 16.16 service for the Python job and sets `CFI_TEST_POSTGRES_URL`; the tests are skipped outside that explicit test-database configuration.
+- The review exposed a real webhook race: deletion previously locked only deliveries already marked `delivering`, leaving pending/retrying rows claimable by the sender while deletion proceeded. The deletion path now locks **all** tenant webhook deliveries before checking for active sends. PostgreSQL tests cover both lock orderings for analysis jobs and outbound webhook deliveries. This does not certify process-kill recovery, external side-effect idempotency, or every resource in the full deletion workflow; those remain open under issue #5.
+- Latest PR head includes both analysis-job and webhook-delivery lock orderings. CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47411418954 — all 6 jobs passed; Python reported 70 passed tests; Ruff, dashboard, customer portal, SDK, Docker, and Railway IaC passed.
+- PR #13 was merged into `main` on 2026-12-05. This evidence does not certify production deletion recovery, process-kill/retry behavior, receiver-side idempotency, or every tenant-owned resource.
+
+
+## Implemented — webhook crash recovery and lease fencing (PR #15)
+- Expired webhook delivery leases are bounded by the configured attempt limit; exhausted deliveries become terminal failures.
+- Success/failure acknowledgement updates are conditional on the current lease owner, and transport exception details are redacted to the exception class.
+- Delivery is at-least-once and receivers should deduplicate on `X-CFI-Delivery`.
+- PR #15 was merged into `main` on 2026-12-05 after synchronization with PR #13; all six CI jobs passed on the synchronized head.
+
+
+## In review — AI governance role boundary (PR #16)
+- Reads and updates of AI governance settings require the admin role; viewer and analyst roles are denied.
+- The original PR head passed all 6 CI jobs. Current-head CI must pass after synchronization with merged PRs #13 and #15.
+
+
+## In review — webhook crash recovery and lease fencing (PR #15)
+- Expired webhook delivery leases are recovered only while attempts remain; exhausted deliveries become terminally failed after a worker crash.
+- Success and failure acknowledgements are conditional on the current `locked_by` owner, preventing stale workers from overwriting the active worker's delivery state.
+- Transport exceptions persist only their class name so exception text cannot copy sensitive URL query parameters into delivery history.
+- Outbound delivery is at-least-once; receivers should deduplicate by stable `X-CFI-Delivery`.
+- Previous PR head passed all 6 CI jobs. PR #15 has been synchronized with the PR #13 merge; current-head CI must pass before merge.

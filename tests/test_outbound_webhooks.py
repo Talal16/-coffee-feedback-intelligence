@@ -2,7 +2,7 @@ import hashlib
 import hmac
 import json
 import socket
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import Mock
 
 from fastapi.testclient import TestClient
@@ -14,10 +14,19 @@ from apps.api.main import app
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.core.config import Settings
 from cfi.db.base import Base
-from cfi.db.models import Tenant, WebhookDelivery
+from cfi.db.models import Tenant, WebhookDelivery, WebhookEndpoint
 from cfi.db.session import get_db
 from cfi.services.audit import record_audit_event
-from cfi.services.outbound_webhooks import ResolvedDestination, deliver_one, resolve_destination, signing_secret
+from cfi.services.outbound_webhooks import (
+    LEASE_SECONDS,
+    ResolvedDestination,
+    claim_delivery,
+    deliver_one,
+    resolve_destination,
+    signing_secret,
+    _record_failure,
+    _record_success,
+)
 
 
 def make_client(monkeypatch):
@@ -180,6 +189,151 @@ def test_failed_delivery_is_retried_with_backoff(monkeypatch):
         assert delivery.attempts == 1
         assert delivery.last_status_code == 503
         assert delivery.available_at.replace(tzinfo=timezone.utc) > before
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+        engine.dispose()
+
+
+def test_webhook_exception_message_is_not_persisted(monkeypatch):
+    client, db, engine = make_client(monkeypatch)
+    try:
+        endpoint = client.post("/api/v1/webhooks/endpoints", json={
+            "url": "https://hooks.example.com/cfi?token=private-value", "event_types": ["*"],
+        }).json()
+        record_audit_event(db, "hooks-a", "customer.created", "customer", "cust-redacted", {})
+        db.commit()
+
+        class RaisingClient:
+            def __init__(self, **_kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def send(self, _request):
+                raise RuntimeError("request failed for token=private-value")
+
+        monkeypatch.setattr("cfi.services.outbound_webhooks.httpx.Client", RaisingClient)
+        monkeypatch.setattr(
+            "cfi.services.outbound_webhooks.resolve_destination",
+            lambda _url: ResolvedDestination(
+                host="hooks.example.com",
+                address="93.184.216.34",
+                pinned_url="https://93.184.216.34/cfi",
+            ),
+        )
+
+        assert deliver_one(db, "redaction-worker") is True
+        delivery = db.query(WebhookDelivery).one()
+        assert delivery.status == "retrying"
+        assert delivery.last_error == "RuntimeError"
+        assert "private-value" not in delivery.last_error
+        assert endpoint["id"] == delivery.endpoint_id
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+        engine.dispose()
+
+
+def test_crashed_webhook_worker_lease_is_reclaimed(monkeypatch):
+    client, db, engine = make_client(monkeypatch)
+    try:
+        endpoint = WebhookEndpoint(
+            id="crash-endpoint", tenant_id="hooks-a", url="https://hooks.example.com/cfi",
+            event_types=["*"], active=True,
+        )
+        delivery = WebhookDelivery(
+            id="crash-delivery", tenant_id="hooks-a", endpoint_id=endpoint.id,
+            event_id="crash-event", event_type="order.created", payload={"type": "order.created"},
+            status="delivering", attempts=1, max_attempts=3,
+            available_at=datetime.now(timezone.utc),
+            locked_at=datetime.now(timezone.utc) - timedelta(seconds=LEASE_SECONDS + 1),
+            locked_by="crashed-worker",
+        )
+        db.add_all([endpoint, delivery])
+        db.commit()
+
+        recovered = claim_delivery(db, "recovery-worker")
+
+        assert recovered is not None
+        assert recovered.id == delivery.id
+        assert recovered.status == "delivering"
+        assert recovered.attempts == 2
+        assert recovered.locked_by == "recovery-worker"
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+        engine.dispose()
+
+
+def test_crashed_webhook_worker_at_attempt_limit_is_failed(monkeypatch):
+    client, db, engine = make_client(monkeypatch)
+    try:
+        endpoint = WebhookEndpoint(
+            id="exhausted-endpoint", tenant_id="hooks-a", url="https://hooks.example.com/cfi",
+            event_types=["*"], active=True,
+        )
+        delivery = WebhookDelivery(
+            id="exhausted-delivery", tenant_id="hooks-a", endpoint_id=endpoint.id,
+            event_id="exhausted-event", event_type="order.created", payload={},
+            status="delivering", attempts=3, max_attempts=3,
+            available_at=datetime.now(timezone.utc),
+            locked_at=datetime.now(timezone.utc) - timedelta(seconds=LEASE_SECONDS + 1),
+            locked_by="crashed-worker",
+        )
+        db.add_all([endpoint, delivery])
+        db.commit()
+
+        recovered = claim_delivery(db, "recovery-worker")
+
+        assert recovered is None
+        db.refresh(delivery)
+        assert delivery.status == "failed"
+        assert delivery.last_error == "WorkerLeaseExpired"
+        assert delivery.locked_at is None
+        assert delivery.locked_by is None
+        assert delivery.attempts == delivery.max_attempts
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+        engine.dispose()
+
+
+def test_stale_webhook_worker_cannot_finalize_a_reclaimed_delivery(monkeypatch):
+    client, db, engine = make_client(monkeypatch)
+    try:
+        endpoint = WebhookEndpoint(
+            id="fenced-endpoint", tenant_id="hooks-a", url="https://hooks.example.com/cfi",
+            event_types=["*"], active=True,
+        )
+        delivery = WebhookDelivery(
+            id="fenced-delivery", tenant_id="hooks-a", endpoint_id=endpoint.id,
+            event_id="fenced-event", event_type="order.created", payload={},
+            status="delivering", attempts=2, max_attempts=3,
+            available_at=datetime.now(timezone.utc),
+            locked_at=datetime.now(timezone.utc), locked_by="current-worker",
+        )
+        db.add_all([endpoint, delivery])
+        db.commit()
+
+        assert _record_success(db, delivery.id, "stale-worker", 204) is False
+        assert _record_failure(db, delivery, "stale-worker", "timeout", None) is False
+        db.refresh(delivery)
+        assert delivery.status == "delivering"
+        assert delivery.locked_by == "current-worker"
+
+        assert _record_success(db, delivery.id, "current-worker", 204) is True
+        db.refresh(delivery)
+        assert delivery.status == "succeeded"
+        assert delivery.last_status_code == 204
     finally:
         app.dependency_overrides.clear()
         client.close()
