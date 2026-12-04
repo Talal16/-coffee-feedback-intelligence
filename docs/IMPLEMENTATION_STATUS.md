@@ -3,7 +3,7 @@
 This page distinguishes implemented and tested code from planned product scope.
 
 ## Implemented in the current hardening branch
-- FastAPI API with tenant API-key authentication and tenant-scoped feedback, issue, analysis, jobs, catalog, customer and order operations. Authenticated API calls and signed inbound webhook deliveries use tenant-wide atomic request limits (default 300/minute); QR submissions retain a separate per-IP/per-target limiter.
+- FastAPI API with tenant API-key authentication and tenant-scoped feedback, issue, analysis, jobs, catalog, customer and order operations. Managed API keys are stored as SHA-256 hashes, support expiry/revocation and carry viewer/analyst/admin/owner roles enforced centrally; static environment keys remain owner-level bootstrap credentials. Authenticated API calls and signed inbound webhook deliveries use tenant-wide atomic request limits (default 300/minute); QR submissions retain a separate per-IP/per-target limiter.
 - SQLAlchemy models and Alembic migrations for tenant data, feedback, collection runs, analysis runs, issues, QR targets, durable analysis jobs, branches and products.
 - Production startup does not call create_all; Docker Compose runs migrations as a one-shot release dependency before API and worker.
 - Authorized CSV and XLSX ingestion with 5 MB and 10,000-row caps, required headers, explicit permission confirmation, raw-payload retention, row-level validation and stable source-ID deduplication. XLSX formulas and macro-enabled files are rejected. Signed inbound webhooks use per-tenant HMAC-SHA256 secrets, a timestamp replay window, payload limits and the same idempotent collection pipeline.
@@ -20,8 +20,8 @@ This page distinguishes implemented and tested code from planned product scope.
 Verify checks against the latest branch head before review. A green earlier commit does not certify later commits.
 
 ## Remaining production gaps
-- Official OAuth connectors, provider-specific webhook adapters/verification and incremental connector cursors. Generic signed inbound and tenant-configured outbound webhook transports are implemented; receiver-specific adapters and SDK remain pending.
-- User identity, invitations, RBAC, MFA, API-key rotation and fine-grained tenant roles; tenant-level external AI consent and request-count budgets are implemented.
+- Official OAuth connectors, provider-specific webhook adapters/verification and incremental connector cursors. Generic signed inbound and tenant-configured outbound webhook transports plus a synchronous Python SDK are implemented; receiver-specific adapters and async SDK remain pending.
+- Human user identity, invitations, MFA, ownership transfer and fine-grained custom permissions; API-key-level viewer/analyst/admin/owner roles, expiry and revocation are implemented. Tenant-level external AI consent and request-count budgets are implemented.
 - Distributed abuse detection, IP reputation controls and configurable per-route limits; egress firewall/DNS pinning and deletion audit retention.
 - Per-tenant token/currency usage metering, async external AI, provider failover and validated assistant citations.
 - Concurrency-safe insight refresh and full at-least-once idempotency review under process crashes.
