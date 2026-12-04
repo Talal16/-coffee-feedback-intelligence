@@ -133,6 +133,16 @@ def test_backup_artifact_is_encrypted_and_round_trips_to_restore(tmp_path):
     assert upload_commands[2].endswith(f"approved:cfi-backups/{backup_file.name}.manifest.json")
 
     env.update({"BACKUP_FILE": str(backup_file), "CFI_BACKUP_IDENTITY_FILE": str(identity)})
+    identity.chmod(0o644)
+    insecure_key = subprocess.run(
+        ["bash", str(REPO_ROOT / "scripts/restore_postgres.sh")],
+        env=env, capture_output=True, text=True, check=False,
+    )
+    assert insecure_key.returncode == 2
+    assert "must not be group- or world-readable" in insecure_key.stderr
+    assert not Path(env["PG_RESTORE_LOG"]).exists()
+
+    identity.chmod(0o600)
     restored = subprocess.run(
         ["bash", str(REPO_ROOT / "scripts/restore_postgres.sh")],
         env=env, capture_output=True, text=True, check=False,

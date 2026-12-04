@@ -54,7 +54,7 @@ CFI_BACKUP_IDENTITY_FILE=/secure/recovery/cfi-backup-identity.txt \
 bash scripts/restore_postgres.sh
 ```
 
-The script verifies the exact database name confirmation, checksum, decryption and archive readability before invoking `pg_restore --clean --if-exists`. The decrypted temporary archive is created with restrictive permissions and deleted on exit. Never point it at production during a routine drill. Confirm the database name from the URL path exactly.
+The script verifies the exact database name confirmation, checksum, decryption and archive readability before invoking `pg_restore --clean --if-exists`. The identity file must not be group- or world-readable. The decrypted temporary archive is created with restrictive permissions and deleted on exit. Never point it at production during a routine drill. Confirm the database name from the URL path exactly.
 
 Legacy `.dump` backups are refused unless `CFI_ALLOW_UNENCRYPTED_RESTORE=YES` is set explicitly for an approved migration/recovery. Prefer decrypting or re-encrypting them using the organization's key-management procedure before routine use.
 

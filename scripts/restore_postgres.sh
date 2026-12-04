@@ -41,6 +41,18 @@ restore_file="$BACKUP_FILE"
 if [[ "$BACKUP_FILE" == *.age ]]; then
   : "${CFI_BACKUP_IDENTITY_FILE:?CFI_BACKUP_IDENTITY_FILE must point to the age recovery identity file}"
   [[ -r "$CFI_BACKUP_IDENTITY_FILE" ]] || { echo "Age identity file is not readable" >&2; exit 2; }
+  if identity_mode="$(stat -c '%a' "$CFI_BACKUP_IDENTITY_FILE" 2>/dev/null)"; then
+    :
+  elif identity_mode="$(stat -f '%Lp' "$CFI_BACKUP_IDENTITY_FILE" 2>/dev/null)"; then
+    :
+  else
+    echo "Could not verify age identity file permissions" >&2
+    exit 2
+  fi
+  if [[ ! "$identity_mode" =~ ^[0-7]{3,4}$ ]] || (( (8#$identity_mode & 077) != 0 )); then
+    echo "Age identity file must not be group- or world-readable" >&2
+    exit 2
+  fi
   command -v age >/dev/null || { echo "age is required to decrypt this backup" >&2; exit 127; }
   umask 077
   restore_file="$(mktemp "${TMPDIR:-/tmp}/cfi-restore.XXXXXX.dump")"
