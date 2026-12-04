@@ -93,3 +93,34 @@ def test_webhook_rejects_invalid_signature_and_stale_timestamp(monkeypatch):
             assert stale.status_code == 401
     finally:
         engine.dispose()
+
+
+def test_webhook_requires_stable_event_id(monkeypatch):
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine)
+    monkeypatch.setattr("cfi.api.routes.webhooks.SessionLocal", factory)
+    monkeypatch.setattr(
+        "cfi.api.routes.webhooks.get_settings",
+        lambda: Settings(cfi_webhook_secrets="webhook-tenant=webhook-secret"),
+    )
+    body = json.dumps({"events": [{"rating": 5, "text": "No event ID"}]}).encode()
+    timestamp = int(time.time())
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/v1/webhooks/webhook-tenant/pos",
+                content=body,
+                headers={
+                    "X-CFI-Timestamp": str(timestamp),
+                    "X-CFI-Signature": sign("webhook-secret", timestamp, body),
+                },
+            )
+            assert response.status_code == 422
+            assert "external_id" in response.json()["detail"]
+    finally:
+        engine.dispose()
