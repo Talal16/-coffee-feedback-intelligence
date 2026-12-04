@@ -61,3 +61,13 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
 - CI on the original PR head passed all 6 jobs, including 64 backend tests, Ruff, dashboard, customer portal, SDK, Docker and Railway IaC. The branch is being reconciled with the merged tenant-constraint changes; CI must be rerun on the reconciled head before merge.
 - Real external receiver interoperability and production egress controls remain staging tasks.
+
+
+## PostgreSQL verification — tenant deletion versus worker claims
+
+- Added `tests/test_postgres_tenant_deletion_races.py`, which uses a dedicated `cfi_test` PostgreSQL database and synthetic tenant/job rows.
+- The tests exercise both lock orderings used by the current implementation: a worker obtains the job row lock first and deletion waits/observes the committed `running` state; deletion obtains the row lock first and a worker's `SKIP LOCKED` claim cannot take the job until the deletion transaction releases it.
+- CI now starts an ephemeral PostgreSQL 16.16 service for the Python job and sets `CFI_TEST_POSTGRES_URL`; the tests are skipped outside that explicit test-database configuration.
+- The review exposed a real webhook race: deletion previously locked only deliveries already marked `delivering`, leaving pending/retrying rows claimable by the sender while deletion proceeded. The deletion path now locks **all** tenant webhook deliveries before checking for active sends. PostgreSQL tests cover both lock orderings for analysis jobs and outbound webhook deliveries. This does not certify process-kill recovery, external side-effect idempotency, or every resource in the full deletion workflow; those remain open under issue #5.
+- Latest PR head includes both analysis-job and webhook-delivery lock orderings. CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47411418954 — all 6 jobs passed; Python reported 70 passed tests; Ruff, dashboard, customer portal, SDK, Docker, and Railway IaC passed.
+- PR #13 remains open and unmerged. This evidence applies to the PR head and does not certify production deletion recovery, process-kill/retry behavior, receiver-side idempotency, or every tenant-owned resource.
