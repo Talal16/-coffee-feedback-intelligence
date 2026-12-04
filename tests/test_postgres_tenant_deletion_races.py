@@ -43,6 +43,7 @@ def _create_pending_job(factory):
     job_id = str(uuid4())
     with factory() as db:
         db.add(Tenant(id=tenant_id, name="Synthetic deletion race tenant"))
+        db.flush()
         db.add(
             AnalysisJob(
                 id=job_id,
