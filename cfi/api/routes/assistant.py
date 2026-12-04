@@ -30,7 +30,9 @@ def ask_business_assistant(payload: AssistantQuestion,
     if not settings.openai_api_key:
         raise HTTPException(status_code=503, detail="OpenAI provider is not configured")
     consume_ai_request(db, principal.tenant_id)
-    feedback = (db.query(Feedback).filter_by(tenant_id=principal.tenant_id)
+    feedback = (db.query(Feedback).filter_by(
+                    tenant_id=principal.tenant_id, quality_status="validated"
+                )
                 .order_by(Feedback.occurred_at.desc()).limit(50).all())
     issues = (db.query(Issue).filter_by(tenant_id=principal.tenant_id)
               .order_by(Issue.created_at.desc()).limit(50).all())
