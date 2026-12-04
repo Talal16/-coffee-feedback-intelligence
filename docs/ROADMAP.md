@@ -19,7 +19,7 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 
 ## Actions and assistant
 - E16 issue lifecycle/owners/deadlines/verification — basic lifecycle and tenant-owned evidence delivered; verification workflow pending.
-- E17 notifications/audit — pending.
+- E17 notifications/audit — append-only tenant audit event writer and read-only audit history delivered for catalog, issue, customer consent, order and AI governance changes; notifications and tamper-evident retention pending.
 - E18 tenant-scoped GPT Business Assistant — read-only gated assistant delivered.
 - E19 read-only query tools/evidence citations — bounded evidence context delivered; citation validation pending.
 - E20 approval-gated external actions — pending.
