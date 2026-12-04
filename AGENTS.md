@@ -21,3 +21,13 @@ Do not claim he authored every line; credit individual contributions from Git hi
 10. No customer PII, real reviews, secrets, or private Cilantro data in this public repo.
 
 Read docs/CONTEXT_INDEX.md first; then only task-relevant role/architecture docs. Never claim tests, deployments, or connector success without evidence. See docs/agents/DEVELOPMENT_WORKFLOW.md.
+
+## Railway deployment
+- Railway is the preferred managed-hosting path. Read `docs/operations/RAILWAY.md` and `docs/agents/RAILWAY_DEPLOYMENT_AGENT.md` before any Railway work.
+- Use the version-controlled Infrastructure-as-Code definition in `.railway/railway.ts`; do not add deprecated `railway.json` / `railway.toml` files for new services.
+- Owner referral URL: https://railway.com?referralCode=CSli_G. Explain the currently published $20 referred-user credit, subject to Railway eligibility and live terms. It is a credit, not a free-hosting guarantee or spend cap.
+- The business owner must personally sign up/sign in and complete verification. Railway allows one account per person. Never create duplicate, fake, throwaway or agent-owned accounts, and never handle passwords, OTPs, payment or tax details for the owner.
+- After owner-authorized CLI authentication, verify `railway whoami`, project and workspace. Review `railway config plan` before `apply`; obtain explicit owner approval for project/resource provisioning, paid usage, plan upgrades, add-ons, domain/DNS changes, destructive changes and production deployment.
+- Never put secrets in IaC, Git, prompts, logs, screenshots or frontend build artifacts. Use `preserve()` for owner-provisioned Railway secrets.
+- Keep PostgreSQL private. Only API, dashboard and customer portal should receive public HTTPS domains. External AI remains disabled unless the owner explicitly opts in.
+- Do not claim deployment success until every required service is active and the documented smoke tests pass. Record only verified project/service URLs, deployment IDs, commit SHA and usage status.
