@@ -34,12 +34,14 @@ Existing tenant tests were also inspected for feedback, catalog, orders/customer
 
 The test verifies the denied calls do not mutate tenant A's records, and that tenant A retains access to its own issue/customer/webhook data.
 
+The dashboard was also reviewed for workspace switching. Previously, changing the API-key input left the previous tenant's in-memory feedback, insights, issues and catalog visible until a successful reconnect; in-flight requests could also repopulate stale state. PR #10 now clears tenant-scoped UI state immediately when the key changes, aborts the prior dashboard load, and ignores stale load/assistant/QR/export responses from an older key session.
+
 ## Findings and limits
 
 No confirmed cross-tenant data disclosure or cross-tenant mutation was demonstrated in the inspected API paths. This statement is limited to the inspected code and tests; it is not a claim that all tenant isolation risks have been eliminated.
 
 The review is not complete for:
-- browser/dashboard authorization and cache isolation;
+- broader browser/dashboard authorization and cache isolation beyond the key-switch and stale-response handling added in PR #10;
 - PostgreSQL row-level security or database-level composite tenant foreign keys;
 - race conditions around tenant deletion versus newly claimed work;
 - all worker crash/retry and webhook-delivery concurrency cases;
@@ -63,3 +65,14 @@ CI run: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47
 - Backend: 62 passed; Ruff passed.
 - Dashboard, customer portal, SDK, Docker and Railway IaC checks passed.
 - The first run on the unbounded dependency range selected FastAPI 0.165.1 and failed broadly inside FastAPI telemetry initialization with the resolved OpenTelemetry API. The project now constrains FastAPI to `>=0.115,<0.116`; rerun resolved FastAPI 0.115.14 and Starlette 0.46.2, and all backend tests passed.
+
+
+## Dashboard key-switch mitigation
+
+PR #10 also updates `apps/dashboard/src/App.tsx`:
+- changing the API key immediately clears tenant-scoped in-memory data and tenant-specific UI results;
+- the previous dashboard data load is aborted;
+- load results are accepted only if they belong to the current key-session generation;
+- assistant answers, QR image results and tenant exports are ignored if the key changes while those requests are in flight.
+
+This reduces accidental cross-tenant display in a shared browser session. It does not replace separate browser profiles, server-side authorization, or a broader browser/cache security review.
