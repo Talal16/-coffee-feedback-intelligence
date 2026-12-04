@@ -5,7 +5,7 @@
 **Handover branch:** `main`  
 **Base branch:** `main`  
 **Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
-**Status:** PRs #6–#12 are merged into `main`. PRs #13–#17 are open for review. CI passed all 6 jobs on PRs #13–#15; PRs #16–#17 CI is pending. No production deployment or live Railway provisioning was performed.
+**Status:** PRs #6–#13 and #15 are merged into `main`. PRs #14, #16–#20 remain open. PR #15 passed 6/6 CI after synchronization; PR #19 passed 7/7 jobs. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -298,7 +298,6 @@ The repository's earlier implementation work is also represented in `main`:
 - PR #4 — core workflows, imports, jobs, catalog, webhooks, privacy, SDK, backup tooling and Railway IaC: merged into `main` on 2026-12-04. https://github.com/Talal16/-coffee-feedback-intelligence/pull/4
 
 The current implementation PRs #6–#12 were then merged into `main` as recorded in section 12. PR #5 is the open production-readiness tracking issue, not a code PR.
-
 ### Legacy branch disposition
 - `feat/cfi-foundation`: historical branch for merged PR #1; do not merge again.
 - `feat/cfi-core-platform`: historical branch for merged PR #2 and the closed/unmerged PR #3 work. Its current tree is divergent and older than `main`; do not merge wholesale.
@@ -312,13 +311,51 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Latest main CI after this handover reconciliation: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47405079064 — all 6 jobs passed.
 - Result: the merged earlier-agent work (PRs #1, #2, #4) plus the current continuation work (PRs #6–#12) are integrated in `main`. PR #3's unmerged branch is not separately merged because its core implementation is represented and evolved in the merged PR #4/main tree.
 
+### 2026-12-04 — PostgreSQL tenant deletion / worker claim race verification (PR #13)
+- Branch: `fix/tenant-deletion-worker-locking`.
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/13
+- Scope: verify both PostgreSQL row-lock orderings between tenant deletion and analysis-job claims.
+- Files changed: `tests/test_postgres_tenant_deletion_races.py`, `.github/workflows/ci.yml`, `docs/IMPLEMENTATION_STATUS.md`, `docs/operations/BACKGROUND_WORKERS.md`.
+- Tests: (1) worker row lock first — deletion waits and then observes the committed `running` job; (2) deletion row lock first — worker `SKIP LOCKED` cannot claim the job until deletion releases the lock.
+- Test safety: GitHub Actions provisions PostgreSQL 16.16 and the tests enforce a disposable `cfi_test` database on localhost/the CI service; all rows are synthetic.
+- First CI attempt exposed a test-fixture ordering bug (the synthetic job was flushed before its tenant row). Added an explicit flush after creating the tenant.
+- Final CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47410583353 — all 6 jobs passed; Python 68 passed tests; Ruff passed; dashboard, customer portal, SDK, Docker and Railway IaC passed.
+- No production database, live customer data, Railway project, or paid resource was used.
+- Limits: this verifies analysis-job row locking only. Webhook-delivery/deletion races, process-kill/retry recovery, external side-effect idempotency, full tenant-boundary review, encrypted off-site backups, security scanning, and monitoring remain open under issue #5.
+- Next exact action: extend the race suite to webhook deliveries and run the broader tenant resource/route matrix before moving to backup encryption/off-site retention.
 
-## 14. Current continuation PRs — 2026-12-04
+### 2026-12-04 — Webhook delivery / tenant deletion race fix (PR #13 follow-up)
+- Branch: `fix/tenant-deletion-worker-locking`.
+- Finding: the tenant deletion route previously locked only webhook deliveries already in `delivering` state. Pending/retrying deliveries were not locked and could be claimed by `claim_delivery` while deletion was in progress.
+- Fix: `cfi/api/routes/privacy.py` now locks every webhook delivery belonging to the tenant before checking whether any are actively delivering. If a sender wins first, deletion waits and then returns HTTP 409 after observing `delivering`; if deletion wins first, sender `SKIP LOCKED` skips the row and deletion removes it.
+- Tests: added two PostgreSQL-only tests that exercise both lock orderings through the real deletion route and `claim_delivery`; together with the two analysis-job tests, four PostgreSQL race tests cover the two queues.
+- Safety: synthetic tenants/endpoints/deliveries in the ephemeral `cfi_test` PostgreSQL database only.
+- Validation: final CI https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47411152823 — all 6 jobs passed; Python 70 passed tests; Ruff passed; dashboard, customer portal, SDK, Docker and Railway IaC passed.
+- Remaining limits: process-kill/retry recovery, delivery receiver idempotency, complete tenant resource matrix, encrypted off-site backups, security scanning and monitoring remain open.
+- Next exact action: continue the full tenant resource/route matrix, then implement encrypted off-site backup retention and restore evidence.
 
-- PR #13 — Tenant deletion/worker locking and handover correction: https://github.com/Talal16/-coffee-feedback-intelligence/pull/13. Latest revision CI passed all 6 jobs.
-- PR #14 — Arabic RTL sprint board and CFI Business Analyst onboarding skill: https://github.com/Talal16/-coffee-feedback-intelligence/pull/14. CI passed all 6 jobs. Its 9-sprint plan keeps S01 in review until #13 is integrated; do not mark it done early.
-- PR #15 — Webhook crash recovery, attempt-limit enforcement, lease-owner fencing, exception-message redaction, and at-least-once documentation: https://github.com/Talal16/-coffee-feedback-intelligence/pull/15. CI passed all 6 jobs in run https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47437716067; local Python suite had 70 passing tests.
-- PR #16 — Admin-only AI governance read access: https://github.com/Talal16/-coffee-feedback-intelligence/pull/16. Closes a confirmed role-matrix mismatch. Viewer and analyst can no longer inspect AI consent/budget settings. Four targeted tests passed locally; CI is pending.
-- PR #17 — `Cache-Control: no-store` on API responses: https://github.com/Talal16/-coffee-feedback-intelligence/pull/17. Local health checks and Ruff passed; CI is pending. This mitigates HTTP response caching during tenant workspace switches.
-- None of these PRs has been merged. Keep `main` as the stable base and only close sprints when review/acceptance evidence has been recorded in the board.
-- Remaining P0: broad tenant/role/cache/assistant audit; encrypted off-site backups and restore drill; dependency/secret/container scanning; monitoring and response runbook; synthetic end-to-end release journey; remaining production configuration and pilot approval.
+### 2026-12-05 — PR #13 handover accuracy follow-up
+- Branch: `codex/pr13-handover-docs` based on `fix/tenant-deletion-worker-locking`.
+- Scope: restore accidentally flattened list formatting in `docs/HANDOVER.md` and replace stale “CI pending” language for the webhook-race revision with the verified 6/6, 70-test result.
+- Validation: documentation-only correction; `git diff --check` passed. CI will rerun after the update is pushed to the PR #13 head.
+- Production/customer data: none used; no deployment or paid resources.
+- Next exact action: validate the diff and push the documentation correction to PR #13, then confirm the resulting CI run.
+
+
+## 15. Webhook crash recovery and lease fencing — PR #15
+
+- Branch: `codex/webhook-crash-retry-limit`, synchronized with the merged PR #13 changes in `main`.
+- Expired outbound-delivery leases are recovered under the bounded attempt policy; exhausted deliveries become terminally failed.
+- Delivery success/failure updates are conditional on the current `locked_by` owner, preventing stale workers from overwriting a reclaimed delivery.
+- Transport exception text is not persisted, avoiding leakage of sensitive endpoint URL query parameters.
+- Outbound delivery is at-least-once; receivers should deduplicate on stable `X-CFI-Delivery`.
+- Previous head passed all 6 CI jobs. A merge conflict with PR #13 required syncing this branch; rerun CI on the synchronized head before merge.
+- No external receiver was contacted. PostgreSQL lease-failure coverage is being added in stacked PR #20.
+- PR #15 was merged into `main` on 2026-12-05 after all 6 CI jobs passed on the synchronized head.
+
+
+## 16. API response cache boundary — PR #17
+
+- Adds `Cache-Control: no-store` to `/api/v1/` responses to prevent private tenant responses being reused by browser or intermediary caches across API-key/workspace switches.
+- This is defense in depth; authenticated resource filtering remains the primary tenant boundary.
+- The original PR head passed all 6 CI jobs. Re-run CI after syncing with merged PRs #13 and #15 before merge.
