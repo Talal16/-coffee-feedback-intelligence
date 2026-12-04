@@ -53,6 +53,7 @@ jobs:
           POSTGRES_PASSWORD: ci-only-password
           CFI_TENANT_API_KEYS: ci-tenant=ci-only-secret
           CFI_RATE_LIMIT_SECRET: ci-only-rate-limit-secret
+          CFI_OUTBOUND_WEBHOOK_MASTER_KEY: ci-only-outbound-webhook-master-key-0123456789abcdef
           CFI_PUBLIC_BASE_URL: http://localhost:8000
           CFI_CUSTOMER_PORTAL_BASE_URL: http://localhost:8081
           CFI_CORS_ORIGINS: http://localhost:8080,http://localhost:8081
