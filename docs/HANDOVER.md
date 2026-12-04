@@ -147,7 +147,10 @@ For backup/restore verification:
 - Record evidence, limitations, exact commands, and cleanup.
 - Do not connect to or overwrite production data.
 
-For tenant isolation:- Build a route/resource matrix for every tenant-owned entity.- Test cross-tenant read/write attempts through API keys, webhook callbacks, worker jobs and assistant tools.- Include IDOR, stale/revoked keys, role escalation, cache-key collisions and retry/replay paths.
+For tenant isolation:
+- Build a route/resource matrix for every tenant-owned entity.
+- Test cross-tenant read/write attempts through API keys, webhook callbacks, worker jobs and assistant tools.
+- Include IDOR, stale/revoked keys, role escalation, cache-key collisions and retry/replay paths.
 - Fix only reproducible findings and add regression tests.
 
 ## 10. Handover update template
@@ -295,8 +298,10 @@ The repository's earlier implementation work is also represented in `main`:
 - PR #4 — core workflows, imports, jobs, catalog, webhooks, privacy, SDK, backup tooling and Railway IaC: merged into `main` on 2026-12-04. https://github.com/Talal16/-coffee-feedback-intelligence/pull/4
 
 The current implementation PRs #6–#12 were then merged into `main` as recorded in section 12. PR #5 is the open production-readiness tracking issue, not a code PR.
-### Legacy branch disposition- `feat/cfi-foundation`: historical branch for merged PR #1; do not merge again.
-- `feat/cfi-core-platform`: historical branch for merged PR #2 and the closed/unmerged PR #3 work. Its current tree is divergent and older than `main`; do not merge wholesale.- `feat/cfi-hardening`: historical branch for merged PR #4. Its PR head is the source of the squash-merged implementation; its current snapshot predates the later main-branch security and reliability changes. Do not merge again.
+### Legacy branch disposition
+- `feat/cfi-foundation`: historical branch for merged PR #1; do not merge again.
+- `feat/cfi-core-platform`: historical branch for merged PR #2 and the closed/unmerged PR #3 work. Its current tree is divergent and older than `main`; do not merge wholesale.
+- `feat/cfi-hardening`: historical branch for merged PR #4. Its PR head is the source of the squash-merged implementation; its current snapshot predates the later main-branch security and reliability changes. Do not merge again.
 - `feat/cfi-handover-and-next-phase`, `fix/atomic-analysis-job-completion`, `test/postgres-worker-concurrency`, `test/postgres-backup-restore-drill`, `test/tenant-isolation-idors`, `fix/composite-tenant-foreign-keys`, and `fix/outbound-webhook-dns-pinning`: implementation/documentation work already merged by PRs #6–#12. Do not merge again.
 
 ### Reconciliation evidence
@@ -328,3 +333,10 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Validation: final CI https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47411152823 — all 6 jobs passed; Python 70 passed tests; Ruff passed; dashboard, customer portal, SDK, Docker and Railway IaC passed.
 - Remaining limits: process-kill/retry recovery, delivery receiver idempotency, complete tenant resource matrix, encrypted off-site backups, security scanning and monitoring remain open.
 - Next exact action: continue the full tenant resource/route matrix, then implement encrypted off-site backup retention and restore evidence.
+
+### 2026-12-05 — PR #13 handover accuracy follow-up
+- Branch: `codex/pr13-handover-docs` based on `fix/tenant-deletion-worker-locking`.
+- Scope: restore accidentally flattened list formatting in `docs/HANDOVER.md` and replace stale “CI pending” language for the webhook-race revision with the verified 6/6, 70-test result.
+- Validation: documentation-only correction; `git diff --check` passed. CI will rerun after the update is pushed to the PR #13 head.
+- Production/customer data: none used; no deployment or paid resources.
+- Next exact action: validate the diff and push the documentation correction to PR #13, then confirm the resulting CI run.
