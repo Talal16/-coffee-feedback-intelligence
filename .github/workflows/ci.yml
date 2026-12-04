@@ -87,4 +87,4 @@ jobs:
           node-version: "22"
       - run: npm install --no-audit --no-fund
       - run: npx tsc --noEmit --skipLibCheck --moduleResolution bundler --module esnext --target es2022 .railway/railway.ts
-      - run: npx railway --version
+      - run: npm ls railway
