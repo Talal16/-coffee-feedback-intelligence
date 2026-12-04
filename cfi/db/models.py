@@ -116,7 +116,7 @@ class Issue(Base):
 class BusinessBranch(Base):
     __tablename__ = "business_branches"
     id: Mapped[str] = mapped_column(String(100), primary_key=True)
-    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(160))
     address: Mapped[str | None] = mapped_column(String(300), nullable=True)
     timezone: Mapped[str] = mapped_column(String(80), default="Africa/Cairo")
@@ -127,7 +127,7 @@ class BusinessBranch(Base):
 class BusinessProduct(Base):
     __tablename__ = "business_products"
     id: Mapped[str] = mapped_column(String(100), primary_key=True)
-    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(160))
     category: Mapped[str | None] = mapped_column(String(100), nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
