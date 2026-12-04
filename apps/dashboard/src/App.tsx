@@ -59,7 +59,9 @@ export default function App() {
       ]);
       if (!f.ok || !i.ok || !a.ok || !b.ok || !p.ok) throw new Error("API connection failed. Check the API URL and tenant key.");
       setFeedback(await f.json());
-      setInsight((await i.json()).analysis);
+      const insightResponse = await i.json();
+      setInsight(insightResponse.analysis);
+      if (insightResponse.analysis_status === "queued") setAnalysisStatus(`Baseline analysis queued · ${insightResponse.job_id || "waiting for worker"}`);
       setIssues(await a.json());
       setBranches(await b.json());
       setProducts(await p.json());
