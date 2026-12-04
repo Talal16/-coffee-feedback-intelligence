@@ -22,7 +22,7 @@ from cfi.services.outbound_webhooks import deliver_one, signing_secret
 def make_client(monkeypatch):
     settings = Settings(
         app_env="development",
-        cfi_outbound_webhook_master_key="test-outbound-master-key",
+        cfi_outbound_webhook_master_key="test-outbound-master-key-0123456789abcdef",
         cfi_rate_limit_secret="test-rate-limit-secret",
     )
     monkeypatch.setattr("cfi.api.routes.outbound_webhooks.get_settings", lambda: settings)
