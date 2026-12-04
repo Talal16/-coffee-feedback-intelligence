@@ -324,3 +324,14 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Local validation: 11 webhook tests and all 70 backend tests passed; Ruff and `git diff --check` passed. CI on PR #15 is pending.
 - No outbound webhook was sent to an external receiver. PostgreSQL crash-injection and receiver idempotency remain verification gaps.
 - Other open PRs: #13 covers tenant deletion/worker claim races; #14 provides the sprint board and Codex Business Analyst setup skill. Neither is merged; do not mark their sprints complete until accepted and integrated.
+
+
+## 17. PostgreSQL webhook worker recovery races — PR #20
+
+- Branch: `codex/postgres-webhook-lease-fencing`, stacked on PR #15 branch `codex/webhook-crash-retry-limit` so tests exercise its bounded lease recovery and fenced acknowledgements.
+- Added disposable `cfi_test` PostgreSQL coverage for expired webhook lease recovery/attempt increments, terminal failure at the retry limit, and two simultaneous workers claiming distinct deliveries.
+- CI provisions PostgreSQL 16.16 for the backend job. SQLite webhook tests do not verify `FOR UPDATE` / `SKIP LOCKED` behavior.
+- Local validation: full backend suite with PostgreSQL 16.16 container and `CFI_TEST_POSTGRES_URL` — 73 passed, including all 3 new PostgreSQL tests; Ruff passed; workflow YAML parsed; `git diff --check` passed. Pytest reported 92 upstream deprecation warnings from Starlette/FastAPI on this Python 3.14.6 host.
+- Webhook delivery is at-least-once: receiver deduplication by `X-CFI-Delivery` remains required. No external endpoint was contacted.
+- PR CI: pending until PR #20 is opened against PR #15. No production database or customer information used.
+- Next exact action: push this branch and open the stacked PR so GitHub Actions repeats PostgreSQL coverage in CI.

@@ -63,6 +63,13 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - Real external receiver interoperability and production egress controls remain staging tasks.
 
 
+## In review — PostgreSQL webhook worker recovery tests (PR #20)
+- Adds PostgreSQL-only tests for expired-lease recovery, terminal failure at the attempt limit, and concurrent workers claiming distinct deliveries with `SKIP LOCKED`.
+- CI runs the backend suite against SQLite fixtures plus a dedicated PostgreSQL 16.16 `cfi_test` service for row-lock tests.
+- Outbound webhook semantics remain at-least-once; receivers must deduplicate with the stable `X-CFI-Delivery` ID. The tests do not contact an external receiver.
+- Local PostgreSQL validation and PR CI results will be recorded after execution.
+
+
 ## In review — webhook crash recovery and lease fencing (PR #15)
 - PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/15
 - Expired webhook delivery leases are recovered only while attempts remain; exhausted deliveries become terminally failed after a worker crash.
