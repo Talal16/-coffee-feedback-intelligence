@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 from apps.api.main import app
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.db.base import Base
-from cfi.db.models import BusinessBranch, Customer, Order, Tenant
+from cfi.db.models import BusinessBranch, Customer, Order, OrderItem, Tenant
 from cfi.db.session import get_db
 
 
@@ -66,6 +66,29 @@ def test_duplicate_external_customer_and_order_ids_are_rejected():
         order = {"external_id": "order-1", "items": [{"product_name": "Tea", "quantity": "1", "unit_price": "5"}]}
         assert client.post("/api/v1/orders", json=order).status_code == 201
         assert client.post("/api/v1/orders", json=order).status_code == 409
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+
+
+
+def test_privacy_deletion_removes_customer_order_graph():
+    client, db = make_client()
+    try:
+        customer = client.post("/api/v1/customers", json={"external_ref": "delete-customer"})
+        assert customer.status_code == 201
+        order = client.post("/api/v1/orders", json={
+            "external_id": "delete-order", "customer_id": customer.json()["id"],
+            "items": [{"product_name": "Espresso", "quantity": "1", "unit_price": "30"}],
+        })
+        assert order.status_code == 201
+        deleted = client.delete("/api/v1/privacy/data?confirm=true")
+        assert deleted.status_code == 200
+        assert deleted.json()["deleted_records"]["order_items"] == 1
+        assert db.query(OrderItem).count() == 0
+        assert db.query(Order).count() == 0
+        assert db.query(Customer).count() == 0
     finally:
         app.dependency_overrides.clear()
         client.close()
