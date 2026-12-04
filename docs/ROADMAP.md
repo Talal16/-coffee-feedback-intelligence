@@ -27,8 +27,8 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 ## QR/customer intelligence
 - E21 QR portal — basic portal and dynamic QR delivered.
 - E22 QR print templates — pending.
-- E23 optional customer identity/consent — pending.
-- E24 orders/products/branches API — branch/product catalog delivered; orders pending.
+- E23 optional customer identity/consent — pseudonymous customer records and consent state API delivered; consent-aware downstream processing pending.
+- E24 orders/products/branches API — branch/product catalog and tenant-scoped order ingestion with server-calculated line/order totals delivered; POS adapters and reconciliation pending.
 - E25 REST API/webhooks/SDK — API foundation and generic HMAC-signed inbound webhook transport delivered; provider-specific adapters, outbound webhooks and SDK pending.
 
 ## Operations/commercial
