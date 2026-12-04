@@ -82,10 +82,16 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 
 ## Implemented — AI governance role boundary (PR #16)
 - Reads and updates of AI governance settings require the admin role; viewer and analyst roles are denied.
-- PR #16 was merged into `main` on 2026-12-05 after the synchronized head passed all 6 CI jobs.
+- PR #16 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
 
 
-## In review — assistant validated evidence boundary (PR #18)
+## In review — API response cache isolation (PR #17)
+- All `/api/v1/` responses receive `Cache-Control: no-store` to prevent reuse of tenant-scoped API responses across browser or intermediary caches.
+- This is defense in depth and does not replace tenant authorization/filtering.
+- PR #17 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
+
+
+## In review — assistant validated-evidence boundary (PR #18)
 - Assistant context includes only `validated` feedback for the authenticated tenant; pending, quarantined and foreign-tenant records are excluded.
 - Provider-mocked tests verify the evidence boundary and mark feedback as untrusted data. No external AI provider is called.
-- Original PR head passed all 6 CI jobs; current-head CI must pass after synchronization.
+- The original PR head passed all 6 CI jobs; current-head CI must pass after synchronization with merged PR #17.

@@ -5,7 +5,7 @@
 **Handover branch:** `main`  
 **Base branch:** `main`  
 **Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
-**Status:** PRs #6–#13, #15 and #16 are merged into `main`. PRs #14, #17–#20 remain open. PR #15 passed all 6 CI jobs after synchronization; PR #16 passed 6/6 jobs on its synchronized head; PR #19 passed 7/7 jobs. No production deployment or live Railway provisioning was performed.
+**Status:** PRs #6–#13 and #15–#17 are merged into `main`. PRs #14 and #18–#20 remain open. PR #15 passed 6/6, PR #16 passed 6/6, PR #17 passed 6/6, and PR #19 passed 7/7 on their current PR heads. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -349,7 +349,7 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Delivery success/failure updates are conditional on the current `locked_by` owner, preventing stale workers from overwriting a reclaimed delivery.
 - Transport exception text is not persisted, avoiding leakage of sensitive endpoint URL query parameters.
 - Outbound delivery is at-least-once; receivers should deduplicate on stable `X-CFI-Delivery`.
-- Previous head passed all 6 CI jobs. A merge conflict with PR #13 required syncing this branch; rerun CI on the synchronized head before merge.
+- The synchronized head passed all 6 CI jobs; PR #15 was merged into `main` on 2026-12-05.
 - No external receiver was contacted. PostgreSQL lease-failure coverage is being added in stacked PR #20.
 - PR #15 was merged into `main` on 2026-12-05 after all six CI jobs passed on its synchronized head.
 
@@ -360,8 +360,15 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - PR #16 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
 
 
-## 17. Assistant evidence quality boundary — PR #18
+## 17. API response cache boundary — PR #17
 
-- The read-only assistant now selects only `validated` feedback belonging to the authenticated tenant before building provider evidence.
-- A mocked-provider regression test verifies pending, quarantined and foreign-tenant feedback is excluded and supplied feedback is treated as untrusted content.
-- No external AI provider is called by the test. The original PR head passed all 6 CI jobs; rerun after synchronization with merged #13, #15 and #16.
+- Adds `Cache-Control: no-store` to `/api/v1/` responses to prevent private tenant responses being reused by browser or intermediary caches across API-key/workspace switches.
+- This is defense in depth; authenticated resource filtering remains the primary tenant boundary.
+- Synchronized head CI passed all 6 jobs; PR #17 was merged into `main` on 2026-12-05.
+
+
+## 18. Assistant validated-evidence boundary — PR #18
+
+- The read-only assistant supplies only feedback with `quality_status="validated"` belonging to the authenticated tenant.
+- A mocked-provider regression test verifies pending, quarantined, and foreign-tenant feedback is excluded and supplied text is treated as untrusted content.
+- The original PR head passed all 6 CI jobs; current-head CI must pass after syncing with merged PR #17.
