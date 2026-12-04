@@ -13,7 +13,7 @@ This page distinguishes implemented and tested code from planned product scope.
 - Optional Gemini analysis is explicitly consented and evidence IDs are constrained to supplied records. Read-only OpenAI assistant remains separately gated.
 - Business branch and product create/list/update APIs and dashboard catalog forms; QR targets must reference active catalog records owned by the same tenant.
 - Improvement actions validate that linked evidence belongs to the same tenant. Tenant data export and explicitly confirmed permanent deletion endpoints are implemented; deletion is blocked while worker jobs are running.
-- Dynamic QR target creation, QR PNG generation, anonymous customer portal, React dashboard and Docker packaging.
+- Dynamic QR target creation, QR PNG generation, anonymous customer portal with atomic per-IP/QR rate limiting, React dashboard and Docker packaging.
 - CI covers Python install, migrations, tests, Ruff, both frontend builds, Docker image build and Compose validation.
 
 ## Current release validation
@@ -22,7 +22,7 @@ Verify checks against the latest branch head before review. A green earlier comm
 ## Remaining production gaps
 - Official OAuth connectors, provider-specific webhook adapters/verification and incremental connector cursors. Generic signed inbound webhook transport is implemented.
 - User identity, invitations, RBAC, MFA, API-key rotation and tenant-level configuration/consent.
-- Rate limiting and abuse controls for public QR feedback and public APIs; deletion audit retention.
+- Broader public API abuse controls beyond the QR per-IP limiter; deletion audit retention.
 - Per-tenant AI budgets, usage metering, async external AI, provider failover and validated assistant citations.
 - Concurrency-safe insight refresh and full at-least-once idempotency review under process crashes.
 - Orders, transactions and customer-consent/identity management.
