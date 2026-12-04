@@ -12,7 +12,7 @@ This page distinguishes implemented and tested code from planned product scope.
 - API to enqueue jobs and retrieve status; readiness endpoint exposes aggregate database/queue health without tenant content.
 - Optional Gemini analysis and read-only OpenAI assistant require deployment-level enablement, explicit per-tenant opt-in, per-request confirmation, and a tenant-scoped monthly request budget (0–10,000); new tenants default to disabled. Budget counts provider attempts, not tokens or currency.
 - Business branch and product create/list/update APIs and dashboard catalog forms; QR targets must reference active catalog records owned by the same tenant. Tenant-scoped customer/order APIs support pseudonymous external references, explicit consent state, idempotent external IDs, validated branch/product/customer ownership, and server-calculated decimal totals.
-- Improvement actions validate that linked evidence belongs to the same tenant. Tenant data export and explicitly confirmed permanent deletion endpoints are implemented; deletion is blocked while worker jobs are running.
+- Improvement actions validate that linked evidence belongs to the same tenant. Append-only tenant audit events cover catalog, issue, customer consent, order and AI governance changes, with a tenant-scoped read-only history endpoint. Tenant data export and explicitly confirmed permanent deletion endpoints include audit records; deletion is blocked while worker jobs are running.
 - Dynamic QR target creation, QR PNG generation, anonymous customer portal with atomic per-IP/QR rate limiting, React dashboard and Docker packaging.
 - CI covers Python install, migrations, tests, Ruff, both frontend builds, Docker image build and Compose validation.
 
