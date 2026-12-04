@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -43,10 +44,10 @@ def export_tenant_data(
 
     encoded = jsonable_encoder(payload)
     return Response(
-        content=__import__("json").dumps(encoded, ensure_ascii=False),
+        content=json.dumps(encoded, ensure_ascii=False),
         media_type="application/json",
         headers={
-            "Content-Disposition": f'attachment; filename="cfi-{principal.tenant_id}-export.json"'
+            "Content-Disposition": f'attachment; filename="cfi-data-export.json"'
         },
     )
 
@@ -65,6 +66,15 @@ def delete_tenant_data(
     tenant = db.get(Tenant, principal.tenant_id)
     if tenant is None:
         raise HTTPException(status_code=404, detail="Tenant not found")
+
+    running_jobs = db.query(AnalysisJob.id).filter_by(
+        tenant_id=principal.tenant_id, status="running"
+    ).first()
+    if running_jobs:
+        raise HTTPException(
+            status_code=409,
+            detail="A background job is running for this tenant; retry deletion after it finishes",
+        )
 
     counts = {}
     for key, model in (
