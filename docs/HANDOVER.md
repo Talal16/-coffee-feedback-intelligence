@@ -2,10 +2,10 @@
 
 **Last updated:** 2026-12-04  
 **Repository:** https://github.com/Talal16/-coffee-feedback-intelligence  
-**Handover branch:** `feat/cfi-handover-and-next-phase`  
+**Handover branch:** `main`  
 **Base branch:** `main`  
-**Base commit inspected:** `d5f4b361c4317c0e3a75085e899354fa4b0ba960`  
-**Status:** Handover documentation is in PR #6. A separate worker-reliability fix is in PR #7; no production deployment was performed.
+**Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
+**Status:** PRs #6–#12 are merged into `main`. Latest main CI run #47404929194 passed all 6 jobs. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -258,3 +258,31 @@ Append a dated entry whenever work is performed:
 - Redirects remain disabled, environment proxies are not trusted, and HTTP/2 is disabled for the pinned request path.
 - CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47399727468 — all 6 jobs passed; 64 backend tests; Ruff, dashboard, customer portal, SDK, Docker and Railway IaC passed.
 - No production receiver or customer data was contacted. Real external receiver interoperability and production egress firewall policy remain staging tasks.
+
+
+## 12. Main-branch integration — 2026-12-04
+
+All implementation PRs #6–#12 have now been merged into `main` using merge commits, preserving the stacked branch ancestry:
+
+- PR #6 — durable handover and FastAPI dependency pin: https://github.com/Talal16/-coffee-feedback-intelligence/pull/6
+- PR #7 — atomic worker job completion and stale-worker fencing: https://github.com/Talal16/-coffee-feedback-intelligence/pull/7
+- PR #8 — PostgreSQL worker locking and lease recovery integration tests: https://github.com/Talal16/-coffee-feedback-intelligence/pull/8
+- PR #9 — disposable PostgreSQL backup/restore CI drill: https://github.com/Talal16/-coffee-feedback-intelligence/pull/9
+- PR #10 — focused tenant IDOR regression coverage and dashboard workspace-switch hardening: https://github.com/Talal16/-coffee-feedback-intelligence/pull/10
+- PR #11 — composite tenant-aware foreign keys and migration preflight: https://github.com/Talal16/-coffee-feedback-intelligence/pull/11
+- PR #12 — outbound webhook DNS pinning against DNS rebinding: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
+
+**Latest main CI:** https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47404929194 — all 6 jobs passed:
+- Python: Alembic migration, backend tests, Ruff, backup/restore shell validation.
+- PostgreSQL integration coverage remains exercised in the dedicated PR CI runs documented above.
+- SDK tests and Ruff.
+- Dashboard build.
+- Customer portal build.
+- Railway IaC type-check.
+- Docker image build and Compose validation.
+
+**Main merge commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`.
+
+**Important remaining release gaps:** this merge does not certify production readiness. Complete the broader tenant-isolation review across all routes/jobs/cache/assistant paths; worker/deletion race testing; production egress/firewall and external webhook receiver staging verification; encrypted off-site backup retention and production restore validation; dependency/secret/container security scanning; monitoring/alerting; and synthetic end-to-end release smoke tests. No live customer data, production database, Railway account or paid infrastructure was used.
+
+**Next exact action:** continue the remaining P0 work under issue #5, beginning with worker/deletion race analysis and the broader tenant-boundary review. Do not deploy production until the release gate in `docs/IMPLEMENTATION_STATUS.md` is satisfied.
