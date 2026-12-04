@@ -1,39 +1,34 @@
 # Implementation Status
 
-This page distinguishes working code from planned product scope. It is updated as code lands.
+This page distinguishes implemented and tested code from planned product scope.
 
 ## Implemented in the current hardening branch
-- FastAPI application with tenant API-key authentication and tenant-scoped feedback, issue and analysis queries.
-- SQLAlchemy persistence models for tenants, feedback, collection runs, analysis runs, issues and QR targets.
-- Alembic migration framework and initial schema migration; production startup does not call `create_all`.
-- Authorized CSV ingestion with a 5 MB size cap, explicit permission confirmation, required-header checks, a 10,000-row cap and row-level validation.
-- Batch collection preserves raw payloads, records safe row-level failure reasons, normalizes timezone-naive timestamps to UTC, detects repeat source IDs and uses savepoints to isolate concurrent duplicate conflicts.
-- Database uniqueness constraints enforce tenant/source/external-ID and content-hash uniqueness.
-- Feedback API retries with a stable external ID return an idempotent `already_received` result instead of a misleading validation error.
-- Separate quality validation and deterministic baseline analysis; the baseline does not claim semantic AI classification.
-- Dashboard insight retrieval automatically refreshes the free deterministic baseline when new validated feedback makes the previous analysis stale. Dashboard loads never send customer data to an external provider.
-- Optional Gemini Flash analysis requires deployment enablement and explicit per-request confirmation; output evidence IDs are restricted to records in the submitted batch.
-- Read-only OpenAI assistant requires deployment enablement and explicit per-request external-processing confirmation.
-- Dynamic QR target creation, QR PNG generation, and anonymous customer portal.
-- React dashboard with CSV import, QR creation/preview, improvement-action creation/resolution, feedback/insights/assistant views.
-- Docker image and Docker Compose validation in CI.
-- Tests cover collection/quality/analysis separation, tenant boundaries, raw-payload retention, duplicate handling, partial imports, CSV permission/schema checks, idempotent feedback retries, issue validation and dashboard insight freshness.
+- FastAPI API with tenant API-key authentication and tenant-scoped feedback, issue, analysis, jobs and catalog operations.
+- SQLAlchemy models and Alembic migrations for tenant data, feedback, collection runs, analysis runs, issues, QR targets, durable analysis jobs, branches and products.
+- Production startup does not call create_all; Docker Compose runs migrations as a one-shot release dependency before API and worker.
+- Authorized CSV ingestion with 5 MB and 10,000-row caps, required headers, explicit permission confirmation, raw-payload retention, row-level validation and stable source-ID deduplication.
+- Separate quality validation and deterministic baseline analysis; newly accepted quality records enqueue background analysis.
+- Database-backed worker queue with tenant-scoped deduplication, PostgreSQL SKIP LOCKED claims, leases, retry backoff, terminal failure and a worker CLI.
+- API to enqueue jobs and retrieve status; readiness endpoint exposes aggregate database/queue health without tenant content.
+- Optional Gemini analysis is explicitly consented and evidence IDs are constrained to supplied records. Read-only OpenAI assistant remains separately gated.
+- Business branch and product create/list/update APIs and dashboard catalog forms.
+- Improvement actions validate that linked evidence belongs to the same tenant.
+- Dynamic QR target creation, QR PNG generation, anonymous customer portal, React dashboard and Docker packaging.
+- CI covers Python install, migrations, tests, Ruff, both frontend builds, Docker image build and Compose validation.
 
-## CI status
-Current-head checks must be verified before review or merge. Earlier green checks do not certify later commits.
+## Current release validation
+Verify checks against the latest branch head before review. A green earlier commit does not certify later commits.
 
-## Not yet production-complete
-- Durable asynchronous workers/queue, scheduler, retries and incremental connector cursors.
-- Database row-level security, user identity, invitations, RBAC, MFA and API-key rotation UI.
-- Official OAuth integrations and provider verification.
-- Per-tenant AI consent persistence, budgets, usage metering, async external analysis and provider failover.
-- Concurrency-safe insight refresh under simultaneous dashboard requests.
-- Assistant citation validation, conversation history, approval workflow and broader data retrieval tools.
-- QR printable PDF templates, survey customization, abuse/rate limiting, accessibility and browser E2E coverage.
-- Customer/order/product/branch management APIs and consent workflows.
+## Remaining production gaps
+- Official OAuth connectors, webhooks, provider verification and incremental connector cursors.
+- User identity, invitations, RBAC, MFA, API-key rotation and tenant-level configuration/consent.
+- Rate limiting and abuse controls for public QR feedback and public APIs.
+- Per-tenant AI budgets, usage metering, async external AI, provider failover and validated assistant citations.
+- Concurrency-safe insight refresh and full at-least-once idempotency review under process crashes.
+- Orders, transactions and customer-consent/identity management.
+- QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
 - Local Agent credential vault, support registry/Telegram and Railway deployment automation.
-- Backup/restore drills, security testing, dependency scanning and production observability.
+- Backup/restore drills, dependency/secret scanning, security testing and production observability/alerts.
 
-## Required release gate
-Do not deploy production until current-head CI passes, database backup/restore is verified, tenant-isolation and concurrency tests are reviewed,
-secret/dependency scanning and API rate limits are in place, and end-to-end import → quality → analysis → dashboard flows are tested.
+## Release gate
+Do not deploy production until current-head CI passes, backup/restore is verified, tenant isolation and worker crash/retry behavior are reviewed, public endpoints are rate-limited, secrets and dependencies are scanned, and end-to-end import → quality → worker → dashboard flows are tested.
