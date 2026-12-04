@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.core.config import get_settings
-from cfi.db.models import QRTarget
+from cfi.db.models import QRTarget, BusinessBranch, BusinessProduct
 from cfi.db.session import get_db
 from cfi.services.collection import collect_feedback_batch
 
@@ -16,8 +16,8 @@ router = APIRouter(tags=["qr-feedback"])
 
 class QRCreate(BaseModel):
     label: str = Field(min_length=2, max_length=160)
-    branch_id: str | None = None
-    product_id: str | None = None
+    branch_id: str | None = Field(default=None, max_length=100)
+    product_id: str | None = Field(default=None, max_length=100)
 
 
 class PublicQRFeedback(BaseModel):
@@ -30,6 +30,14 @@ def create_qr_target(payload: QRCreate, principal: TenantPrincipal = Depends(get
                      db: Session = Depends(get_db)):
     from cfi.services.collection import ensure_tenant
     ensure_tenant(db, principal.tenant_id)
+    if payload.branch_id and db.query(BusinessBranch.id).filter_by(
+        id=payload.branch_id, tenant_id=principal.tenant_id, active=True
+    ).first() is None:
+        raise HTTPException(status_code=422, detail="Branch does not exist in this tenant")
+    if payload.product_id and db.query(BusinessProduct.id).filter_by(
+        id=payload.product_id, tenant_id=principal.tenant_id, active=True
+    ).first() is None:
+        raise HTTPException(status_code=422, detail="Product does not exist in this tenant")
     token = uuid4().hex + uuid4().hex
     target = QRTarget(id=str(uuid4()), token=token, tenant_id=principal.tenant_id,
                       label=payload.label, branch_id=payload.branch_id, product_id=payload.product_id)
