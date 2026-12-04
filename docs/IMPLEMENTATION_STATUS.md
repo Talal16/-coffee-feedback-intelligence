@@ -51,4 +51,4 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - Mixed public/private DNS answers are rejected; redirects and environment proxy inheritance remain disabled.
 - Added DNS pinning and mixed-answer regression tests plus docs/security/OUTBOUND_WEBHOOK_SSRF.md.
 - PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
-- CI evidence pending; real external receiver interoperability and production egress controls remain staging tasks.
+- CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47399727468 — all 6 jobs passed; 64 backend tests; Ruff, dashboard, customer portal, SDK, Docker and Railway IaC passed. Real external receiver interoperability and production egress controls remain staging tasks.
