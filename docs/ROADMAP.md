@@ -29,7 +29,7 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 - E22 QR print templates — pending.
 - E23 optional customer identity/consent — pseudonymous customer records and consent state API delivered; consent-aware downstream processing pending.
 - E24 orders/products/branches API — branch/product catalog and tenant-scoped order ingestion with server-calculated line/order totals delivered; POS adapters and reconciliation pending.
-- E25 REST API/webhooks/SDK — API foundation, signed inbound webhook transport, tenant-managed outbound subscriptions, HMAC-signed deliveries, durable retries and delivery history delivered; provider-specific adapters and SDK pending.
+- E25 REST API/webhooks/SDK — API foundation, signed inbound webhook transport, tenant-managed outbound subscriptions, HMAC-signed deliveries, durable retries, delivery history and an installable synchronous Python SDK delivered; provider-specific adapters, async SDK and OAuth remain pending.
 
 ## Operations/commercial
 - E26 Railway deployment — pending.
