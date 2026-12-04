@@ -9,7 +9,7 @@ from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.db.models import (
     AnalysisJob, AnalysisRun, BusinessBranch, BusinessProduct, CollectionRun,
     Feedback, Issue, PublicRateLimit, QRTarget, Tenant, TenantAISettings,
-    Customer, Order, OrderItem, AuditEvent, WebhookEndpoint, WebhookDelivery,
+    Customer, Order, OrderItem, AuditEvent, WebhookEndpoint, WebhookDelivery, APIKey,
 )
 from cfi.db.session import get_db
 
@@ -49,6 +49,11 @@ def export_tenant_data(
     }
     for key, model in collections:
         payload[key] = db.query(model).filter_by(tenant_id=principal.tenant_id).all()
+    payload["api_keys"] = [{
+        "id": row.id, "name": row.name, "key_prefix": row.key_prefix, "role": row.role,
+        "expires_at": row.expires_at, "revoked_at": row.revoked_at,
+        "last_used_at": row.last_used_at, "created_at": row.created_at,
+    } for row in db.query(APIKey).filter_by(tenant_id=principal.tenant_id).all()]
 
     encoded = jsonable_encoder(payload)
     return Response(
@@ -95,6 +100,7 @@ def delete_tenant_data(
 
     counts = {}
     for key, model in (
+        ("api_keys", APIKey),
         ("webhook_deliveries", WebhookDelivery),
         ("webhook_endpoints", WebhookEndpoint),
         ("audit_events", AuditEvent),
