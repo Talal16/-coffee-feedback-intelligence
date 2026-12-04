@@ -32,7 +32,7 @@ def test_csv_import_requires_explicit_permission_and_preserves_tenant_scope():
         with TestClient(app) as client:
             denied = client.post(
                 "/api/v1/imports/csv",
-                files={"file": ("feedback.csv", "rating,text\\n5,Great coffee\\n", "text/csv")},
+                files={"file": ("feedback.csv", "rating,text\n5,Great coffee\n", "text/csv")},
             )
             assert denied.status_code == 403
 
@@ -40,7 +40,7 @@ def test_csv_import_requires_explicit_permission_and_preserves_tenant_scope():
                 "/api/v1/imports/csv?permissions_verified=true",
                 files={"file": (
                     "feedback.csv",
-                    "external_id,rating,text\\nsource-1,5,Great coffee\\n",
+                    "external_id,rating,text\nsource-1,5,Great coffee\n",
                     "text/csv",
                 )},
             )
@@ -71,7 +71,7 @@ def test_csv_import_rejects_missing_required_headers():
         with TestClient(app) as client:
             response = client.post(
                 "/api/v1/imports/csv?permissions_verified=true",
-                files={"file": ("feedback.csv", "review\\nGreat\\n", "text/csv")},
+                files={"file": ("feedback.csv", "review\nGreat\n", "text/csv")},
             )
             assert response.status_code == 422
             assert "Missing required columns" in response.json()["detail"]
