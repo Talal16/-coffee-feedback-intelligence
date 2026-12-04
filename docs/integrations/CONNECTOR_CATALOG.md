@@ -11,6 +11,7 @@ Status meanings: **Implemented** = code exists and is covered by tests; **Planne
 | Excel | Owner upload | Implemented foundation | XLSX first-sheet import; formulas/macros rejected; size, row and column caps |
 | Generic inbound webhook | Tenant HMAC-SHA256 secret and signed JSON events | Implemented foundation | Timestamp replay window, payload/batch limits, tenant-wide rate limit and stable event ID deduplication; provider-specific adapters pending |
 | Generic outbound webhook | Tenant-managed HTTPS endpoint subscriptions | Implemented foundation | Event filters, HMAC signatures, durable queue, bounded retries, delivery history and manual retry; receiver-specific adapters and egress firewall hardening pending |
+| Python SDK | Installable synchronous package at sdk/python | Implemented foundation | Typed client methods for ingestion, analysis, customers/orders, issues/catalog and webhook management; async client and OAuth pending |
 | POS / Orders | Official API, webhook, read-only DB/export | API foundation implemented; provider-dependent | Tenant-scoped order/customer ingestion and idempotent external IDs exist; provider credentials, cursors, adapters and reconciliation still required |
 | Google Sheets / Drive | OAuth official APIs or explicit export | Planned | Explicit scopes and consent |
 | Facebook / Instagram | Official Meta APIs | Provider-dependent | Eligible business account, permissions, app review where required |
