@@ -60,7 +60,7 @@ jobs:
     env:
       SOURCE_DATABASE_URL: postgresql://cfi:cfi-test-password@localhost:5432/cfi_source
       RESTORE_DATABASE_URL: postgresql://cfi:cfi-test-password@localhost:5432/cfi_restore
-      BACKUP_DIR: ${{ runner.temp }}/cfi-backups
+      BACKUP_DIR: /tmp/cfi-backups
     steps:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client tools
