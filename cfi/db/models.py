@@ -190,7 +190,7 @@ class OrderItem(Base):
     product_name: Mapped[str] = mapped_column(String(160))
     quantity: Mapped[Decimal] = mapped_column(Numeric(10, 3))
     unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
-    total_amount: Mapped[float] = mapped_column(__import__("sqlalchemy").Numeric(12, 2))
+    total_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
 
 
 class PublicRateLimit(Base):
