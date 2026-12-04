@@ -76,7 +76,6 @@ def run_analysis(
     if payload.confirm_external_processing:
         if not settings.cfi_external_ai_enabled or not settings.gemini_api_key:
             raise HTTPException(status_code=403, detail="External Gemini analysis is not enabled/configured")
-        consume_ai_request(db, principal.tenant_id)
         rows = (
             db.query(Feedback)
             .filter_by(tenant_id=principal.tenant_id, quality_status="validated")
@@ -86,6 +85,7 @@ def run_analysis(
         )
         if not rows:
             raise HTTPException(status_code=409, detail="No validated feedback is available for analysis")
+        consume_ai_request(db, principal.tenant_id)
         records = [
             {
                 "id": row.id,
