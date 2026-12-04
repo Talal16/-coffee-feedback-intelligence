@@ -2,9 +2,9 @@
 import hashlib
 import hmac
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import case
+from sqlalchemy import case, delete
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
@@ -39,6 +39,8 @@ def consume_public_rate_limit(
     now = datetime.now(timezone.utc)
 
     table = PublicRateLimit.__table__
+    # Expire pseudonymous buckets after 24 hours to bound storage and retention.
+    db.execute(delete(table).where(table.c.updated_at < now - timedelta(days=1)))
     dialect = db.get_bind().dialect.name
     if dialect == "postgresql":
         statement = postgres_insert(table)
