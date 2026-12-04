@@ -239,3 +239,13 @@ Append a dated entry whenever work is performed:
 - Ignore stale assistant answers, QR image results and tenant export downloads if the key changes while those requests are in flight.
 - Latest CI for PR #10 head: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47398135334 — 6/6 jobs passed; 62 backend tests; Ruff and all frontend/SDK/Docker/Railway checks passed.
 - This mitigates accidental tenant data remaining visible in a shared browser during workspace switching. It is not a substitute for a broader browser/cache security review or server-side tenant authorization.
+
+
+### 2026-12-04 — Composite tenant relationship constraints (PR #11)
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/11
+- Branch: `fix/composite-tenant-foreign-keys`, stacked on PR #10.
+- Adds composite foreign keys for orders → branch/customer, order items → order/product, QR targets → branch/product, and webhook deliveries → endpoints.
+- Alembic migration 0010 preflights existing data and aborts with relationship-specific counts if invalid references exist.
+- SQLite integrity tests run with foreign keys enabled. A dedicated PostgreSQL 16 CI job applies the complete Alembic chain through 0010 and runs the same tests against the migrated schema.
+- CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47398953080 — all 7 jobs passed; 66 main Python tests; 4 PostgreSQL relationship-integrity tests; Ruff, dashboard, customer portal, SDK, Docker and Railway IaC passed.
+- This is not universal RLS: other tenant-owned entities still depend on application-scoped queries; browser/cache, worker/deletion races, proxy trust and SSRF/DNS rebinding remain.
