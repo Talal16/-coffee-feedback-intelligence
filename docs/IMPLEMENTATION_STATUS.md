@@ -27,8 +27,8 @@ Verify checks against the latest branch head before review. A green earlier comm
 - Concurrency-safe insight refresh and full at-least-once idempotency review under process crashes.
 - POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
 - QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
-- Local Agent credential vault, support registry/Telegram and Railway deployment automation.
-- Backup/restore drills, dependency/secret scanning, security testing and production observability/alerts.
+- PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available; encryption, off-site storage, scheduling, retention and verified restore drills remain outstanding. Local Agent credential vault, support registry/Telegram and Railway deployment automation remain pending.
+- Verified backup/restore drills, managed encrypted off-site backups, dependency/secret scanning, security testing and production observability/alerts.
 
 ## Release gate
 Do not deploy production until current-head CI passes, backup/restore is verified, tenant isolation and worker crash/retry behavior are reviewed, public endpoints are rate-limited, secrets and dependencies are scanned, and end-to-end import → quality → worker → dashboard flows are tested.
