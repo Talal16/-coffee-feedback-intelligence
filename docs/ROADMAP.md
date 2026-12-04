@@ -6,7 +6,7 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 - E01 Monorepo/context/agent instructions; E02 domain model and tenant boundary; E03 FastAPI, configuration, migrations; E04 React dashboard/design system; E05 CI, tests, lint. Foundation delivered; security automation and deployment hardening remain.
 
 ## Ingestion and intelligence
-- E06 connector catalog/auth — catalog documented; official connectors remain provider-dependent.
+- E06 connector catalog/auth — connector catalog and tenant API-key lifecycle with hashed secrets, expiry, revocation and viewer/analyst/admin/owner role enforcement delivered; OAuth and human identity remain pending.
 - E07 strict Data Collection Agent — collection boundary and CSV import delivered; source connectors pending.
 - E08 historical import/incremental sync — CSV batch delivered; incremental sync pending.
 - E09 immutable raw records/lineage — raw payload and source ID retained; immutable audit trail pending.
