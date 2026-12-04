@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.db.models import (
     AnalysisJob, AnalysisRun, BusinessBranch, BusinessProduct, CollectionRun,
-    Feedback, Issue, PublicRateLimit, QRTarget, Tenant,
+    Feedback, Issue, PublicRateLimit, QRTarget, Tenant, TenantAISettings,
 )
 from cfi.db.session import get_db
 
@@ -33,6 +33,7 @@ def export_tenant_data(
         ("qr_targets", QRTarget),
         ("branches", BusinessBranch),
         ("products", BusinessProduct),
+        ("ai_settings", TenantAISettings),
     ]
     payload = {
         "schema_version": "1.0",
@@ -90,6 +91,7 @@ def delete_tenant_data(
         ("feedback", Feedback),
         ("branches", BusinessBranch),
         ("products", BusinessProduct),
+        ("ai_settings", TenantAISettings),
     ):
         counts[key] = db.query(model).filter_by(tenant_id=principal.tenant_id).delete(
             synchronize_session=False
