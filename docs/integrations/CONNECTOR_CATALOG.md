@@ -8,7 +8,7 @@ Status meanings: **Implemented** = code exists and is covered by tests; **Planne
 | CSV | Owner upload | Implemented foundation | 5 MB and 10,000-row caps; UTF-8; explicit authorization; raw provenance |
 | Branch catalog | Tenant-owned CFI API | Implemented | Create/list/update and active-state management |
 | Product catalog | Tenant-owned CFI API | Implemented | Create/list/update and active-state management |
-| Excel | Owner upload | Planned | Validate formulas/macros; never execute workbook content |
+| Excel | Owner upload | Implemented foundation | XLSX first-sheet import; formulas/macros rejected; size, row and column caps |
 | POS / Orders | Official API, webhook, read-only DB/export | Provider-dependent | Tenant-owned credentials and least privilege |
 | Google Sheets / Drive | OAuth official APIs or explicit export | Planned | Explicit scopes and consent |
 | Facebook / Instagram | Official Meta APIs | Provider-dependent | Eligible business account, permissions, app review where required |
