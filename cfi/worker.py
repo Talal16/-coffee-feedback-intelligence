@@ -9,11 +9,14 @@ from cfi.db.models import AnalysisRun
 from cfi.db.session import SessionLocal
 from cfi.services.analysis import analyze_validated_feedback
 from cfi.services.jobs import claim_job, fail_job, finish_job
+from cfi.services.outbound_webhooks import deliver_one
 
 
 def process_one(worker_id: str) -> bool:
     db = SessionLocal()
     try:
+        if deliver_one(db, worker_id):
+            return True
         job = claim_job(db, worker_id)
         if job is None:
             return False
