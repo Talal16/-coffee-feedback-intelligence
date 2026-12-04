@@ -61,3 +61,12 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
 - CI on the original PR head passed all 6 jobs, including 64 backend tests, Ruff, dashboard, customer portal, SDK, Docker and Railway IaC. The branch is being reconciled with the merged tenant-constraint changes; CI must be rerun on the reconciled head before merge.
 - Real external receiver interoperability and production egress controls remain staging tasks.
+
+
+## PostgreSQL verification — tenant deletion versus worker claims
+
+- Added `tests/test_postgres_tenant_deletion_races.py`, which uses a dedicated `cfi_test` PostgreSQL database and synthetic tenant/job rows.
+- The tests exercise both lock orderings used by the current implementation: a worker obtains the job row lock first and deletion waits/observes the committed `running` state; deletion obtains the row lock first and a worker's `SKIP LOCKED` claim cannot take the job until the deletion transaction releases it.
+- CI now starts an ephemeral PostgreSQL 16.16 service for the Python job and sets `CFI_TEST_POSTGRES_URL`; the tests are skipped outside that explicit test-database configuration.
+- This is database-level evidence for the analysis-job row-lock race only. It does not certify webhook delivery/deletion races, process-kill recovery, external side-effect idempotency, or a full production deletion workflow. Those remain open under issue #5.
+- CI outcome: pending for this branch; do not treat this change as verified until the workflow completes successfully.
