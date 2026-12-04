@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Activity, AlertCircle, ArrowUpRight, CheckCircle2, Coffee, Database, MessageSquare, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
 
 type Feedback = { id: string; source: string; rating: number | null; text: string; branch_id: string | null; occurred_at: string; quality_status: string };
@@ -46,30 +46,90 @@ export default function App() {
   const [issueOwner, setIssueOwner] = useState("");
   const [issueMessage, setIssueMessage] = useState("");
   const [privacyMessage, setPrivacyMessage] = useState("");
+  const tenantSession = useRef(0);
+  const apiKeyRef = useRef("");
+  const loadController = useRef<AbortController | null>(null);
+
+  function resetTenantWorkspace() {
+    setFeedback([]);
+    setIssues([]);
+    setBranches([]);
+    setProducts([]);
+    setInsight(null);
+    setError("");
+    setLoading(false);
+    setAnalysisStatus("");
+    setAnalysisJobId("");
+    setAnalysisJobStatus("");
+    setAssistantAnswer("");
+    setAssistantEvidence([]);
+    setConfirmExternal(false);
+    setAnalysisConsent(false);
+    setCsvFile(null);
+    setImportAuthorized(false);
+    setSourceMessage("");
+    setQrLabel("");
+    setQrBranch("");
+    if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
+    setQrImageUrl("");
+    setQrMessage("");
+    setIssueTitle("");
+    setIssueDescription("");
+    setIssuePriority("medium");
+    setIssueOwner("");
+    setIssueMessage("");
+    setPrivacyMessage("");
+    setAssistantLoading(false);
+    setAnalysisLoading(false);
+  }
+
+  function changeApiKey(value: string) {
+    tenantSession.current += 1;
+    apiKeyRef.current = value;
+    loadController.current?.abort();
+    loadController.current = null;
+    setApiKey(value);
+    resetTenantWorkspace();
+  }
 
   async function load() {
-    if (!apiKey.trim()) { setError("Add your tenant API key to connect this dashboard."); return; }
+    const key = apiKeyRef.current.trim();
+    const session = tenantSession.current;
+    if (!key) { setError("Add your tenant API key to connect this dashboard."); return; }
+    loadController.current?.abort();
+    const controller = new AbortController();
+    loadController.current = controller;
     setLoading(true); setError("");
     try {
-      const headers = { Authorization: `Bearer ${apiKey}` };
+      const headers = { Authorization: `Bearer ${key}` };
+      const requestOptions = { headers, signal: controller.signal };
       const [f, i, a, b, p] = await Promise.all([
-        fetch(`${API}/feedback?limit=50`, {headers}),
-        fetch(`${API}/insights/latest`, {headers}),
-        fetch(`${API}/issues`, {headers}),
-        fetch(`${API}/catalog/branches`, {headers}),
-        fetch(`${API}/catalog/products`, {headers})
+        fetch(`${API}/feedback?limit=50`, requestOptions),
+        fetch(`${API}/insights/latest`, requestOptions),
+        fetch(`${API}/issues`, requestOptions),
+        fetch(`${API}/catalog/branches`, requestOptions),
+        fetch(`${API}/catalog/products`, requestOptions)
       ]);
+      if (session !== tenantSession.current) return;
       if (!f.ok || !i.ok || !a.ok || !b.ok || !p.ok) throw new Error("API connection failed. Check the API URL and tenant key.");
-      setFeedback(await f.json());
-      const insightResponse = await i.json();
+      const [feedbackRows, insightResponse, issueRows, branchRows, productRows] = await Promise.all([
+        f.json(), i.json(), a.json(), b.json(), p.json()
+      ]);
+      if (session !== tenantSession.current) return;
+      setFeedback(feedbackRows);
       setInsight(insightResponse.analysis);
       if (insightResponse.analysis_status === "queued") setAnalysisStatus(`Baseline analysis queued · ${insightResponse.job_id || "waiting for worker"}`);
       else if (insightResponse.analysis_status === "fresh") setAnalysisStatus("");
-      setIssues(await a.json());
-      setBranches(await b.json());
-      setProducts(await p.json());
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load tenant data."); }
-    finally { setLoading(false); }
+      setIssues(issueRows);
+      setBranches(branchRows);
+      setProducts(productRows);
+    } catch (e) {
+      if (session !== tenantSession.current || (e instanceof DOMException && e.name === "AbortError")) return;
+      setError(e instanceof Error ? e.message : "Unable to load tenant data.");
+    } finally {
+      if (session === tenantSession.current) setLoading(false);
+      if (loadController.current === controller) loadController.current = null;
+    }
   }
 
   async function runQuality() {
@@ -299,7 +359,7 @@ export default function App() {
     </aside>
     <main>
       <header><div><span className="eyebrow">FEEDBACK INTELLIGENCE / WORKSPACE</span><h1>{tab==="overview"?"Good morning.":tab==="feedback"?"Customer feedback":tab==="insights"?"Business intelligence":tab==="actions"?"Improvement actions":tab==="assistant"?"Ask your business data":"Connected sources"}</h1><p>Turn customer signals into measurable improvements.</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button></header>
-      <section className="connect"><div><b>Connect your CFI workspace</b><p>Enter the tenant API key configured by your administrator. It stays in this browser session only.</p></div><div className="key-form"><input type="password" value={apiKey} onChange={e=>setApiKey(e.target.value)} placeholder="Tenant API key"/><button onClick={load} disabled={loading}>Connect</button></div></section>
+      <section className="connect"><div><b>Connect your CFI workspace</b><p>Enter the tenant API key configured by your administrator. It stays in this browser session only.</p></div><div className="key-form"><input type="password" value={apiKey} onChange={e=>changeApiKey(e.target.value)} placeholder="Tenant API key"/><button onClick={load} disabled={loading}>Connect</button></div></section>
       {error && <div className="error"><AlertCircle size={17}/>{error}</div>}
 
       {(tab==="overview" || tab==="feedback") && <>
