@@ -147,8 +147,7 @@ For backup/restore verification:
 - Record evidence, limitations, exact commands, and cleanup.
 - Do not connect to or overwrite production data.
 
-For tenant isolation:- Build a route/resource matrix for every tenant-owned entity.- Test cross-tenant read/write attempts through API keys, webhook callbacks, worker jobs and assistant tools.
-- Include IDOR, stale/revoked keys, role escalation, cache-key collisions and retry/replay paths.
+For tenant isolation:- Build a route/resource matrix for every tenant-owned entity.- Test cross-tenant read/write attempts through API keys, webhook callbacks, worker jobs and assistant tools.- Include IDOR, stale/revoked keys, role escalation, cache-key collisions and retry/replay paths.
 - Fix only reproducible findings and add regression tests.
 
 ## 10. Handover update template
@@ -297,8 +296,7 @@ The repository's earlier implementation work is also represented in `main`:
 
 The current implementation PRs #6–#12 were then merged into `main` as recorded in section 12. PR #5 is the open production-readiness tracking issue, not a code PR.
 ### Legacy branch disposition- `feat/cfi-foundation`: historical branch for merged PR #1; do not merge again.
-- `feat/cfi-core-platform`: historical branch for merged PR #2 and the closed/unmerged PR #3 work. Its current tree is divergent and older than `main`; do not merge wholesale.
-- `feat/cfi-hardening`: historical branch for merged PR #4. Its PR head is the source of the squash-merged implementation; its current snapshot predates the later main-branch security and reliability changes. Do not merge again.
+- `feat/cfi-core-platform`: historical branch for merged PR #2 and the closed/unmerged PR #3 work. Its current tree is divergent and older than `main`; do not merge wholesale.- `feat/cfi-hardening`: historical branch for merged PR #4. Its PR head is the source of the squash-merged implementation; its current snapshot predates the later main-branch security and reliability changes. Do not merge again.
 - `feat/cfi-handover-and-next-phase`, `fix/atomic-analysis-job-completion`, `test/postgres-worker-concurrency`, `test/postgres-backup-restore-drill`, `test/tenant-isolation-idors`, `fix/composite-tenant-foreign-keys`, and `fix/outbound-webhook-dns-pinning`: implementation/documentation work already merged by PRs #6–#12. Do not merge again.
 
 ### Reconciliation evidence
@@ -327,6 +325,6 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Fix: `cfi/api/routes/privacy.py` now locks every webhook delivery belonging to the tenant before checking whether any are actively delivering. If a sender wins first, deletion waits and then returns HTTP 409 after observing `delivering`; if deletion wins first, sender `SKIP LOCKED` skips the row and deletion removes it.
 - Tests: added two PostgreSQL-only tests that exercise both lock orderings through the real deletion route and `claim_delivery`; together with the two analysis-job tests, four PostgreSQL race tests cover the two queues.
 - Safety: synthetic tenants/endpoints/deliveries in the ephemeral `cfi_test` PostgreSQL database only.
-- Validation: previous revision's CI passed (run #47410583353, 68 tests); this follow-up adds two tests and changes the deletion route. Await the latest CI run before calling the fix verified.
+- Validation: final CI https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47411152823 — all 6 jobs passed; Python 70 passed tests; Ruff passed; dashboard, customer portal, SDK, Docker and Railway IaC passed.
 - Remaining limits: process-kill/retry recovery, delivery receiver idempotency, complete tenant resource matrix, encrypted off-site backups, security scanning and monitoring remain open.
-- Next exact action: verify latest PR CI, then continue full tenant boundary review and backup/off-site retention controls.
+- Next exact action: continue the full tenant resource/route matrix, then implement encrypted off-site backup retention and restore evidence.
