@@ -26,7 +26,7 @@ jobs:
           test "$status" -eq 2
 
   encrypted-backup-restore:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
