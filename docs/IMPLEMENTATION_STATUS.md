@@ -6,13 +6,13 @@ This page distinguishes implemented and tested code from planned product scope.
 - FastAPI API with tenant API-key authentication and tenant-scoped feedback, issue, analysis, jobs and catalog operations.
 - SQLAlchemy models and Alembic migrations for tenant data, feedback, collection runs, analysis runs, issues, QR targets, durable analysis jobs, branches and products.
 - Production startup does not call create_all; Docker Compose runs migrations as a one-shot release dependency before API and worker.
-- Authorized CSV ingestion with 5 MB and 10,000-row caps, required headers, explicit permission confirmation, raw-payload retention, row-level validation and stable source-ID deduplication.
+- Authorized CSV and XLSX ingestion with 5 MB and 10,000-row caps, required headers, explicit permission confirmation, raw-payload retention, row-level validation and stable source-ID deduplication. XLSX formulas and macro-enabled files are rejected.
 - Separate quality validation and deterministic baseline analysis; newly accepted quality records enqueue background analysis.
 - Database-backed worker queue with tenant-scoped deduplication, PostgreSQL SKIP LOCKED claims, leases, retry backoff, terminal failure and a worker CLI.
 - API to enqueue jobs and retrieve status; readiness endpoint exposes aggregate database/queue health without tenant content.
 - Optional Gemini analysis is explicitly consented and evidence IDs are constrained to supplied records. Read-only OpenAI assistant remains separately gated.
-- Business branch and product create/list/update APIs and dashboard catalog forms.
-- Improvement actions validate that linked evidence belongs to the same tenant.
+- Business branch and product create/list/update APIs and dashboard catalog forms; QR targets must reference active catalog records owned by the same tenant.
+- Improvement actions validate that linked evidence belongs to the same tenant. Tenant data export and explicitly confirmed permanent deletion endpoints are implemented; deletion is blocked while worker jobs are running.
 - Dynamic QR target creation, QR PNG generation, anonymous customer portal, React dashboard and Docker packaging.
 - CI covers Python install, migrations, tests, Ruff, both frontend builds, Docker image build and Compose validation.
 
@@ -22,7 +22,7 @@ Verify checks against the latest branch head before review. A green earlier comm
 ## Remaining production gaps
 - Official OAuth connectors, webhooks, provider verification and incremental connector cursors.
 - User identity, invitations, RBAC, MFA, API-key rotation and tenant-level configuration/consent.
-- Rate limiting and abuse controls for public QR feedback and public APIs.
+- Rate limiting and abuse controls for public QR feedback and public APIs; deletion audit retention.
 - Per-tenant AI budgets, usage metering, async external AI, provider failover and validated assistant citations.
 - Concurrency-safe insight refresh and full at-least-once idempotency review under process crashes.
 - Orders, transactions and customer-consent/identity management.
