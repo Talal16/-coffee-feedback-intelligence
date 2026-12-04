@@ -13,7 +13,7 @@ from apps.api.main import app
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.core.config import Settings
 from cfi.db.base import Base
-from cfi.db.models import Tenant, WebhookDelivery, WebhookEndpoint
+from cfi.db.models import Tenant, WebhookDelivery
 from cfi.db.session import get_db
 from cfi.services.audit import record_audit_event
 from cfi.services.outbound_webhooks import deliver_one, signing_secret
