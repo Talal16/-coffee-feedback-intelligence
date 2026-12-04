@@ -9,7 +9,7 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 - E06 connector catalog/auth — connector catalog and tenant API-key lifecycle with hashed secrets, expiry, revocation and viewer/analyst/admin/owner role enforcement delivered; OAuth and human identity remain pending.
 - E07 strict Data Collection Agent — collection boundary and CSV import delivered; source connectors pending.
 - E08 historical import/incremental sync — CSV batch delivered; incremental sync pending.
-- E09 immutable raw records/lineage — raw payload and source ID retained; immutable audit trail pending.
+- E09 immutable raw records/lineage — raw payload and source IDs are retained with provenance; append-only tenant audit events cover key business changes; cryptographic tamper evidence and retention policy remain pending.
 - E10 Data Quality Agent — rule-based quality gate delivered; richer quality rules pending.
 - E11 Data Analysis Agent — deterministic baseline and optional Gemini delivered; semantic evidence validation remains partial.
 - E12 provider abstraction — adapters exist but unified provider interface remains.
@@ -32,8 +32,8 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 - E25 REST API/webhooks/SDK — API foundation, signed inbound webhook transport, tenant-managed outbound subscriptions, HMAC-signed deliveries, durable retries, delivery history and an installable synchronous Python SDK delivered; provider-specific adapters, async SDK and OAuth remain pending.
 
 ## Operations/commercial
-- E26 Railway deployment — pending.
-- E27 affiliate attribution; E28 domain/TLS guidance — docs only.
+- E26 Railway deployment — full-stack IaC delivered for PostgreSQL, API, worker, dashboard and customer portal; owner-led signup/authentication, project apply, domains and production smoke tests pending.
+- E27 affiliate attribution — supplied Railway referral link embedded in dashboard and deployment docs; live attribution/credit confirmation remains account-dependent. E28 domain/TLS guidance — Railway domain, HTTPS and CORS setup documented.
 - E29 Local Agent — limited CLI delivered; credential vault and scoped sync pending.
 - E30 Drive/Sheets and CSV/XLSX — CSV delivered; other connectors pending.
 - E31 multi-source ingestion — provider-dependent.
@@ -44,6 +44,6 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 
 ## Security/governance
 - E38 OWASP/API/LLM threat model — tenant-wide authenticated API and signed-webhook rate limits plus QR per-IP limits delivered; distributed abuse detection and independent review pending.
-- E39 credential vault/broker; E40 agent approval policy; E41 backup/restore; E42 observability/audit/cost — pending.
+- E39 credential vault/broker; E40 agent approval policy; E41 backup/restore — PostgreSQL custom-format backup and guarded restore scripts with checksum/archive validation delivered; encryption, off-site retention, scheduling and restore drills pending. E42 observability/audit/cost — append-only audit and opt-in aggregate Prometheus metrics/readiness queue counts delivered; dashboards, alerting, token/currency metering and independent security review pending.
 
 Each epic requires user stories, acceptance criteria, migration/rollback plan, tenant tests, failure/retry tests, docs, proportional security review, and completion evidence.
