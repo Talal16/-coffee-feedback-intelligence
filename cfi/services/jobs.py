@@ -58,10 +58,14 @@ def claim_job(db: Session, worker_id: str, lease_seconds: int = 300) -> Analysis
         AnalysisJob.locked_at < now - timedelta(seconds=lease_seconds),
     ).all()
     for job in expired:
-        job.status = "pending"
         job.locked_at = None
         job.locked_by = None
-        job.available_at = now
+        if job.attempts >= job.max_attempts:
+            job.status = "failed"
+            job.last_error = "WorkerLeaseExpired"
+        else:
+            job.status = "pending"
+            job.available_at = now
     db.flush()
 
     job = (
