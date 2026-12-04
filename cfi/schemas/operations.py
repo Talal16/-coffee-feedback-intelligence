@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 IssueStatus = Literal["open", "in_progress", "blocked", "resolved", "closed"]
@@ -32,3 +32,10 @@ class IssueUpdate(BaseModel):
     owner: str | None = Field(default=None, max_length=160)
     priority: IssuePriority | None = None
     due_at: datetime | None = None
+
+    @field_validator("status", "priority", mode="before")
+    @classmethod
+    def reject_null_enums(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value
