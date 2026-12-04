@@ -37,7 +37,7 @@ def create_endpoint(
     db: Session = Depends(get_db),
 ):
     settings = get_settings()
-    if not settings.cfi_outbound_webhook_master_key and settings.app_env != "development":
+    if (settings.app_env != "development" and len(settings.cfi_outbound_webhook_master_key) < 32):
         raise HTTPException(status_code=503, detail="Outbound webhook signing is not configured")
     if len(set(payload.event_types)) != len(payload.event_types):
         raise HTTPException(status_code=422, detail="event_types must not contain duplicates")
