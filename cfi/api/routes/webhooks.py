@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from cfi.core.config import get_settings
 from cfi.db.session import SessionLocal
 from cfi.services.collection import collect_feedback_batch
+from cfi.services.rate_limit import enforce_public_rate_limit
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 MAX_WEBHOOK_BYTES = 1 * 1024 * 1024
@@ -80,6 +81,9 @@ async def receive_webhook(
 
     db: Session = SessionLocal()
     try:
+        enforce_public_rate_limit(
+            db, tenant_id, f"inbound-webhook:{source}", get_settings().cfi_api_rate_limit_per_minute
+        )
         run, accepted, failed = collect_feedback_batch(
             db,
             tenant_id,
