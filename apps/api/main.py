@@ -37,6 +37,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
+@app.middleware("http")
+async def disable_api_response_caching(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/v1/"):
+        # API responses can contain tenant-scoped or anonymous customer data.
+        # Prevent browser, proxy, and intermediary caches from reusing them.
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin.strip() for origin in get_settings().cfi_cors_origins.split(",") if origin.strip()],

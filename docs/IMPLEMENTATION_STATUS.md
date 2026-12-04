@@ -90,4 +90,15 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - Success and failure acknowledgements are conditional on the current `locked_by` owner, preventing stale workers from overwriting the active worker's delivery state.
 - Transport exceptions persist only their class name so exception text cannot copy sensitive URL query parameters into delivery history.
 - Outbound delivery is at-least-once; receivers should deduplicate by stable `X-CFI-Delivery`.
-- Previous PR head passed all 6 CI jobs. PR #15 has been synchronized with the PR #13 merge; current-head CI must pass before merge.
+- PR #15 was merged into `main` on 2026-12-05 after all 6 CI jobs passed on the synchronized head.
+
+
+## In review — AI governance role boundary (PR #16)
+- Reads and updates of AI governance settings require the admin role; viewer and analyst roles are denied.
+- The original PR head passed all 6 CI jobs. Current-head CI must pass after synchronization with merged PRs #13 and #15.
+
+
+## In review — API response cache isolation (PR #17)
+- All `/api/v1/` responses receive `Cache-Control: no-store` to prevent reuse of tenant-scoped API responses across browser or intermediary caches.
+- This is defense in depth and does not replace tenant authorization/filtering.
+- The original PR head passed all 6 CI jobs; rerun current-head CI after synchronizing with merged PRs #13 and #15.
