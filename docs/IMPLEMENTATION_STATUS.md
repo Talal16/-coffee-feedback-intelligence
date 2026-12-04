@@ -33,3 +33,10 @@ PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. The PR C
 
 ## Release gate
 Do not deploy production until current-head CI passes, backup/restore is verified, tenant isolation and worker crash/retry behavior are reviewed, public endpoints are rate-limited, secrets and dependencies are scanned, and end-to-end import → quality → worker → dashboard flows are tested.
+
+
+## In review — focused tenant-isolation regression slice
+- PR: pending review.
+- Added a two-tenant IDOR regression test for issue updates, customer consent changes, QR image access, outbound webhook delivery listing/retry, and API-key revocation.
+- Added `docs/security/TENANT_ISOLATION_REVIEW.md` describing inspected routes, observed controls, limits and unresolved release risks.
+- This is a focused source review, not a complete tenant-isolation certification. Browser/cache boundaries, database-level tenant constraints, worker/deletion races, proxy trust, DNS rebinding and production configuration remain unverified.
