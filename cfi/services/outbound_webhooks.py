@@ -1,0 +1,173 @@
+"""Outbound webhook scheduling, SSRF guardrails and signed delivery worker."""
+import hashlib
+import hmac
+import ipaddress
+import json
+import socket
+import time
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+import httpx
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+
+from cfi.core.config import get_settings
+from cfi.db.models import WebhookDelivery, WebhookEndpoint
+
+LEASE_SECONDS = 60
+MAX_RETRY_SECONDS = 3600
+SUPPORTED_EVENTS = {
+    "branch.created", "branch.updated", "product.created", "product.updated",
+    "issue.created", "issue.updated", "customer.created", "customer.consent_updated",
+    "order.created", "ai_governance.updated", "api_key.created", "api_key.revoked",
+}
+
+
+def validate_destination(url: str) -> None:
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Invalid webhook destination URL") from exc
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise HTTPException(status_code=422, detail="Webhook destination must be an HTTPS URL without credentials")
+    if port not in (None, 443):
+        raise HTTPException(status_code=422, detail="Webhook destination must use port 443")
+    host = parsed.hostname.rstrip(".").lower()
+    if host in {"localhost", "localhost.localdomain"} or host.endswith((".local", ".internal", ".localhost")):
+        raise HTTPException(status_code=422, detail="Private network destinations are not allowed")
+    try:
+        addresses = {item[4][0] for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
+    except OSError as exc:
+        raise HTTPException(status_code=422, detail="Webhook destination host could not be resolved") from exc
+    if not addresses or any(not ipaddress.ip_address(address).is_global for address in addresses):
+        raise HTTPException(status_code=422, detail="Webhook destination must resolve only to public IP addresses")
+
+
+def signing_secret(endpoint_id: str, tenant_id: str) -> str:
+    master = get_settings().cfi_outbound_webhook_master_key
+    if not master:
+        if get_settings().app_env != "development":
+            raise RuntimeError("CFI_OUTBOUND_WEBHOOK_MASTER_KEY is required")
+        master = "development-only-outbound-webhook-master-key"
+    if len(master) < 32:
+        raise RuntimeError("CFI_OUTBOUND_WEBHOOK_MASTER_KEY must contain at least 32 characters")
+    return hmac.new(
+        master.encode(), f"cfi-outbound:{tenant_id}:{endpoint_id}".encode(), hashlib.sha256
+    ).hexdigest()
+
+
+def enqueue_event(db: Session, tenant_id: str, event_type: str, data: dict) -> int:
+    with db.no_autoflush:
+        endpoints = db.query(WebhookEndpoint).filter_by(
+            tenant_id=tenant_id, active=True
+        ).all()
+    created = 0
+    event_id = str(uuid4())
+    payload = {
+        "id": event_id,
+        "type": event_type,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "data": data,
+    }
+    for endpoint in endpoints:
+        if "*" not in endpoint.event_types and event_type not in endpoint.event_types:
+            continue
+        db.add(WebhookDelivery(
+            id=str(uuid4()), tenant_id=tenant_id, endpoint_id=endpoint.id,
+            event_id=event_id, event_type=event_type, payload=payload,
+            status="pending", attempts=0, max_attempts=8,
+            available_at=datetime.now(timezone.utc),
+        ))
+        created += 1
+    return created
+
+
+def claim_delivery(db: Session, worker_id: str) -> WebhookDelivery | None:
+    now = datetime.now(timezone.utc)
+    query = db.query(WebhookDelivery).filter(
+        (
+            WebhookDelivery.status.in_(["pending", "retrying"])
+            & (WebhookDelivery.available_at <= now)
+        ) | (
+            (WebhookDelivery.status == "delivering")
+            & (WebhookDelivery.locked_at < now - timedelta(seconds=LEASE_SECONDS))
+        )
+    ).order_by(WebhookDelivery.available_at, WebhookDelivery.created_at)
+    row = query.with_for_update(skip_locked=True).first()
+    if row is None:
+        return None
+    row.status = "delivering"
+    row.locked_at = now
+    row.locked_by = worker_id
+    row.attempts += 1
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+def _record_failure(db: Session, row: WebhookDelivery, error: str, status_code: int | None) -> None:
+    row.last_error = error[:500]
+    row.last_status_code = status_code
+    row.locked_at = None
+    row.locked_by = None
+    if row.attempts >= row.max_attempts:
+        row.status = "failed"
+    else:
+        row.status = "retrying"
+        delay = min(MAX_RETRY_SECONDS, 2 ** min(row.attempts, 10))
+        row.available_at = datetime.now(timezone.utc) + timedelta(seconds=delay)
+    db.commit()
+
+
+def deliver_one(db: Session, worker_id: str) -> bool:
+    row = claim_delivery(db, worker_id)
+    if row is None:
+        return False
+    endpoint = db.query(WebhookEndpoint).filter_by(
+        id=row.endpoint_id, tenant_id=row.tenant_id, active=True
+    ).first()
+    if endpoint is None:
+        row.status = "failed"
+        row.last_error = "endpoint_disabled_or_deleted"
+        row.locked_at = None
+        row.locked_by = None
+        db.commit()
+        return True
+    try:
+        validate_destination(endpoint.url)
+        body = json.dumps(row.payload, separators=(",", ":"), sort_keys=True).encode()
+        timestamp = str(int(time.time()))
+        secret = signing_secret(endpoint.id, endpoint.tenant_id)
+        signature = hmac.new(
+            secret.encode(), timestamp.encode() + b"." + body, hashlib.sha256
+        ).hexdigest()
+        with httpx.Client(timeout=10.0, follow_redirects=False, trust_env=False) as client:
+            response = client.post(
+                endpoint.url,
+                content=body,
+                headers={
+                    "Content-Type": "application/json",
+                    "X-CFI-Event": row.event_type,
+                    "X-CFI-Delivery": row.id,
+                    "X-CFI-Timestamp": timestamp,
+                    "X-CFI-Signature": f"sha256={signature}",
+                },
+            )
+        row.last_status_code = response.status_code
+        if 200 <= response.status_code < 300:
+            row.status = "succeeded"
+            row.last_error = None
+            row.locked_at = None
+            row.locked_by = None
+            db.commit()
+        else:
+            _record_failure(db, row, f"receiver_http_{response.status_code}", response.status_code)
+    except Exception as exc:
+        db.rollback()
+        current = db.query(WebhookDelivery).filter_by(id=row.id).first()
+        if current is not None:
+            _record_failure(db, current, f"{type(exc).__name__}: {exc}", None)
+    return True

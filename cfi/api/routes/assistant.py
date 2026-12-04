@@ -8,6 +8,7 @@ from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.core.config import get_settings
 from cfi.db.models import Feedback, Issue, AnalysisRun
 from cfi.db.session import get_db
+from cfi.services.ai_governance import consume_ai_request
 
 router = APIRouter(prefix="/assistant", tags=["business-assistant"])
 
@@ -28,6 +29,7 @@ def ask_business_assistant(payload: AssistantQuestion,
         raise HTTPException(status_code=403, detail="External AI is disabled by this deployment administrator")
     if not settings.openai_api_key:
         raise HTTPException(status_code=503, detail="OpenAI provider is not configured")
+    consume_ai_request(db, principal.tenant_id)
     feedback = (db.query(Feedback).filter_by(tenant_id=principal.tenant_id)
                 .order_by(Feedback.occurred_at.desc()).limit(50).all())
     issues = (db.query(Issue).filter_by(tenant_id=principal.tenant_id)

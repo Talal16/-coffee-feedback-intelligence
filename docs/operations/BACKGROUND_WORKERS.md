@@ -1,0 +1,43 @@
+# Background workers
+
+CFI uses a database-backed queue for work that must survive API restarts. The current worker supports deterministic baseline analysis jobs.
+
+## Local development
+
+Apply migrations, then start the API and worker in separate terminals:
+
+```bash
+alembic upgrade head
+uvicorn apps.api.main:app --reload
+cfi-worker --poll-seconds 2
+```
+
+Queue a job with an authenticated request:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/analysis/jobs \
+  -H "Authorization: Bearer $CFI_TENANT_API_KEY"
+```
+
+The response contains a tenant-scoped `job_id`. Poll its status:
+
+```bash
+curl http://localhost:8000/api/v1/analysis/jobs/JOB_ID \
+  -H "Authorization: Bearer $CFI_TENANT_API_KEY"
+```
+
+## Runtime behavior
+
+- Jobs are persisted in PostgreSQL; Redis is not required for queue correctness.
+- PostgreSQL row locks with `SKIP LOCKED` allow multiple workers to claim different jobs.
+- Jobs have a 5-attempt limit, exponential retry delay, and a 5-minute lease.
+- Expired running leases are returned to pending after worker crashes.
+- Error details are redacted to exception class names; customer data and secrets are not written to job errors.
+- Dedupe keys are unique per tenant. Re-requesting a completed/failed key requeues the same job record.
+- Only deterministic baseline analysis is currently supported. External AI is not run by the worker.
+
+## Production operations
+
+Docker Compose runs a one-shot migration service before the API and worker. For orchestrators, run `alembic upgrade head` as a release job before rolling out API/worker containers. Keep at least one worker replica running and alert on old pending jobs and terminal failures.
+
+This queue is a first production-oriented step, not a claim of exactly-once execution. Job handlers must remain idempotent because a worker can crash after performing work but before acknowledging completion.

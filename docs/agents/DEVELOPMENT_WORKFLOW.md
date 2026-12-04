@@ -9,5 +9,6 @@
 7 QA runs unit/integration/e2e/regression, tenant, retry/failure tests.
 8 Security Agent reviews threat model, secrets/dependencies, authz, prompt injection.
 9 Release Manager verifies gates, changelog, migration, rollback, monitoring, requests approval.
+10 For Railway delivery, use the Railway Deployment Agent runbook. Account creation/verification stays with the business owner; infrastructure plans and potentially billable production changes require explicit owner approval.
 
 No agent approves its own high-risk action. Production deploy, paid resources, bulk imports, DNS, external sends, destructive DB changes, deletion require explicit human approval. Keep task context minimal and update durable docs.

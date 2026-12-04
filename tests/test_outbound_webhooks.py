@@ -1,0 +1,207 @@
+import hashlib
+import hmac
+import json
+from datetime import datetime, timezone
+from unittest.mock import Mock
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from apps.api.main import app
+from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
+from cfi.core.config import Settings
+from cfi.db.base import Base
+from cfi.db.models import Tenant, WebhookDelivery
+from cfi.db.session import get_db
+from cfi.services.audit import record_audit_event
+from cfi.services.outbound_webhooks import deliver_one, signing_secret
+
+
+def make_client(monkeypatch):
+    settings = Settings(
+        app_env="development",
+        cfi_outbound_webhook_master_key="test-outbound-master-key-0123456789abcdef",
+        cfi_rate_limit_secret="test-rate-limit-secret",
+    )
+    monkeypatch.setattr("cfi.api.routes.outbound_webhooks.get_settings", lambda: settings)
+    monkeypatch.setattr("cfi.services.outbound_webhooks.get_settings", lambda: settings)
+    monkeypatch.setattr(
+        "cfi.api.routes.outbound_webhooks.validate_destination", lambda _url: None
+    )
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(engine)
+    db = sessionmaker(bind=engine)()
+    db.add_all([Tenant(id="hooks-a", name="Hooks A"), Tenant(id="hooks-b", name="Hooks B")])
+    db.commit()
+
+    def override_db():
+        yield db
+
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_tenant_principal] = lambda: TenantPrincipal("hooks-a")
+    return TestClient(app), db, engine
+
+
+def test_endpoint_management_returns_secret_once_and_is_tenant_scoped(monkeypatch):
+    client, db, engine = make_client(monkeypatch)
+    try:
+        created = client.post("/api/v1/webhooks/endpoints", json={
+            "url": "https://hooks.example.com/cfi",
+            "event_types": ["order.created"],
+        })
+        assert created.status_code == 201
+        body = created.json()
+        assert body["signing_secret"] == signing_secret(body["id"], "hooks-a")
+        assert "signing_secret" not in client.get("/api/v1/webhooks/endpoints").json()[0]
+        assert client.get(f"/api/v1/webhooks/endpoints/{body['id']}/deliveries").status_code == 200
+
+        app.dependency_overrides[get_tenant_principal] = lambda: TenantPrincipal("hooks-b")
+        assert client.get("/api/v1/webhooks/endpoints").json() == []
+        assert client.delete(f"/api/v1/webhooks/endpoints/{body['id']}").status_code == 404
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+        engine.dispose()
+
+
+def test_audit_action_enqueues_and_worker_sends_signed_delivery(monkeypatch):
+    client, db, engine = make_client(monkeypatch)
+    try:
+        response = client.post("/api/v1/webhooks/endpoints", json={
+            "url": "https://hooks.example.com/cfi",
+            "event_types": ["order.created"],
+        })
+        assert response.status_code == 201
+        endpoint_id = response.json()["id"]
+        record_audit_event(
+            db, "hooks-a", "order.created", "order", "order-123",
+            {"total_amount": "42.00", "currency": "EGP"},
+        )
+        db.commit()
+        delivery = db.query(WebhookDelivery).one()
+        assert delivery.status == "pending"
+
+        sent = {}
+
+        class FakeClient:
+            def __init__(self, **_kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def post(self, url, content, headers):
+                sent.update(url=url, content=content, headers=headers)
+                return Mock(status_code=204)
+
+        monkeypatch.setattr("cfi.services.outbound_webhooks.httpx.Client", FakeClient)
+        monkeypatch.setattr("cfi.services.outbound_webhooks.validate_destination", lambda _url: None)
+        assert deliver_one(db, "test-worker") is True
+        db.refresh(delivery)
+        assert delivery.status == "succeeded"
+        assert delivery.attempts == 1
+        assert sent["url"] == "https://hooks.example.com/cfi"
+        timestamp = sent["headers"]["X-CFI-Timestamp"]
+        secret = signing_secret(endpoint_id, "hooks-a")
+        expected = hmac.new(
+            secret.encode(), timestamp.encode() + b"." + sent["content"], hashlib.sha256
+        ).hexdigest()
+        assert sent["headers"]["X-CFI-Signature"] == f"sha256={expected}"
+        payload = json.loads(sent["content"])
+        assert payload["type"] == "order.created"
+        assert payload["data"]["entity_id"] == "order-123"
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+        engine.dispose()
+
+
+def test_failed_delivery_is_retried_with_backoff(monkeypatch):
+    client, db, engine = make_client(monkeypatch)
+    try:
+        response = client.post("/api/v1/webhooks/endpoints", json={
+            "url": "https://hooks.example.com/cfi", "event_types": ["*"],
+        })
+        assert response.status_code == 201
+        record_audit_event(db, "hooks-a", "customer.created", "customer", "cust-1", {})
+        db.commit()
+        delivery = db.query(WebhookDelivery).one()
+
+        class FailedClient:
+            def __init__(self, **_kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def post(self, *_args, **_kwargs):
+                return Mock(status_code=503)
+
+        monkeypatch.setattr("cfi.services.outbound_webhooks.httpx.Client", FailedClient)
+        monkeypatch.setattr("cfi.services.outbound_webhooks.validate_destination", lambda _url: None)
+        before = datetime.now(timezone.utc)
+        assert deliver_one(db, "test-worker") is True
+        db.refresh(delivery)
+        assert delivery.status == "retrying"
+        assert delivery.attempts == 1
+        assert delivery.last_status_code == 503
+        assert delivery.available_at.replace(tzinfo=timezone.utc) > before
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+        engine.dispose()
+
+
+def test_private_or_non_https_webhook_destinations_are_rejected(monkeypatch):
+    from fastapi import HTTPException
+    from cfi.services.outbound_webhooks import validate_destination
+
+    import pytest
+
+    with pytest.raises(HTTPException):
+        validate_destination("http://hooks.example.com")
+    with pytest.raises(HTTPException):
+        validate_destination("https://localhost/hook")
+
+
+
+def test_tenant_deletion_waits_for_active_delivery_then_removes_webhook_data(monkeypatch):
+    client, db, engine = make_client(monkeypatch)
+    try:
+        endpoint = client.post("/api/v1/webhooks/endpoints", json={
+            "url": "https://hooks.example.com/cfi", "event_types": ["*"],
+        }).json()
+        delivery = WebhookDelivery(
+            id="active-delivery", tenant_id="hooks-a", endpoint_id=endpoint["id"],
+            event_id="event-active", event_type="order.created", payload={},
+            status="delivering", attempts=1, max_attempts=8,
+            available_at=datetime.now(timezone.utc),
+        )
+        db.add(delivery)
+        db.commit()
+        blocked = client.delete("/api/v1/privacy/data?confirm=true")
+        assert blocked.status_code == 409
+        delivery.status = "failed"
+        db.commit()
+        deleted = client.delete("/api/v1/privacy/data?confirm=true")
+        assert deleted.status_code == 200
+        assert deleted.json()["deleted_records"]["webhook_deliveries"] == 1
+        assert deleted.json()["deleted_records"]["webhook_endpoints"] == 1
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+        engine.dispose()

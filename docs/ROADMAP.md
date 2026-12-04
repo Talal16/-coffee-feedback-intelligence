@@ -3,21 +3,47 @@
 Planning baseline only; an item is shipped only after code, tests, security review, and acceptance evidence.
 
 ## Foundation
-E01 Monorepo/context/agent instructions; E02 domain model and tenant boundary; E03 FastAPI, configuration, migrations; E04 React dashboard/design system; E05 CI, tests, lint, dependency and secret scans.
+- E01 Monorepo/context/agent instructions; E02 domain model and tenant boundary; E03 FastAPI, configuration, migrations; E04 React dashboard/design system; E05 CI, tests, lint. Foundation delivered; security automation and deployment hardening remain.
 
 ## Ingestion and intelligence
-E06 connector catalog/auth; E07 strict Data Collection Agent; E08 historical import/incremental sync; E09 immutable raw records/lineage; E10 Data Quality Agent; E11 Data Analysis Agent; E12 provider abstraction; E13 scheduled/incremental analysis and cost governance; E14 evidence-linked insights/anomalies; E15 feedback inbox.
+- E06 connector catalog/auth — connector catalog and tenant API-key lifecycle with hashed secrets, expiry, revocation and viewer/analyst/admin/owner role enforcement delivered; OAuth and human identity remain pending.
+- E07 strict Data Collection Agent — collection boundary and CSV import delivered; source connectors pending.
+- E08 historical import/incremental sync — CSV batch delivered; incremental sync pending.
+- E09 immutable raw records/lineage — raw payload and source ID retained; immutable audit trail pending.
+- E10 Data Quality Agent — rule-based quality gate delivered; richer quality rules pending.
+- E11 Data Analysis Agent — deterministic baseline and optional Gemini delivered; semantic evidence validation remains partial.
+- E12 provider abstraction — adapters exist but unified provider interface remains.
+- E13 scheduled/incremental analysis and cost governance — durable database-backed worker queue and retries delivered for deterministic baseline; tenant-level external AI opt-in and monthly request budgets delivered; token/currency metering and external AI queue pending.
+- E14 evidence-linked insights/anomalies — evidence IDs exist; anomaly detection and full evidence UX pending.
+- E15 feedback inbox — dashboard inbox delivered; advanced filtering/search/export pending.
 
 ## Actions and assistant
-E16 issue lifecycle/owners/deadlines/verification; E17 notifications/audit; E18 tenant-scoped GPT Business Assistant; E19 read-only query tools/evidence citations; E20 approval-gated external actions.
+- E16 issue lifecycle/owners/deadlines/verification — basic lifecycle and tenant-owned evidence delivered; verification workflow pending.
+- E17 notifications/audit — append-only tenant audit history delivered; event subscriptions and signed outbound webhook notifications now have durable delivery/retry foundations; tamper-evident retention and operational alerting pending.
+- E18 tenant-scoped GPT Business Assistant — read-only gated assistant delivered.
+- E19 read-only query tools/evidence citations — bounded evidence context delivered; citation validation pending.
+- E20 approval-gated external actions — pending.
 
 ## QR/customer intelligence
-E21 QR portal; E22 dynamic QR/print templates; E23 optional customer identity/consent; E24 orders/products/branches API; E25 REST API/webhooks/SDK.
+- E21 QR portal — basic portal and dynamic QR delivered.
+- E22 QR print templates — pending.
+- E23 optional customer identity/consent — pseudonymous customer records and consent state API delivered; consent-aware downstream processing pending.
+- E24 orders/products/branches API — branch/product catalog and tenant-scoped order ingestion with server-calculated line/order totals delivered; POS adapters and reconciliation pending.
+- E25 REST API/webhooks/SDK — API foundation, signed inbound webhook transport, tenant-managed outbound subscriptions, HMAC-signed deliveries, durable retries, delivery history and an installable synchronous Python SDK delivered; provider-specific adapters, async SDK and OAuth remain pending.
 
 ## Operations/commercial
-E26 Railway deployment; E27 affiliate attribution; E28 domain/TLS guidance; E29 Local Agent; E30 Drive/Sheets and CSV/XLSX; E31 multi-source ingestion (social, messaging, app stores, support, POS, CRM); E32 onboarding/Business Partner Agent; E33 central lead registry/consent; E34 customer success/support diagnostics; E35 support settings/Telegram; E36 privacy/retention/deletion/export; E37 improvement tracking.
+- E26 Railway deployment — pending.
+- E27 affiliate attribution; E28 domain/TLS guidance — docs only.
+- E29 Local Agent — limited CLI delivered; credential vault and scoped sync pending.
+- E30 Drive/Sheets and CSV/XLSX — CSV delivered; other connectors pending.
+- E31 multi-source ingestion — provider-dependent.
+- E32 onboarding/Business Partner Agent; E33 central lead registry/consent — pending.
+- E34 support diagnostics — local redacted diagnostics delivered; support workflow pending.
+- E35 support settings/Telegram; E36 privacy/retention/deletion/export — pending.
+- E37 improvement tracking — basic issue/action tracking delivered.
 
 ## Security/governance
-E38 OWASP/API/LLM threat model; E39 credential vault/broker; E40 agent approval policy; E41 backup/restore; E42 observability/audit/cost.
+- E38 OWASP/API/LLM threat model — tenant-wide authenticated API and signed-webhook rate limits plus QR per-IP limits delivered; distributed abuse detection and independent review pending.
+- E39 credential vault/broker; E40 agent approval policy; E41 backup/restore; E42 observability/audit/cost — pending.
 
 Each epic requires user stories, acceptance criteria, migration/rollback plan, tenant tests, failure/retry tests, docs, proportional security review, and completion evidence.

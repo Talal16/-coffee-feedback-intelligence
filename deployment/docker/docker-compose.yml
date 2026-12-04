@@ -14,32 +14,53 @@ services:
       retries: 10
     restart: unless-stopped
 
-  redis:
-    image: redis:7-alpine
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - cfi_redis:/data
-    restart: unless-stopped
+  migrate:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment: &cfi_environment
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://cfi:${POSTGRES_PASSWORD}@postgres:5432/cfi
+      CFI_TENANT_API_KEYS: ${CFI_TENANT_API_KEYS:?Configure tenant API keys}
+      CFI_WEBHOOK_SECRETS: ${CFI_WEBHOOK_SECRETS:-}
+      CFI_OUTBOUND_WEBHOOK_MASTER_KEY: ${CFI_OUTBOUND_WEBHOOK_MASTER_KEY:?Set CFI_OUTBOUND_WEBHOOK_MASTER_KEY}
+      CFI_RATE_LIMIT_SECRET: ${CFI_RATE_LIMIT_SECRET:?Set a long random rate-limit secret}
+      CFI_METRICS_ENABLED: ${CFI_METRICS_ENABLED:-false}
+      CFI_PUBLIC_BASE_URL: ${CFI_PUBLIC_BASE_URL:?Set public API URL}
+      CFI_CUSTOMER_PORTAL_BASE_URL: ${CFI_CUSTOMER_PORTAL_BASE_URL:?Set customer portal URL}
+      CFI_CORS_ORIGINS: ${CFI_CORS_ORIGINS:?Set allowed dashboard and portal origins}
+      CFI_EXTERNAL_AI_ENABLED: ${CFI_EXTERNAL_AI_ENABLED:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
 
   api:
     build:
       context: ../..
       dockerfile: Dockerfile
-    environment:
-      APP_ENV: production
-      DATABASE_URL: postgresql+psycopg://cfi:${POSTGRES_PASSWORD}@postgres:5432/cfi
-      CFI_TENANT_API_KEYS: ${CFI_TENANT_API_KEYS:?Configure tenant API keys}
-      CFI_PUBLIC_BASE_URL: ${CFI_PUBLIC_BASE_URL:?Set public API URL}
-      CFI_CUSTOMER_PORTAL_BASE_URL: ${CFI_CUSTOMER_PORTAL_BASE_URL:?Set customer portal URL}
-      CFI_CORS_ORIGINS: ${CFI_CORS_ORIGINS:?Set allowed dashboard and portal origins}
-      CFI_EXTERNAL_AI_ENABLED: ${CFI_EXTERNAL_AI_ENABLED:-false}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    environment: *cfi_environment
     ports:
       - "8000:8000"
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    command: ["cfi-worker", "--poll-seconds", "3"]
+    environment: *cfi_environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   dashboard:
@@ -64,4 +85,3 @@ services:
 
 volumes:
   cfi_postgres:
-  cfi_redis:

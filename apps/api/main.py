@@ -1,39 +1,63 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from cfi.api.routes.assistant import router as assistant_router
+from cfi.api.routes.api_keys import router as api_keys_router
+from cfi.api.routes.audit import router as audit_router
+from cfi.api.routes.catalog import router as catalog_router
 from cfi.api.routes.feedback import router as feedback_router
 from cfi.api.routes.health import router as health_router
+from cfi.api.routes.governance import router as governance_router
 from cfi.api.routes.imports import router as imports_router
+from cfi.api.routes.jobs import router as jobs_router
 from cfi.api.routes.operations import router as operations_router
+from cfi.api.routes.outbound_webhooks import router as outbound_webhooks_router
+from cfi.api.routes.orders import router as orders_router
+from cfi.api.routes.privacy import router as privacy_router
+from cfi.api.routes.webhooks import router as webhooks_router
 from cfi.api.routes.qr import router as qr_router
 from cfi.core.bootstrap import create_schema
 from cfi.core.config import get_settings
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # SQLite/dev convenience only. Production startup never mutates the schema.
+    if get_settings().app_env == "development":
+        create_schema()
+    yield
+
+
 app = FastAPI(
     title="Coffee Feedback Intelligence API",
-    version="0.2.0",
+    version="0.4.0",
     description="Feedback → Intelligence → Action → Improvement",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin.strip() for origin in get_settings().cfi_cors_origins.split(",") if origin.strip()],
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PATCH"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
-
-@app.on_event("startup")
-def startup() -> None:
-    create_schema()
-
-
 app.include_router(health_router, prefix="/api/v1")
+app.include_router(audit_router, prefix="/api/v1")
+app.include_router(api_keys_router, prefix="/api/v1")
+app.include_router(governance_router, prefix="/api/v1")
 app.include_router(feedback_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
+app.include_router(catalog_router, prefix="/api/v1")
 app.include_router(operations_router, prefix="/api/v1")
+app.include_router(orders_router, prefix="/api/v1")
+app.include_router(privacy_router, prefix="/api/v1")
+app.include_router(webhooks_router, prefix="/api/v1")
+app.include_router(outbound_webhooks_router, prefix="/api/v1")
+app.include_router(jobs_router, prefix="/api/v1")
 app.include_router(qr_router, prefix="/api/v1")
 app.include_router(imports_router, prefix="/api/v1")
 

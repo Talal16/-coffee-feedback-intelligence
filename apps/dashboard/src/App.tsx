@@ -3,13 +3,22 @@ import { Activity, AlertCircle, ArrowUpRight, CheckCircle2, Coffee, Database, Me
 
 type Feedback = { id: string; source: string; rating: number | null; text: string; branch_id: string | null; occurred_at: string; quality_status: string };
 type Issue = { id: string; title: string; status: string; priority: string; owner: string | null };
+type Branch = { id: string; name: string; address: string | null; active: boolean };
+type Product = { id: string; name: string; category: string | null; active: boolean };
 type Insight = { records_covered?: number; summary?: string; frequent_terms?: {term:string;count:number}[]; limitations?: string[] };
 const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
+const RAILWAY_REFERRAL_URL = import.meta.env.VITE_RAILWAY_REFERRAL_URL || "https://railway.com?referralCode=CSli_G";
 
 export default function App() {
   const [apiKey, setApiKey] = useState("");
   const [feedback, setFeedback] = useState<Feedback[]>([]);
   const [issues, setIssues] = useState<Issue[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [branchName, setBranchName] = useState("");
+  const [branchAddress, setBranchAddress] = useState("");
+  const [productName, setProductName] = useState("");
+  const [productCategory, setProductCategory] = useState("");
   const [insight, setInsight] = useState<Insight | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -22,21 +31,43 @@ export default function App() {
   const [analysisConsent, setAnalysisConsent] = useState(false);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [analysisStatus, setAnalysisStatus] = useState("");
+  const [analysisJobId, setAnalysisJobId] = useState("");
+  const [analysisJobStatus, setAnalysisJobStatus] = useState("");
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [importAuthorized, setImportAuthorized] = useState(false);
+  const [sourceMessage, setSourceMessage] = useState("");
+  const [qrLabel, setQrLabel] = useState("");
+  const [qrBranch, setQrBranch] = useState("");
+  const [qrImageUrl, setQrImageUrl] = useState("");
+  const [qrMessage, setQrMessage] = useState("");
+  const [issueTitle, setIssueTitle] = useState("");
+  const [issueDescription, setIssueDescription] = useState("");
+  const [issuePriority, setIssuePriority] = useState("medium");
+  const [issueOwner, setIssueOwner] = useState("");
+  const [issueMessage, setIssueMessage] = useState("");
+  const [privacyMessage, setPrivacyMessage] = useState("");
 
   async function load() {
     if (!apiKey.trim()) { setError("Add your tenant API key to connect this dashboard."); return; }
     setLoading(true); setError("");
     try {
       const headers = { Authorization: `Bearer ${apiKey}` };
-      const [f, i, a] = await Promise.all([
+      const [f, i, a, b, p] = await Promise.all([
         fetch(`${API}/feedback?limit=50`, {headers}),
         fetch(`${API}/insights/latest`, {headers}),
-        fetch(`${API}/issues`, {headers})
+        fetch(`${API}/issues`, {headers}),
+        fetch(`${API}/catalog/branches`, {headers}),
+        fetch(`${API}/catalog/products`, {headers})
       ]);
-      if (!f.ok || !i.ok || !a.ok) throw new Error("API connection failed. Check the API URL and tenant key.");
+      if (!f.ok || !i.ok || !a.ok || !b.ok || !p.ok) throw new Error("API connection failed. Check the API URL and tenant key.");
       setFeedback(await f.json());
-      setInsight((await i.json()).analysis);
+      const insightResponse = await i.json();
+      setInsight(insightResponse.analysis);
+      if (insightResponse.analysis_status === "queued") setAnalysisStatus(`Baseline analysis queued · ${insightResponse.job_id || "waiting for worker"}`);
+      else if (insightResponse.analysis_status === "fresh") setAnalysisStatus("");
       setIssues(await a.json());
+      setBranches(await b.json());
+      setProducts(await p.json());
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load tenant data."); }
     finally { setLoading(false); }
   }
@@ -44,7 +75,7 @@ export default function App() {
   async function runQuality() {
     if (!apiKey.trim()) return;
     setAnalysisLoading(true); setAnalysisStatus(""); setError("");
-    try { const response = await fetch(`${API}/quality/validate`, {method:"POST", headers:{Authorization:`Bearer ${apiKey}`}}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Quality validation failed."); setAnalysisStatus(`${result.accepted_count} accepted · ${result.quarantined_count} quarantined`); await load(); }
+    try { const response = await fetch(`${API}/quality/validate`, {method:"POST", headers:{Authorization:`Bearer ${apiKey}`}}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Quality validation failed."); if(result.analysis_job){setAnalysisJobId(result.analysis_job.job_id);setAnalysisJobStatus(result.analysis_job.status);} setAnalysisStatus(`${result.accepted_count} accepted · ${result.quarantined_count} quarantined${result.analysis_job?" · baseline analysis queued":""}`); await load(); }
     catch(e){setError(e instanceof Error?e.message:"Quality validation failed.");} finally{setAnalysisLoading(false);}
   }
   async function runAnalysis(useGemini:boolean) {
@@ -52,6 +83,189 @@ export default function App() {
     setAnalysisLoading(true); setAnalysisStatus(""); setError("");
     try { const response=await fetch(`${API}/analysis/run`,{method:"POST",headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({confirm_external_processing:useGemini})}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Analysis failed."); setAnalysisStatus(`Analysis completed using ${result.provider} · ${result.records_covered} records`); await load(); }
     catch(e){setError(e instanceof Error?e.message:"Analysis failed.");} finally{setAnalysisLoading(false);}
+  }
+
+  async function queueBaselineAnalysis() {
+    if (!apiKey.trim()) return;
+    setAnalysisLoading(true); setAnalysisStatus(""); setError("");
+    try {
+      const response = await fetch(`${API}/analysis/jobs`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}` }
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not queue analysis.");
+      setAnalysisJobId(result.job_id);
+      setAnalysisJobStatus(result.status);
+      setAnalysisStatus(`Background analysis job ${result.status} · ${result.job_id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not queue analysis.");
+    } finally {
+      setAnalysisLoading(false);
+    }
+  }
+
+  async function refreshAnalysisJob() {
+    if (!apiKey.trim() || !analysisJobId) return;
+    try {
+      const response = await fetch(`${API}/analysis/jobs/${encodeURIComponent(analysisJobId)}`, {
+        headers: { Authorization: `Bearer ${apiKey}` }
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not read analysis job.");
+      setAnalysisJobStatus(result.status);
+      setAnalysisStatus(`Background analysis job ${result.status} · attempt ${result.attempts}/${result.max_attempts}`);
+      if (result.status === "completed") await load();
+      if (result.status === "failed") setError(`Analysis job failed after ${result.attempts} attempts. Last error: ${result.last_error || "unknown"}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not read analysis job.");
+    }
+  }
+
+  async function importCsv() {
+    if (!apiKey.trim() || !csvFile || !importAuthorized) return;
+    setSourceMessage("Importing CSV…");
+    setError("");
+    try {
+      const form = new FormData();
+      form.append("file", csvFile);
+      const response = await fetch(`${API}/imports/${csvFile.name.toLowerCase().endsWith(".xlsx") ? "xlsx" : "csv"}?permissions_verified=true`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: form
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "CSV import failed.");
+      setSourceMessage(`Import complete: ${result.records_collected} collected · ${result.records_failed} failed · analysis pending`);
+      setCsvFile(null);
+      await load();
+    } catch (e) {
+      setSourceMessage("");
+      setError(e instanceof Error ? e.message : "CSV import failed.");
+    }
+  }
+
+  async function createBranch() {
+    if (!apiKey.trim() || branchName.trim().length < 2) return;
+    try {
+      const response = await fetch(`${API}/catalog/branches`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ name: branchName.trim(), address: branchAddress.trim() || null })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Branch creation failed.");
+      setBranchName(""); setBranchAddress("");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Branch creation failed."); }
+  }
+
+  async function createProduct() {
+    if (!apiKey.trim() || productName.trim().length < 2) return;
+    try {
+      const response = await fetch(`${API}/catalog/products`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ name: productName.trim(), category: productCategory.trim() || null })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Product creation failed.");
+      setProductName(""); setProductCategory("");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Product creation failed."); }
+  }
+
+  async function createQrTarget() {
+    if (!apiKey.trim() || qrLabel.trim().length < 2) return;
+    setQrMessage("Creating feedback QR…");
+    setError("");
+    try {
+      const response = await fetch(`${API}/qr/targets`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ label: qrLabel.trim(), branch_id: qrBranch.trim() || null })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "QR creation failed.");
+      const imageResponse = await fetch(`${API}${result.qr_image_url}`, {
+        headers: { Authorization: `Bearer ${apiKey}` }
+      });
+      if (!imageResponse.ok) throw new Error("QR was created, but its image could not be loaded.");
+      if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
+      setQrImageUrl(URL.createObjectURL(await imageResponse.blob()));
+      setQrMessage(`QR ready · ${result.feedback_url}`);
+      setQrLabel("");
+    } catch (e) {
+      setQrMessage("");
+      setError(e instanceof Error ? e.message : "QR creation failed.");
+    }
+  }
+
+  async function createIssue() {
+    if (!apiKey.trim() || issueTitle.trim().length < 3) return;
+    setIssueMessage("Saving action…");
+    setError("");
+    try {
+      const response = await fetch(`${API}/issues`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: issueTitle.trim(),
+          description: issueDescription.trim(),
+          priority: issuePriority,
+          owner: issueOwner.trim() || null,
+          evidence_ids: []
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not create improvement action.");
+      setIssueTitle("");
+      setIssueDescription("");
+      setIssueOwner("");
+      setIssueMessage("Improvement action created.");
+      await load();
+    } catch (e) {
+      setIssueMessage("");
+      setError(e instanceof Error ? e.message : "Could not create improvement action.");
+    }
+  }
+
+  async function updateIssueStatus(issue: Issue) {
+    if (!apiKey.trim()) return;
+    const status = issue.status === "resolved" ? "open" : "resolved";
+    try {
+      const response = await fetch(`${API}/issues/${encodeURIComponent(issue.id)}`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not update action.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update action.");
+    }
+  }
+
+  async function exportTenantData() {
+    if (!apiKey.trim()) return;
+    setPrivacyMessage("Preparing tenant data export…");
+    try {
+      const response = await fetch(`${API}/privacy/export`, {
+        headers: { Authorization: `Bearer ${apiKey}` }
+      });
+      if (!response.ok) throw new Error("Could not export tenant data.");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "cfi-data-export.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      setPrivacyMessage("Tenant data export prepared.");
+    } catch (e) {
+      setPrivacyMessage(e instanceof Error ? e.message : "Export failed.");
+    }
   }
 
   async function askAssistant() {
@@ -81,6 +295,7 @@ export default function App() {
       <div className="workspace"><span className="dot"/> Workspace <span className="muted">DEVELOPMENT</span></div>
       <nav>{nav.map(([id,label,Icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={17}/>{label}</button>)}</nav>
       <div className="sidebar-bottom"><ShieldCheck size={16}/> Tenant-scoped workspace</div>
+      <a className="railway-referral" href={RAILWAY_REFERRAL_URL} target="_blank" rel="noopener noreferrer"><span><b>Deploy on Railway</b><small>Eligible new accounts may get $20 credits</small></span><ArrowUpRight size={16}/></a>
     </aside>
     <main>
       <header><div><span className="eyebrow">FEEDBACK INTELLIGENCE / WORKSPACE</span><h1>{tab==="overview"?"Good morning.":tab==="feedback"?"Customer feedback":tab==="insights"?"Business intelligence":tab==="actions"?"Improvement actions":tab==="assistant"?"Ask your business data":"Connected sources"}</h1><p>Turn customer signals into measurable improvements.</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button></header>
@@ -99,15 +314,55 @@ export default function App() {
         </section>
       </>}
 
-      {tab==="insights" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">ANALYSIS</span><h2>What the validated data says</h2></div><Sparkles size={18}/></div><div className="analysis-controls"><button className="text-button" onClick={runQuality} disabled={analysisLoading||!apiKey}>Validate pending feedback</button><button className="text-button" onClick={()=>runAnalysis(false)} disabled={analysisLoading||!apiKey}>Run baseline analysis</button><label className="consent"><input type="checkbox" checked={analysisConsent} onChange={e=>setAnalysisConsent(e.target.checked)}/> I authorize sending validated feedback to the configured Gemini Flash service for this analysis.</label><button className="refresh" onClick={()=>runAnalysis(true)} disabled={analysisLoading||!apiKey||!analysisConsent}>{analysisLoading?"Analyzing…":"Analyze with Gemini Flash"}</button>{analysisStatus&&<small className="disclaimer">{analysisStatus}</small>}</div>
+      {tab==="insights" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">ANALYSIS</span><h2>What the validated data says</h2></div><Sparkles size={18}/></div><div className="analysis-controls"><button className="text-button" onClick={runQuality} disabled={analysisLoading||!apiKey}>Validate pending feedback</button><button className="text-button" onClick={()=>runAnalysis(false)} disabled={analysisLoading||!apiKey}>Run baseline analysis</button><button className="text-button" onClick={queueBaselineAnalysis} disabled={analysisLoading||!apiKey}>Queue background analysis</button>{analysisJobId&&<button className="text-button" onClick={refreshAnalysisJob} disabled={analysisLoading||analysisJobStatus==="completed"}>Check job status</button>}<label className="consent"><input type="checkbox" checked={analysisConsent} onChange={e=>setAnalysisConsent(e.target.checked)}/> I authorize sending validated feedback to the configured Gemini Flash service for this analysis.</label><button className="refresh" onClick={()=>runAnalysis(true)} disabled={analysisLoading||!apiKey||!analysisConsent}>{analysisLoading?"Analyzing…":"Analyze with Gemini Flash"}</button>{analysisStatus&&<small className="disclaimer">{analysisStatus}</small>}</div>
         {!insight?<div className="empty"><Sparkles size={24}/><b>Analysis not available</b><p>Run quality validation first, then start an analysis run. Dashboard refreshes do not repeatedly call an AI model.</p></div>:<><div className="insight-number">{insight.records_covered ?? 0}<small>validated records analyzed</small></div><p className="insight-summary">{insight.summary}</p>{insight.frequent_terms?.map(t=><div className="term" key={t.term}><span>{t.term}</span><b>{t.count}</b></div>)}<small className="disclaimer">Frequent terms are not semantic themes or causal explanations.</small></>}
       </section>}
 
       {tab==="actions" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">IMPROVEMENT TRACKER</span><h2>Issues and assigned actions</h2></div><CheckCircle2 size={18}/></div>
-        {issues.length===0?<div className="empty"><CheckCircle2 size={24}/><b>No actions recorded</b><p>Approved findings can be converted into issues with an owner, priority and due date through the API.</p></div>:issues.map(x=><div className="feedback-row" key={x.id}><div className="feedback-body"><b>{x.title}</b><small>{x.priority} priority · {x.owner||"Unassigned"} · {x.id}</small></div><span className="pill">{x.status}</span></div>)}
+        <div className="issue-create">
+          <b>Create an improvement action</b>
+          <input value={issueTitle} onChange={e=>setIssueTitle(e.target.value)} placeholder="Action title (at least 3 characters)"/>
+          <textarea value={issueDescription} onChange={e=>setIssueDescription(e.target.value)} placeholder="Describe the customer problem and intended fix…"/>
+          <div className="key-form">
+            <select value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}><option value="low">Low priority</option><option value="medium">Medium priority</option><option value="high">High priority</option><option value="critical">Critical priority</option></select>
+            <input value={issueOwner} onChange={e=>setIssueOwner(e.target.value)} placeholder="Owner (optional)"/>
+            <button onClick={createIssue} disabled={!apiKey||issueTitle.trim().length<3}>Create action</button>
+          </div>
+          {issueMessage&&<small className="disclaimer">{issueMessage}</small>}
+        </div>
+        {issues.length===0?<div className="empty"><CheckCircle2 size={24}/><b>No actions recorded</b><p>When an issue is identified, create an action above and assign an owner to track improvement.</p></div>:issues.map(x=><div className="feedback-row" key={x.id}><div className="feedback-body"><b>{x.title}</b><small>{x.priority} priority · {x.owner||"Unassigned"} · {x.id}</small></div><span className="pill">{x.status}</span><button className="text-button" onClick={()=>updateIssueStatus(x)}>{x.status==="resolved"?"Reopen":"Mark resolved"}</button></div>)}
       </section>}
 
-      {tab==="sources" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">CONNECTORS</span><h2>Data source registry</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>Connector catalog</b><p>CSV import and CFI QR feedback are available in this foundation. POS, social, messaging, app-store, CRM and Drive connectors require official provider access and are listed in docs/integrations/CONNECTOR_CATALOG.md.</p></div></section>}
+      {tab==="sources" && <>
+        <section className="panel">
+          <div className="panel-head"><div><span className="eyebrow">AUTHORIZED DATA IMPORT</span><h2>Import customer feedback</h2></div><Database size={18}/></div>
+          <p className="assistant-note">Upload a CSV or XLSX file with rating and text columns. Optional columns: external_id, branch_id, product_id, occurred_at. XLSX formulas are rejected. Maximum size: 5 MB.</p>
+          <div className="key-form"><input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e=>setCsvFile(e.target.files?.[0] || null)}/><button onClick={importCsv} disabled={!apiKey||!csvFile||!importAuthorized}>Import CSV</button></div>
+          <label className="consent"><input type="checkbox" checked={importAuthorized} onChange={e=>setImportAuthorized(e.target.checked)}/> I confirm I am authorized to import this business feedback into this CFI workspace.</label>
+          {sourceMessage&&<small className="disclaimer">{sourceMessage}</small>}
+        </section>
+        <section className="panel">
+          <div className="panel-head"><div><span className="eyebrow">CUSTOMER FEEDBACK PORTAL</span><h2>Create a branch QR code</h2></div><Coffee size={18}/></div>
+          <p className="assistant-note">Create a dynamic QR code that opens the anonymous customer feedback form. Print and place it at the relevant branch.</p>
+          <div className="key-form"><input value={qrLabel} onChange={e=>setQrLabel(e.target.value)} placeholder="QR label (e.g. Nasr City counter)"/><select value={qrBranch} onChange={e=>setQrBranch(e.target.value)}><option value="">No branch selected</option>{branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select><button onClick={createQrTarget} disabled={!apiKey||qrLabel.trim().length<2}>Create QR</button></div>
+          {qrMessage&&<small className="disclaimer">{qrMessage}</small>}
+          {qrImageUrl&&<div className="qr-preview"><img src={qrImageUrl} alt="Customer feedback QR code"/><a href={qrImageUrl} download="cfi-feedback-qr.png">Download QR PNG</a></div>}
+        </section>
+        <section className="panel">
+          <div className="panel-head"><div><span className="eyebrow">BUSINESS CATALOG</span><h2>Branches and products</h2></div><Database size={18}/></div>
+          <div className="issue-create"><b>Add a branch</b><div className="key-form"><input value={branchName} onChange={e=>setBranchName(e.target.value)} placeholder="Branch name"/><input value={branchAddress} onChange={e=>setBranchAddress(e.target.value)} placeholder="Address (optional)"/><button onClick={createBranch} disabled={!apiKey||branchName.trim().length<2}>Add branch</button></div>
+          <small className="disclaimer">{branches.length} active branches · {branches.map(x=>x.name).join(", ") || "No branches yet"}</small></div>
+          <div className="issue-create"><b>Add a product</b><div className="key-form"><input value={productName} onChange={e=>setProductName(e.target.value)} placeholder="Product name"/><input value={productCategory} onChange={e=>setProductCategory(e.target.value)} placeholder="Category (optional)"/><button onClick={createProduct} disabled={!apiKey||productName.trim().length<2}>Add product</button></div>
+          <small className="disclaimer">{products.length} active products · {products.map(x=>x.name).join(", ") || "No products yet"}</small></div>
+        </section>
+        <section className="panel">
+          <div className="panel-head"><div><span className="eyebrow">DATA CONTROL</span><h2>Export workspace data</h2></div><ShieldCheck size={18}/></div>
+          <p className="assistant-note">Download tenant feedback and raw source payloads, analysis, actions, QR targets, branches and products as JSON.</p>
+          <button className="text-button" onClick={exportTenantData} disabled={!apiKey}>Export workspace data</button>
+          {privacyMessage&&<small className="disclaimer">{privacyMessage}</small>}
+        </section>
+        <section className="panel"><div className="panel-head"><div><span className="eyebrow">CONNECTORS</span><h2>Other data sources</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>Official connector catalog</b><p>POS, social, messaging, app-store, CRM and Drive connectors require official provider access. No unauthorized scraping or access is performed. See docs/integrations/CONNECTOR_CATALOG.md.</p></div></section>
+      </>}
 
       {tab==="assistant" && <section className="panel assistant-panel"><div className="panel-head"><div><span className="eyebrow">READ-ONLY BUSINESS ASSISTANT</span><h2>Ask questions about your feedback</h2></div><Sparkles size={18}/></div><p className="assistant-note">Questions are answered using a limited, tenant-scoped set of recent feedback, issues and the latest analysis. The assistant cannot change records.</p><textarea className="assistant-input" value={assistantQuestion} onChange={e=>setAssistantQuestion(e.target.value)} placeholder="What are the most common problems customers are reporting?"/><label className="consent"><input type="checkbox" checked={confirmExternal} onChange={e=>setConfirmExternal(e.target.checked)}/> I understand selected business feedback and issue data will be sent to the configured OpenAI service to answer this question.</label><button className="refresh" onClick={askAssistant} disabled={assistantLoading||!apiKey||!assistantQuestion.trim()||!confirmExternal}>{assistantLoading?"Thinking…":"Ask CFI"}</button>{assistantAnswer&&<div className="assistant-answer"><b>Answer</b><p>{assistantAnswer}</p><small>Available evidence IDs: {assistantEvidence.length?assistantEvidence.join(", "):"No evidence IDs returned"}</small></div>}</section>}
 

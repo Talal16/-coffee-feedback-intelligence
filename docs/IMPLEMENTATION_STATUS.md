@@ -1,28 +1,35 @@
 # Implementation Status
 
-This page distinguishes working code from planned product scope. It is updated as code lands.
+This page distinguishes implemented and tested code from planned product scope.
 
-## Working foundation
-- FastAPI application and health endpoint.
-- SQLAlchemy persistence, SQLite development default, PostgreSQL driver dependency.
-- Tenant-scoped API key authentication (per-deployment configuration; development-only fixed key fallback).
-- Feedback ingestion API and immutable raw payload retention.
-- Authorized CSV import endpoint with a 5 MB cap and explicit import permission confirmation.
-- Dynamic QR target creation, QR PNG rendering, and anonymous mobile-first customer feedback portal.
-- Tenant-scoped read-only GPT assistant endpoint with deployment-level external-AI enablement plus per-request confirmation; bounded evidence retrieval, no arbitrary SQL or mutation.
-- Collection permission gate and run manifest.
-- Separate quality validation and deterministic baseline analysis services.
-- Issue create/list/update endpoints scoped by tenant.
-- React dashboard foundation for feedback, latest analysis, connection state, and empty states.
-- Initial unit tests for stage separation, permission gate, and tenant-scoped analysis.
+## Implemented in the current hardening branch
+- FastAPI API with tenant API-key authentication and tenant-scoped feedback, issue, analysis, jobs, catalog, customer and order operations. Managed API keys are stored as SHA-256 hashes, support expiry/revocation and carry viewer/analyst/admin/owner roles enforced centrally; static environment keys remain owner-level bootstrap credentials. Authenticated API calls and signed inbound webhook deliveries use tenant-wide atomic request limits (default 300/minute); QR submissions retain a separate per-IP/per-target limiter.
+- SQLAlchemy models and Alembic migrations for tenant data, feedback, collection runs, analysis runs, issues, QR targets, durable analysis jobs, branches and products.
+- Production startup does not call create_all; Docker Compose runs migrations as a one-shot release dependency before API and worker.
+- Authorized CSV and XLSX ingestion with 5 MB and 10,000-row caps, required headers, explicit permission confirmation, raw-payload retention, row-level validation and stable source-ID deduplication. XLSX formulas and macro-enabled files are rejected. Signed inbound webhooks use per-tenant HMAC-SHA256 secrets, a timestamp replay window, payload limits and the same idempotent collection pipeline.
+- Separate quality validation and deterministic baseline analysis; newly accepted quality records enqueue background analysis.
+- Database-backed worker queue with tenant-scoped deduplication, PostgreSQL SKIP LOCKED claims, leases, retry backoff, terminal failure and a worker CLI. Baseline analysis streams records and bounds returned evidence samples.
+- API to enqueue jobs and retrieve status; readiness endpoint exposes aggregate database/queue health without tenant content.
+- Optional Gemini analysis and read-only OpenAI assistant require deployment-level enablement, explicit per-tenant opt-in, per-request confirmation, and a tenant-scoped monthly request budget (0–10,000); new tenants default to disabled. Budget counts provider attempts, not tokens or currency.
+- Business branch and product create/list/update APIs and dashboard catalog forms; QR targets must reference active catalog records owned by the same tenant. Tenant-scoped customer/order APIs support pseudonymous external references, explicit consent state, idempotent external IDs, validated branch/product/customer ownership, and server-calculated decimal totals.
+- Improvement actions validate that linked evidence belongs to the same tenant. Append-only tenant audit events cover catalog, issue, customer consent, order and AI governance changes. Matching tenant subscriptions enqueue signed outbound webhook events in the same transaction; the worker delivers with bounded timeouts, DNS/IP destination checks, HMAC signatures, durable leases, exponential retries and delivery history. Tenant data export and explicitly confirmed permanent deletion endpoints include audit and webhook records; deletion is blocked while worker jobs are running.
+- Dynamic QR target creation, QR PNG generation, anonymous customer portal with atomic per-IP/QR rate limiting, React dashboard and Docker packaging.
+- Installable synchronous Python SDK covers feedback, analysis jobs, customers/orders, issues, catalog and outbound webhook management; API errors preserve HTTP status, detail and headers. CI covers backend migrations/tests/lint, independent SDK tests/lint, both frontend builds, Docker image build and Compose validation.
 
-## Not yet production-complete
-- User identity, invitations, RBAC, MFA, API-key rotation UI, database row-level security.
-- Durable queue, workers, scheduler, retries, incremental connector cursors, webhook signing.
-- Official integrations and OAuth consent flows.
-- Gemini Flash semantic analysis adapter, tenant-persisted AI consent, per-tenant budgets and usage metering.
-- Durable asynchronous GPT assistant jobs, citations validation, conversation history, approval workflow, and provider failover.
-- QR printable PDF templates, survey customization, abuse/rate limiting, accessibility and E2E portal coverage.
-- Customer/order/product/branch management APIs and consent workflows.
-- Local Agent, credential vault, support registry/Telegram, Railway deployment automation.
-- E2E/browser tests, backup restore, security testing, production observability.
+## Current release validation
+Verify checks against the latest branch head before review. A green earlier commit does not certify later commits.
+
+## Remaining production gaps
+- Official OAuth connectors, provider-specific webhook adapters/verification and incremental connector cursors. Generic signed inbound and tenant-configured outbound webhook transports plus a synchronous Python SDK are implemented; receiver-specific adapters and async SDK remain pending.
+- Human user identity, invitations, MFA, ownership transfer and fine-grained custom permissions; API-key-level viewer/analyst/admin/owner roles, expiry and revocation are implemented. Tenant-level external AI consent and request-count budgets are implemented.
+- Distributed abuse detection, IP reputation controls and configurable per-route limits; egress firewall/DNS pinning and deletion audit retention.
+- Per-tenant token/currency usage metering, async external AI, provider failover and validated assistant citations.
+- Concurrency-safe insight refresh and full at-least-once idempotency review under process crashes.
+- POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
+- QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
+- PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available; encryption, off-site storage, scheduling, retention and verified restore drills remain outstanding.
+- Railway Infrastructure-as-Code defines managed PostgreSQL, API with Alembic pre-deploy migration/readiness check, database-backed worker, dashboard and customer portal. Railway owner onboarding, referral handoff, secret preservation, domain/CORS configuration and cost-approval runbook are documented; no live Railway project has been provisioned or deployed. Local Agent credential vault, support registry/Telegram and Railway deployment automation remain pending.
+- Verified backup/restore drills, managed encrypted off-site backups, dependency/secret scanning, security testing and production observability/alerts.
+
+## Release gate
+Do not deploy production until current-head CI passes, backup/restore is verified, tenant isolation and worker crash/retry behavior are reviewed, public endpoints are rate-limited, secrets and dependencies are scanned, and end-to-end import → quality → worker → dashboard flows are tested.
