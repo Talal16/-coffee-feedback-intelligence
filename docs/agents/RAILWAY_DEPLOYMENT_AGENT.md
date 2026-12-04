@@ -27,15 +27,15 @@ No Redis service is needed: CFI's analysis and outbound webhook queues are datab
 3. Authenticate only through Railway's official browser/device flow. Never ask the owner to paste secrets into chat. Use the browser sign-in handoff and wait.
 4. Link to a new owner-approved project or the explicitly selected existing project. Do not overwrite an unrelated project.
 5. Run `npm install` then `railway config plan`. Inspect the complete plan, especially additions, replacements, removals, database resources and volumes. Never apply a plan that deletes/replaces existing resources or data without explicit owner approval.
-6. Provision required secret values in Railway's secret/variable manager before applying the IaC:
+6. Run the first approved `railway config apply` to create the database and four services. No public domains exist yet; keep them private while bootstrapping. The API readiness endpoint can come up before authentication secrets are configured.
+7. Provision required secret values in Railway's secret/variable manager on both `cfi-api` and `cfi-worker`:
    - `CFI_TENANT_API_KEYS`: bootstrap key in `tenant-id=long-random-secret` format. Generate with a cryptographically secure random generator. Return it to the owner through an approved secure channel once; never commit/log it.
    - `CFI_RATE_LIMIT_SECRET`: at least 32 random bytes.
    - `CFI_OUTBOUND_WEBHOOK_MASTER_KEY`: 32 random bytes encoded as 64 hex characters.
    - `CFI_PUBLIC_BASE_URL`, `CFI_CUSTOMER_PORTAL_BASE_URL`, `CFI_CORS_ORIGINS`: set after Railway domains have been generated.
    - AI is disabled by default. Do not enable or configure external AI provider use without owner opt-in and provider budget approval.
-7. Set the bootstrap secrets on the API and worker services. `preserve()` in IaC is intentional: it keeps owner-provisioned values and does not generate or reveal secrets.
-8. Run `railway config plan` again. Review it with the owner and obtain explicit approval before `railway config apply`, because provisioning may incur charges.
-9. Apply, wait for PostgreSQL, API migration and worker to become healthy. The API readiness endpoint is `/api/v1/health/ready`.
+8. `preserve()` in IaC is intentional: it keeps owner-provisioned values and does not generate or reveal secrets. Run `railway config plan` again and inspect the diff; obtain approval before applying the redeployment.
+9. Apply the reviewed plan, wait for PostgreSQL, API migration and worker to become healthy. The API readiness endpoint is `/api/v1/health/ready`.
 10. Generate public HTTPS domains only for API, dashboard and customer portal. Do not expose PostgreSQL or worker publicly.
 11. Set:
     - API `CFI_PUBLIC_BASE_URL=https://<api-domain>`
