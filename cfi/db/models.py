@@ -145,6 +145,53 @@ class TenantAISettings(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
 
 
+class Customer(Base):
+    __tablename__ = "customers"
+    __table_args__ = (UniqueConstraint("tenant_id", "external_ref", name="uq_customer_tenant_external_ref"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    external_ref: Mapped[str] = mapped_column(String(160))
+    display_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    contact_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    consent_status: Mapped[str] = mapped_column(String(20), default="unknown")
+    consent_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class Order(Base):
+    __tablename__ = "orders"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "external_id", name="uq_order_tenant_external_id"),
+        Index("ix_orders_tenant_occurred", "tenant_id", "occurred_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    external_id: Mapped[str] = mapped_column(String(160))
+    branch_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    customer_id: Mapped[str | None] = mapped_column(ForeignKey("customers.id"), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="completed")
+    currency: Mapped[str] = mapped_column(String(3), default="EGP")
+    total_amount: Mapped[float] = mapped_column(__import__("sqlalchemy").Numeric(12, 2))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+    __table_args__ = (Index("ix_order_items_tenant_order", "tenant_id", "order_id"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    order_id: Mapped[str] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"))
+    product_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    product_name: Mapped[str] = mapped_column(String(160))
+    quantity: Mapped[float] = mapped_column(__import__("sqlalchemy").Numeric(10, 3))
+    unit_price: Mapped[float] = mapped_column(__import__("sqlalchemy").Numeric(12, 2))
+    total_amount: Mapped[float] = mapped_column(__import__("sqlalchemy").Numeric(12, 2))
+
+
 class PublicRateLimit(Base):
     __tablename__ = "public_rate_limits"
 
