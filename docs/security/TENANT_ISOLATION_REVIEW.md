@@ -52,3 +52,14 @@ SQLite API tests prove application-level filtering for these cases; they do not 
 ## Release decision
 
 Do not mark the tenant-isolation release gate complete based on this slice alone. Merge and run the new regression test, then continue with browser/cache review, database-level tenant constraints, worker/deletion race analysis, SSRF egress pinning and production configuration verification.
+
+
+## CI validation and compatibility note
+
+PR #10: https://github.com/Talal16/-coffee-feedback-intelligence/pull/10  
+CI run: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47397502659
+
+- All 6 CI jobs passed.
+- Backend: 62 passed; Ruff passed.
+- Dashboard, customer portal, SDK, Docker and Railway IaC checks passed.
+- The first run on the unbounded dependency range selected FastAPI 0.165.1 and failed broadly inside FastAPI telemetry initialization with the resolved OpenTelemetry API. The project now constrains FastAPI to `>=0.115,<0.116`; rerun resolved FastAPI 0.115.14 and Starlette 0.46.2, and all backend tests passed.
