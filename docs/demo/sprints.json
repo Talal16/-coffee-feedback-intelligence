@@ -2,7 +2,7 @@
   "project": "Coffee Feedback Intelligence",
   "updatedAt": "2026-12-05",
   "sourceBranch": "main",
-  "sourceCommit": "main (PRs #13, #15–#19 merged)",
+  "sourceCommit": "main (PRs #13, #15–#20 merged)",
   "note": "Tracking data is a planning snapshot. Update this file with verified evidence when a sprint changes state.",
   "sprints": [
     {
@@ -91,7 +91,7 @@
       "status": "progress",
       "phase": "P0 — أمان البيانات",
       "window": "قيد التنفيذ — PR #20 متزامن ويُعاد فحصه",
-      "summary": "PRs #15–#18 و#19 أُدمجت في main. PR #20 متزامن مع تغييرات النسخ المشفر؛ ما زالت مصفوفة الموارد واختبارات بقية المسارات وproxy/egress مفتوحة.",
+      "summary": "PRs #15–#18 و#20 أُدمجت في main. ما زالت مصفوفة الموارد واختبارات بقية المسارات وproxy/egress مفتوحة.",
       "progress": 50,
       "owner": "Security + Backend + QA",
       "evidence": [
@@ -128,7 +128,7 @@
           "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47446688562"
         },
         {
-          "label": "PR #20 — PostgreSQL webhook recovery tests, CI rerunning after sync",
+          "label": "PR #20 merged — PostgreSQL webhook recovery races; CI 6/6",
           "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/20"
         }
       ],
@@ -158,7 +158,7 @@
           "done": false
         },
         {
-          "text": "محاكاة PostgreSQL crash وlease expiry وretry وreceiver idempotency",
+          "text": "PostgreSQL webhook lease recovery/retry/concurrent claims — PR #20، CI 6/6; receiver idempotency متبقية",
           "done": false
         },
         {
@@ -172,7 +172,7 @@
       "name": "النسخ الاحتياطي والاستعادة",
       "status": "progress",
       "phase": "P0 — الاستمرارية",
-      "window": "قيد التنفيذ — حماية النسخ المدمجة؛ التشغيل خارج الموقع متبقٍ",
+      "window": "قيد التنفيذ — تشفير النسخ والاستعادة مدمجان؛ التشغيل خارج الموقع متبقٍ",
       "summary": "تشفير النسخ ومسار رفع اختياري واستعادة صناعية معزولة مدمجة. ما زال إعداد التخزين الخارجي والجدولة والاحتفاظ واستعادة المفاتيح وقياس RPO/RTO والتنبيهات مطلوبًا.",
       "progress": 25,
       "owner": "Platform + Security",
