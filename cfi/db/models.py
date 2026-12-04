@@ -134,6 +134,17 @@ class BusinessProduct(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
+class TenantAISettings(Base):
+    __tablename__ = "tenant_ai_settings"
+
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    monthly_request_limit: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
+    monthly_requests_used: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    period_key: Mapped[str] = mapped_column(String(7), default="", nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+
+
 class PublicRateLimit(Base):
     __tablename__ = "public_rate_limits"
 
