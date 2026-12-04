@@ -1,0 +1,89 @@
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy.orm import Session
+
+from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
+from cfi.db.models import (
+    AnalysisJob, AnalysisRun, BusinessBranch, BusinessProduct, CollectionRun,
+    Feedback, Issue, QRTarget, Tenant,
+)
+from cfi.db.session import get_db
+
+router = APIRouter(prefix="/privacy", tags=["privacy"])
+
+
+@router.get("/export")
+def export_tenant_data(
+    principal: TenantPrincipal = Depends(get_tenant_principal),
+    db: Session = Depends(get_db),
+):
+    tenant = db.get(Tenant, principal.tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+
+    collections = [
+        ("feedback", Feedback),
+        ("collection_runs", CollectionRun),
+        ("analysis_runs", AnalysisRun),
+        ("analysis_jobs", AnalysisJob),
+        ("issues", Issue),
+        ("qr_targets", QRTarget),
+        ("branches", BusinessBranch),
+        ("products", BusinessProduct),
+    ]
+    payload = {
+        "schema_version": "1.0",
+        "exported_at": datetime.now(timezone.utc),
+        "tenant": tenant,
+    }
+    for key, model in collections:
+        payload[key] = db.query(model).filter_by(tenant_id=principal.tenant_id).all()
+
+    encoded = jsonable_encoder(payload)
+    return Response(
+        content=__import__("json").dumps(encoded, ensure_ascii=False),
+        media_type="application/json",
+        headers={
+            "Content-Disposition": f'attachment; filename="cfi-{principal.tenant_id}-export.json"'
+        },
+    )
+
+
+@router.delete("/data")
+def delete_tenant_data(
+    confirm: bool = Query(default=False),
+    principal: TenantPrincipal = Depends(get_tenant_principal),
+    db: Session = Depends(get_db),
+):
+    if not confirm:
+        raise HTTPException(
+            status_code=400,
+            detail="Set confirm=true to permanently delete this tenant and all associated data",
+        )
+    tenant = db.get(Tenant, principal.tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+
+    counts = {}
+    for key, model in (
+        ("analysis_jobs", AnalysisJob),
+        ("analysis_runs", AnalysisRun),
+        ("collection_runs", CollectionRun),
+        ("issues", Issue),
+        ("qr_targets", QRTarget),
+        ("feedback", Feedback),
+        ("branches", BusinessBranch),
+        ("products", BusinessProduct),
+    ):
+        counts[key] = db.query(model).filter_by(tenant_id=principal.tenant_id).delete(
+            synchronize_session=False
+        )
+    db.delete(tenant)
+    db.commit()
+    return {
+        "status": "deleted",
+        "tenant_id": principal.tenant_id,
+        "deleted_records": counts,
+    }
