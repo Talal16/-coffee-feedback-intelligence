@@ -7,7 +7,7 @@ Base path: `/api/v1`. Protected routes require `Authorization: Bearer <tenant-ap
 - GET /health/ready — database connectivity and aggregate queue counts; no tenant content.
 
 ## Signed inbound webhooks
-- POST /webhooks/{tenant_id}/{source} — ingest an events array using a tenant-specific HMAC-SHA256 secret configured in `CFI_WEBHOOK_SECRETS=tenant-id=secret`. Sign `timestamp + "." + raw_request_body`; send `X-CFI-Timestamp` and `X-CFI-Signature: sha256=<hex>`. Timestamps outside a five-minute window are rejected; body limit is 1 MB and batch limit is 5,000 events.
+- POST /webhooks/{tenant_id}/{source} — ingest an events array using a tenant-specific HMAC-SHA256 secret configured in `CFI_WEBHOOK_SECRETS=tenant-id=secret`. Sign `timestamp + "." + raw_request_body`; send `X-CFI-Timestamp` and `X-CFI-Signature: sha256=<hex>`. Timestamps outside a five-minute window are rejected; body limit is 1 MB and batch limit is 5,000 events. Every event must include a stable `external_id` for replay-safe deduplication.
 
 ## Feedback and ingestion
 - POST /feedback — create one feedback record; stable source IDs make retries idempotent.
