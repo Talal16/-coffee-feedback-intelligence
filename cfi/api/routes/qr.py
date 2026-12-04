@@ -1,7 +1,7 @@
 from io import BytesIO
 from uuid import uuid4
 import qrcode
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -10,6 +10,7 @@ from cfi.core.config import get_settings
 from cfi.db.models import QRTarget, BusinessBranch, BusinessProduct
 from cfi.db.session import get_db
 from cfi.services.collection import collect_feedback_batch
+from cfi.services.rate_limit import consume_public_rate_limit
 
 router = APIRouter(tags=["qr-feedback"])
 
@@ -60,10 +61,28 @@ def qr_image(target_id: str, principal: TenantPrincipal = Depends(get_tenant_pri
 
 
 @router.post("/public/qr/{token}/feedback", status_code=201)
-def submit_qr_feedback(token: str, payload: PublicQRFeedback, db: Session = Depends(get_db)):
+def submit_qr_feedback(
+    token: str,
+    payload: PublicQRFeedback,
+    request: Request,
+    db: Session = Depends(get_db),
+):
     target = db.query(QRTarget).filter_by(token=token, active=True).first()
     if target is None:
         raise HTTPException(status_code=404, detail="Feedback QR is unavailable")
+    client_ip = request.client.host if request.client else "unknown"
+    try:
+        request_count = consume_public_rate_limit(
+            db, scope=f"qr:{target.token}", client_ip=client_ip, limit=5, window_seconds=60
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail="Public feedback protection is not configured") from exc
+    if request_count > 5:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many submissions. Please wait before trying again.",
+            headers={"Retry-After": "60"},
+        )
     record = {"rating": payload.rating, "text": payload.text, "branch_id": target.branch_id,
               "product_id": target.product_id, "qr_target_id": target.id}
     run, accepted, failed = collect_feedback_batch(
