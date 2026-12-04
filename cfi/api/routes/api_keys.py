@@ -25,12 +25,15 @@ class APIKeyCreate(BaseModel):
 
 
 def _view(row: APIKey) -> dict:
+    expires_at = row.expires_at
+    if expires_at is not None and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
     return {
         "id": row.id, "name": row.name, "key_prefix": row.key_prefix,
         "role": row.role, "expires_at": row.expires_at, "revoked_at": row.revoked_at,
         "last_used_at": row.last_used_at, "created_at": row.created_at,
         "active": row.revoked_at is None and (
-            row.expires_at is None or row.expires_at > datetime.now(timezone.utc)
+            expires_at is None or expires_at > datetime.now(timezone.utc)
         ),
     }
 
