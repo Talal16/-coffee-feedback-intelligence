@@ -4,8 +4,10 @@ Status meanings: **Implemented** = code exists and is covered by tests; **Planne
 
 | Source | Approved method | Status | Notes |
 |---|---|---|---|
-| QR customer portal | CFI-generated token and API | Foundation implemented | Anonymous rating/text; dynamic target; rate limiting and PDF print templates remain |
-| CSV | Owner upload | Implemented foundation | 5 MB cap; UTF-8; explicit authorization confirmation |
+| QR customer portal | CFI-generated token and API | Foundation implemented | Anonymous rating/text and dynamic target; rate limiting, survey customization and PDF print templates remain |
+| CSV | Owner upload | Implemented foundation | 5 MB and 10,000-row caps; UTF-8; explicit authorization; raw provenance |
+| Branch catalog | Tenant-owned CFI API | Implemented | Create/list/update and active-state management |
+| Product catalog | Tenant-owned CFI API | Implemented | Create/list/update and active-state management |
 | Excel | Owner upload | Planned | Validate formulas/macros; never execute workbook content |
 | POS / Orders | Official API, webhook, read-only DB/export | Provider-dependent | Tenant-owned credentials and least privilege |
 | Google Sheets / Drive | OAuth official APIs or explicit export | Planned | Explicit scopes and consent |
@@ -18,4 +20,4 @@ Status meanings: **Implemented** = code exists and is covered by tests; **Planne
 | Local files / databases | Explicit Local Agent selection | Planned | Read-only narrow paths; no home-directory scan |
 | Google Maps | No scraper; only future official authorized method if allowed | Restricted | Do not read/reuse excluded uploaded Maps review exports |
 
-No connector may bypass access controls, scrape private pages, evade rate limits, or expand beyond granted scopes. The Data Collection Agent only transports and preserves source data; quality and analysis are separate pipeline stages. Collection coverage and sync freshness must be shown honestly.
+No connector may bypass access controls, scrape private pages, evade rate limits, or expand beyond granted scopes. Collection, quality and analysis remain separate pipeline stages. Collection coverage and sync freshness must be shown honestly.
