@@ -58,3 +58,14 @@ jobs:
           CFI_CUSTOMER_PORTAL_BASE_URL: http://localhost:8081
           CFI_CORS_ORIGINS: http://localhost:8080,http://localhost:8081
         run: docker compose -f deployment/docker/docker-compose.yml config --quiet
+
+  sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e "./sdk/python[dev]"
+      - run: pytest sdk/python/tests
+      - run: ruff check sdk/python
