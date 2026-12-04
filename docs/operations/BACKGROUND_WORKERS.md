@@ -45,3 +45,14 @@ This narrows the worker's duplicate-result window for database-backed analysis, 
 ## Production operations
 
 Docker Compose runs a one-shot migration service before the API and worker. For orchestrators, run `alembic upgrade head` as a release job before rolling out API/worker containers. Keep at least one worker replica running and alert on old pending jobs and terminal failures.
+
+
+## PostgreSQL integration coverage
+
+The Python CI job provisions a disposable PostgreSQL 16 service and sets `CFI_TEST_POSTGRES_URL`. The integration module `tests/test_postgres_worker_concurrency.py` verifies:
+
+- Two simultaneous worker sessions claim distinct pending jobs using PostgreSQL row locking and `SKIP LOCKED`.
+- Expired leases are reclaimed by a new worker and the attempt counter increments.
+- A stale lease owner cannot persist an analysis after reassignment; the current owner can complete it.
+
+The tests skip explicitly when `CFI_TEST_POSTGRES_URL` is absent, so a developer's normal SQLite-only local run does not pretend to validate PostgreSQL locking. Latest CI run: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47346161026 (6/6 jobs passed; 66 backend tests passed, including 3 PostgreSQL integration tests).
