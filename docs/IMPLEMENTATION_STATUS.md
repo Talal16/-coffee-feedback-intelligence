@@ -8,7 +8,7 @@ This page distinguishes implemented and tested code from planned product scope.
 - Production startup does not call create_all; Docker Compose runs migrations as a one-shot release dependency before API and worker.
 - Authorized CSV and XLSX ingestion with 5 MB and 10,000-row caps, required headers, explicit permission confirmation, raw-payload retention, row-level validation and stable source-ID deduplication. XLSX formulas and macro-enabled files are rejected.
 - Separate quality validation and deterministic baseline analysis; newly accepted quality records enqueue background analysis.
-- Database-backed worker queue with tenant-scoped deduplication, PostgreSQL SKIP LOCKED claims, leases, retry backoff, terminal failure and a worker CLI.
+- Database-backed worker queue with tenant-scoped deduplication, PostgreSQL SKIP LOCKED claims, leases, retry backoff, terminal failure and a worker CLI. Baseline analysis streams records and bounds returned evidence samples.
 - API to enqueue jobs and retrieve status; readiness endpoint exposes aggregate database/queue health without tenant content.
 - Optional Gemini analysis is explicitly consented and evidence IDs are constrained to supplied records. Read-only OpenAI assistant remains separately gated.
 - Business branch and product create/list/update APIs and dashboard catalog forms; QR targets must reference active catalog records owned by the same tenant.
