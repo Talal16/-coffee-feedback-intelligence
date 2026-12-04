@@ -319,5 +319,5 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Backups require an age public recipient and create `.dump.age` artifacts; manifests record the recovery-key ID and checksum without DB credentials or private key material.
 - Restore decrypts to a restricted temporary path, checks the archive and removes the plaintext temp file; unencrypted legacy restore is denied without an explicit migration/recovery flag.
 - Optional rclone upload requires per-run `CFI_CONFIRM_REMOTE_UPLOAD=YES`, uses an operator-configured remote, uploads encrypted archive/checksum first and manifest last.
-- Local backend suite: 66 passed; 3 shell integration tests are skipped on Windows. Ruff, `bash -n` and `git diff --check` passed. PR CI pending.
+- Local backend suite: 66 passed; 3 shell integration tests are skipped on Windows. Ruff, workflow YAML parsing, `bash -n` and `git diff --check` passed. A new disposable PostgreSQL 16 CI job will verify encryption and restore into a separate database; updated PR CI is pending.
 - No live database, encryption key, remote storage account or object transfer was used. Scheduler, retention, configured remote access policy and key-recovery/restore drills remain open.

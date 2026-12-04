@@ -68,5 +68,6 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - Backup output is age-encrypted by default and includes a SHA-256 checksum plus a manifest containing no DB credentials/private key.
 - Restore decrypts to a protected temporary archive, verifies it, deletes it on exit, and refuses plaintext legacy backups without explicit approval.
 - Optional rclone transfer requires a per-run confirmation; archive/checksum upload before the manifest completion marker.
-- Local verification: 66 backend tests passed, Ruff and `bash -n` passed, `git diff --check` passed. Three Linux shell tests are skipped on this Windows host and are pending CI.
+- Added a disposable PostgreSQL 16 CI job that creates synthetic source data, verifies the archive is encrypted, restores into a separate database, and checks the restored marker row. Local verification: 66 backend tests passed, Ruff, workflow YAML parsing, `bash -n` and `git diff --check` passed. Three Linux shell tests are skipped on this Windows host.
+- PR CI is pending on the updated workflow revision.
 - No database backup, remote configuration/upload, key generation, storage account or production restore drill was performed.
