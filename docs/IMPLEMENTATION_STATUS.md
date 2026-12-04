@@ -32,7 +32,7 @@ PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. Its PR C
 - Human user identity, invitations, MFA, ownership transfer and fine-grained custom permissions; API-key-level viewer/analyst/admin/owner roles, expiry and revocation are implemented. Tenant-level external AI consent and request-count budgets are implemented.
 - Distributed abuse detection, IP reputation controls and configurable per-route limits; egress firewall/DNS pinning and deletion audit retention.
 - Per-tenant token/currency usage metering, async external AI, provider failover and validated assistant citations.
-- Concurrency-safe insight refresh and full at-least-once/idempotency review under PostgreSQL process crashes, concurrent workers, and future external side effects remain pending; PR #7 addresses only the atomic database completion path described above.
+- Concurrency-safe insight refresh and the complete at-least-once/idempotency review under PostgreSQL process crashes, concurrent workers, and future external side effects remain pending. PR #7 covers atomic analysis-job completion; PR #15 covers webhook lease recovery, worker fencing and delivery semantics.
 - POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
 - QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
 - PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available; encryption, off-site storage, scheduling, retention and verified restore drills remain outstanding.
@@ -61,3 +61,13 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
 - CI on the original PR head passed all 6 jobs, including 64 backend tests, Ruff, dashboard, customer portal, SDK, Docker and Railway IaC. The branch is being reconciled with the merged tenant-constraint changes; CI must be rerun on the reconciled head before merge.
 - Real external receiver interoperability and production egress controls remain staging tasks.
+
+
+## In review — webhook crash recovery and lease fencing (PR #15)
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/15
+- Expired webhook delivery leases are recovered only while attempts remain; exhausted deliveries become terminally failed after a worker crash.
+- Success and failure acknowledgements are conditional on the current `locked_by` owner, preventing a stale worker from overwriting the active worker's delivery state.
+- Transport exceptions persist only their class name so exception text cannot copy sensitive URL query parameters into delivery history.
+- Documents the at-least-once webhook contract and asks receivers to deduplicate by stable `X-CFI-Delivery`.
+- Local verification: 70 backend tests passed, Ruff passed, and `git diff --check` passed. PR CI is the authoritative cross-platform check and is pending.
+- This covers the webhook crash/retry slice. PostgreSQL failure-injection, receiver idempotency behavior, broader tenant audit and production observability remain open release work.

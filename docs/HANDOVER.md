@@ -5,7 +5,7 @@
 **Handover branch:** `main`  
 **Base branch:** `main`  
 **Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
-**Status:** PRs #6–#12 are merged into `main`. Latest main CI run #47404929194 passed all 6 jobs. No production deployment or live Railway provisioning was performed.
+**Status:** PRs #6–#12 are merged into `main`. PRs #13 (tenant deletion races), #14 (sprint board and Business Analyst setup), and #15 (webhook crash recovery) are open for review. PR #13 latest CI passed all 6 jobs; PR #15 local checks passed and its CI is pending. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -311,3 +311,16 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Compared the legacy branches with `main`: they are divergent snapshots, not safe fast-forward candidates. Their historical code should not be force-merged over the newer main implementation.
 - Latest main CI after this handover reconciliation: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47405079064 — all 6 jobs passed.
 - Result: the merged earlier-agent work (PRs #1, #2, #4) plus the current continuation work (PRs #6–#12) are integrated in `main`. PR #3's unmerged branch is not separately merged because its core implementation is represented and evolved in the merged PR #4/main tree.
+
+
+## 14. Webhook crash recovery and lease fencing — PR #15
+
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/15
+- Branch: `codex/webhook-crash-retry-limit`, based on `main`.
+- Expired outbound-delivery leases are recovered under the same bounded attempt policy as ordinary failures. Once exhausted, a crashed delivery is marked failed rather than reclaimed forever.
+- Delivery success/failure updates are conditional on `locked_by`, so an expired worker cannot overwrite the current owner's state after a lease reclaim.
+- Transport exception text is not persisted; only the exception class is retained to avoid leaking credentials embedded in endpoint URL query parameters.
+- Documented outbound delivery as at-least-once; receivers should deduplicate on stable `X-CFI-Delivery`.
+- Local validation: 11 webhook tests and all 70 backend tests passed; Ruff and `git diff --check` passed. CI on PR #15 is pending.
+- No outbound webhook was sent to an external receiver. PostgreSQL crash-injection and receiver idempotency remain verification gaps.
+- Other open PRs: #13 covers tenant deletion/worker claim races; #14 provides the sprint board and Codex Business Analyst setup skill. Neither is merged; do not mark their sprints complete until accepted and integrated.
