@@ -4,6 +4,7 @@ from uuid import uuid4
 from sqlalchemy.orm import Session
 
 from cfi.db.models import AuditEvent
+from cfi.services.outbound_webhooks import enqueue_event
 
 
 def record_audit_event(
@@ -14,6 +15,11 @@ def record_audit_event(
     entity_id: str,
     metadata: dict | None = None,
 ) -> None:
+    enqueue_event(db, tenant_id, action, {
+        "entity_type": entity_type,
+        "entity_id": str(entity_id),
+        "metadata": metadata or {},
+    })
     db.add(AuditEvent(
         id=str(uuid4()),
         tenant_id=tenant_id,
