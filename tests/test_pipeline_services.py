@@ -91,3 +91,19 @@ def test_collection_quarantines_bad_rows_without_leaking_input_values():
     assert db.query(Feedback).filter_by(tenant_id="tenant-partial").count() == 2
     assert run.manifest["failure_details"] == [{"row": 2, "reason": "TypeError"}]
     assert "do-not-log" not in str(run.manifest)
+
+
+def test_baseline_analysis_streams_large_dataset_and_bounds_evidence_sample():
+    db = make_db()
+    records = [
+        {"rating": (index % 5) + 1, "text": f"Customer feedback service {index}"}
+        for index in range(150)
+    ]
+    _, accepted, failed = collect_feedback_batch(
+        db, "tenant-large", "csv", records, True
+    )
+    assert accepted == 150 and failed == 0
+    validate_pending_feedback(db, "tenant-large")
+    result = analyze_validated_feedback(db, "tenant-large")
+    assert result["records_covered"] == 150
+    assert len(result["evidence_ids"]) == 100
