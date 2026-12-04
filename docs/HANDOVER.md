@@ -5,7 +5,7 @@
 **Handover branch:** `main`  
 **Base branch:** `main`  
 **Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
-**Status:** PRs #6–#13 and #15 are merged into `main`. PRs #14, #16–#20 remain open. PR #15 passed 6/6 CI after synchronization; PR #19 passed 7/7 jobs. No production deployment or live Railway provisioning was performed.
+**Status:** PRs #6–#13, #15 and #16 are merged into `main`. PRs #14, #17–#20 remain open. PR #15 passed all 6 CI jobs after synchronization; PR #19 passed 7/7 jobs. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -351,11 +351,18 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Outbound delivery is at-least-once; receivers should deduplicate on stable `X-CFI-Delivery`.
 - Previous head passed all 6 CI jobs. A merge conflict with PR #13 required syncing this branch; rerun CI on the synchronized head before merge.
 - No external receiver was contacted. PostgreSQL lease-failure coverage is being added in stacked PR #20.
-- PR #15 was merged into `main` on 2026-12-05 after all 6 CI jobs passed on the synchronized head.
+- PR #15 was merged into `main` on 2026-12-05 after all six CI jobs passed on its synchronized head.
 
 
-## 16. API response cache boundary — PR #17
+## 16. AI governance role boundary — PR #16
+
+- AI governance settings reads and updates require admin role; viewer and analyst keys are denied.
+- PR #16's original head passed all 6 CI jobs. It has been synchronized with the PR #13/#15 merges; rerun CI on the synchronized head before merge.
+- PR #16 was merged into `main` on 2026-12-05 after all 6 CI jobs passed on its synchronized head.
+
+
+## 17. API response cache boundary — PR #17
 
 - Adds `Cache-Control: no-store` to `/api/v1/` responses to prevent private tenant responses being reused by browser or intermediary caches across API-key/workspace switches.
 - This is defense in depth; authenticated resource filtering remains the primary tenant boundary.
-- The original PR head passed all 6 CI jobs. Re-run CI after syncing with merged PRs #13 and #15 before merge.
+- The original PR head passed all 6 CI jobs. Current-head CI must pass after synchronization with merged PRs #13, #15 and #16.

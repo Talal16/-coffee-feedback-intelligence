@@ -81,3 +81,7 @@ This reduces accidental cross-tenant display in a shared browser session. It doe
 ## HTTP response caching follow-up (PR #17)
 
 The dashboard requests tenant data from stable API URLs while the bearer key can change during workspace switching. API responses did not set a cache policy, so a browser's private HTTP cache could retain a response. RFC 9111 distinguishes private from shared caches and does not automatically prohibit private caching of authenticated responses. PR #17 adds `Cache-Control: no-store` centrally to `/api/v1/` responses. This addresses HTTP response caching at the API boundary; it does not inspect service workers, browser extensions, screenshots, devtools, or future client-side persistence. See [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111.html).
+
+## Role-boundary follow-up (PR #16)
+
+Reviewing the documented API-key role matrix against the shared authorization dependency found that `GET /api/v1/governance/ai` was not included in the admin-only read routes. Tenant isolation was intact, but a viewer or analyst could inspect the tenant's external-AI consent and request-budget settings despite AI governance being an admin capability in `API_KEYS_AND_ROLES.md`. PR #16 adds the centralized admin gate and managed-key regression coverage for viewer, analyst and admin. This follow-up does not complete the broader tenant-isolation review or certify all route/role combinations.

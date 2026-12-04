@@ -55,6 +55,7 @@ def test_managed_api_keys_are_hashed_revocable_and_role_limited(monkeypatch):
 
             viewer_headers = {"Authorization": f"Bearer {secret}"}
             assert client.get("/api/v1/feedback", headers=viewer_headers).status_code == 200
+            assert client.get("/api/v1/governance/ai", headers=viewer_headers).status_code == 403
             denied = client.post("/api/v1/feedback", headers=viewer_headers, json={
                 "source": "pos", "external_id": "receipt-viewer", "rating": 5, "text": "Nice",
             })
@@ -100,10 +101,18 @@ def test_analyst_cannot_manage_catalog_or_api_keys(monkeypatch):
             assert created.status_code == 201
             analyst_headers = {"Authorization": f"Bearer {created.json()['api_key']}"}
             assert client.get("/api/v1/feedback", headers=analyst_headers).status_code == 200
+            assert client.get("/api/v1/governance/ai", headers=analyst_headers).status_code == 403
             assert client.post("/api/v1/catalog/products", headers=analyst_headers, json={
                 "name": "Espresso",
             }).status_code == 403
             assert client.get("/api/v1/api-keys", headers=analyst_headers).status_code == 403
+
+            admin = client.post("/api/v1/api-keys", headers=owner_headers, json={
+                "name": "Governance Admin", "role": "admin",
+            })
+            assert admin.status_code == 201
+            admin_headers = {"Authorization": f"Bearer {admin.json()['api_key']}"}
+            assert client.get("/api/v1/governance/ai", headers=admin_headers).status_code == 200
     finally:
         app.dependency_overrides.clear()
         db.close()
