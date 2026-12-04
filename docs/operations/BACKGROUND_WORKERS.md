@@ -32,6 +32,7 @@ curl http://localhost:8000/api/v1/analysis/jobs/JOB_ID \
 - PostgreSQL row locks with `SKIP LOCKED` allow multiple workers to claim different jobs.
 - Jobs have a 5-attempt limit, exponential retry delay, and a 5-minute lease.
 - Expired running leases are returned to pending after worker crashes.
+- Webhook deliveries have an 8-attempt limit and a 60-second lease. If a worker crashes, an expired lease is retried while attempts remain; an expired lease at the limit becomes terminally failed.
 - Error details are redacted to exception class names; customer data and secrets are not written to job errors.
 - Dedupe keys are unique per tenant. Re-requesting a completed/failed key requeues the same job record.
 - Only deterministic baseline analysis is currently supported. External AI is not run by the worker.
@@ -39,6 +40,8 @@ curl http://localhost:8000/api/v1/analysis/jobs/JOB_ID \
 ## Completion and delivery semantics
 
 Analysis result insertion and job acknowledgement are committed in the same database transaction. The completion update is conditional on the worker still owning the running lease; a worker that lost its lease cannot publish a stale result. A crash before commit leaves neither a completed job nor a committed analysis row, so the lease can be reclaimed and retried.
+
+Outbound webhooks use **at-least-once** delivery. A receiver can accept an event immediately before the worker crashes or loses its lease, so the same event may be sent again. Receivers should deduplicate using the stable `X-CFI-Delivery` value; the retry attempt gets a new signature timestamp but retains the delivery ID and payload. Expired delivery leases are recovered up to the configured attempt limit, then marked failed for operator review.
 
 This narrows the worker's duplicate-result window for database-backed analysis, but does not make every possible handler or external side effect exactly-once. Any future handler that performs external side effects must use a provider idempotency key or an outbox/inbox design.
 
