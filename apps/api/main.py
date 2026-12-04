@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from cfi.api.routes.assistant import router as assistant_router
+from cfi.api.routes.catalog import router as catalog_router
 from cfi.api.routes.feedback import router as feedback_router
 from cfi.api.routes.health import router as health_router
 from cfi.api.routes.imports import router as imports_router
@@ -40,6 +41,7 @@ app.add_middleware(
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(feedback_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
+app.include_router(catalog_router, prefix="/api/v1")
 app.include_router(operations_router, prefix="/api/v1")
 app.include_router(jobs_router, prefix="/api/v1")
 app.include_router(qr_router, prefix="/api/v1")
