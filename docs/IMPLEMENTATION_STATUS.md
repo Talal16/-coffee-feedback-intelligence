@@ -11,7 +11,7 @@ This page distinguishes implemented and tested code from planned product scope.
 - Database-backed worker queue with tenant-scoped deduplication, PostgreSQL SKIP LOCKED claims, leases, retry backoff, terminal failure and a worker CLI. Baseline analysis streams records and bounds returned evidence samples.
 - API to enqueue jobs and retrieve status; readiness endpoint exposes aggregate database/queue health without tenant content.
 - Optional Gemini analysis and read-only OpenAI assistant require deployment-level enablement, explicit per-tenant opt-in, per-request confirmation, and a tenant-scoped monthly request budget (0–10,000); new tenants default to disabled. Budget counts provider attempts, not tokens or currency.
-- Business branch and product create/list/update APIs and dashboard catalog forms; QR targets must reference active catalog records owned by the same tenant.
+- Business branch and product create/list/update APIs and dashboard catalog forms; QR targets must reference active catalog records owned by the same tenant. Tenant-scoped customer/order APIs support pseudonymous external references, explicit consent state, idempotent external IDs, validated branch/product/customer ownership, and server-calculated decimal totals.
 - Improvement actions validate that linked evidence belongs to the same tenant. Tenant data export and explicitly confirmed permanent deletion endpoints are implemented; deletion is blocked while worker jobs are running.
 - Dynamic QR target creation, QR PNG generation, anonymous customer portal with atomic per-IP/QR rate limiting, React dashboard and Docker packaging.
 - CI covers Python install, migrations, tests, Ruff, both frontend builds, Docker image build and Compose validation.
@@ -25,7 +25,7 @@ Verify checks against the latest branch head before review. A green earlier comm
 - Broader public API abuse controls beyond the QR per-IP limiter; deletion audit retention.
 - Per-tenant token/currency usage metering, async external AI, provider failover and validated assistant citations.
 - Concurrency-safe insight refresh and full at-least-once idempotency review under process crashes.
-- Orders, transactions and customer-consent/identity management.
+- POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
 - QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
 - Local Agent credential vault, support registry/Telegram and Railway deployment automation.
 - Backup/restore drills, dependency/secret scanning, security testing and production observability/alerts.
