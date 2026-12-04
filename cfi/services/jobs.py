@@ -5,7 +5,7 @@ from uuid import uuid4
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from cfi.db.models import AnalysisJob, now_utc
+from cfi.db.models import AnalysisJob, AnalysisRun, now_utc
 
 
 def enqueue_baseline_analysis(db: Session, tenant_id: str, dedupe_key: str) -> AnalysisJob:
@@ -96,6 +96,53 @@ def finish_job(db: Session, job_id: str, worker_id: str) -> None:
     job.locked_by = None
     job.last_error = None
     db.commit()
+
+
+def finish_job_with_analysis(
+    db: Session, job_id: str, worker_id: str, result: dict
+) -> bool:
+    """Atomically persist a baseline result and acknowledge the job.
+
+    The conditional update is a fencing check: a worker whose lease was reclaimed
+    cannot publish a stale result. The result row and completed status share one
+    transaction, so a crash cannot commit one without the other.
+    """
+    job = db.query(AnalysisJob).filter_by(
+        id=job_id, status="running", locked_by=worker_id
+    ).first()
+    if job is None:
+        db.rollback()
+        return False
+
+    updated = (
+        db.query(AnalysisJob)
+        .filter_by(id=job_id, status="running", locked_by=worker_id)
+        .update(
+            {
+                "status": "completed",
+                "locked_at": None,
+                "locked_by": None,
+                "last_error": None,
+                "updated_at": now_utc(),
+            },
+            synchronize_session=False,
+        )
+    )
+    if updated != 1:
+        db.rollback()
+        return False
+
+    db.add(AnalysisRun(
+        id=str(uuid4()),
+        tenant_id=job.tenant_id,
+        status="completed",
+        provider="deterministic",
+        model="baseline-v1",
+        records_covered=result["records_covered"],
+        result=result,
+    ))
+    db.commit()
+    return True
 
 
 def fail_job(db: Session, job_id: str, worker_id: str, error: Exception) -> None:
