@@ -196,3 +196,15 @@ Append a dated entry whenever work is performed:
 - CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47345430450 — all 6 jobs passed; Python reports 63 passed tests and Ruff passed. A preceding run failed because the rollback test initially expected the wrong exception type; the test was corrected and the latest run is green.
 - Not done: no production deployment, no PostgreSQL concurrency stress test, and no claim of exactly-once semantics for external side effects.
 - Next exact action: obtain review/merge approval for PR #7, then add PostgreSQL-backed worker lease/concurrency tests and execute backup/restore verification in an isolated disposable database.
+
+
+### 2026-12-04 — PostgreSQL worker concurrency verification (PR #8)
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/8
+- Branch: `test/postgres-worker-concurrency`, stacked on PR #7 branch `fix/atomic-analysis-job-completion`.
+- Scope: exercise real PostgreSQL row locking and lease recovery, not SQLite approximations.
+- Files changed: `tests/test_postgres_worker_concurrency.py`, `.github/workflows/ci.yml`, `docs/IMPLEMENTATION_STATUS.md`, `docs/operations/BACKGROUND_WORKERS.md`.
+- Tests: simultaneous distinct claims via `SKIP LOCKED`; expired lease reclaim and attempt increment; stale-worker fencing after lease reassignment.
+- CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47346398230 — all 6 jobs passed; 66 backend tests passed including the 3 PostgreSQL integration tests; Ruff passed.
+- Database: disposable PostgreSQL 16 service in GitHub Actions only. No production DB touched.
+- Not done: full soak/load testing, tenant isolation audit, production backup encryption/off-site setup or restore drill.
+- Next exact action: merge PR #7 after review, retarget/merge PR #8, then continue tenant-isolation audit and isolated backup/restore drill.
