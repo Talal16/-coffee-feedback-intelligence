@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     cfi_outbound_webhook_master_key: str = ""
     cfi_rate_limit_secret: str = ""
     cfi_api_rate_limit_per_minute: int = 300
+    cfi_metrics_enabled: bool = False
     ai_provider: str = "none"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
