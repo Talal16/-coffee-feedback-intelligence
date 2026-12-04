@@ -24,6 +24,7 @@ services:
       DATABASE_URL: postgresql+psycopg://cfi:${POSTGRES_PASSWORD}@postgres:5432/cfi
       CFI_TENANT_API_KEYS: ${CFI_TENANT_API_KEYS:?Configure tenant API keys}
       CFI_WEBHOOK_SECRETS: ${CFI_WEBHOOK_SECRETS:-}
+      CFI_RATE_LIMIT_SECRET: ${CFI_RATE_LIMIT_SECRET:?Set a long random rate-limit secret}
       CFI_PUBLIC_BASE_URL: ${CFI_PUBLIC_BASE_URL:?Set public API URL}
       CFI_CUSTOMER_PORTAL_BASE_URL: ${CFI_CUSTOMER_PORTAL_BASE_URL:?Set customer portal URL}
       CFI_CORS_ORIGINS: ${CFI_CORS_ORIGINS:?Set allowed dashboard and portal origins}
