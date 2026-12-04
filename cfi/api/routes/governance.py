@@ -11,6 +11,7 @@ from cfi.db.models import Tenant
 from cfi.db.session import get_db
 from cfi.services.ai_governance import current_period_key, get_or_create_settings
 from cfi.services.collection import ensure_tenant
+from cfi.services.audit import record_audit_event
 
 router = APIRouter(prefix="/governance", tags=["governance"])
 
@@ -48,6 +49,8 @@ def update_ai_governance(payload: AISettingsUpdate,
     row.enabled = payload.enabled
     row.monthly_request_limit = payload.monthly_request_limit
     row.updated_at = datetime.now(timezone.utc)
+    record_audit_event(db, principal.tenant_id, "ai_governance.updated", "tenant_ai_settings", principal.tenant_id,
+                       {"enabled": row.enabled, "monthly_request_limit": row.monthly_request_limit})
     db.commit()
     db.refresh(row)
     return {
