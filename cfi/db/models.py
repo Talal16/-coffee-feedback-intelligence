@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from sqlalchemy import (
-    Boolean, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint,
+    Boolean, DateTime, ForeignKey, Index, Integer, JSON, Numeric, String, Text, UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -173,7 +174,7 @@ class Order(Base):
     customer_id: Mapped[str | None] = mapped_column(ForeignKey("customers.id"), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="completed")
     currency: Mapped[str] = mapped_column(String(3), default="EGP")
-    total_amount: Mapped[float] = mapped_column(__import__("sqlalchemy").Numeric(12, 2))
+    total_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
@@ -187,8 +188,8 @@ class OrderItem(Base):
     order_id: Mapped[str] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"))
     product_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     product_name: Mapped[str] = mapped_column(String(160))
-    quantity: Mapped[float] = mapped_column(__import__("sqlalchemy").Numeric(10, 3))
-    unit_price: Mapped[float] = mapped_column(__import__("sqlalchemy").Numeric(12, 2))
+    quantity: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     total_amount: Mapped[float] = mapped_column(__import__("sqlalchemy").Numeric(12, 2))
 
 
