@@ -1,8 +1,7 @@
 """Durable database-backed job queue for tenant-scoped analysis work."""
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from uuid import uuid4
 
-from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -13,8 +12,19 @@ def enqueue_baseline_analysis(db: Session, tenant_id: str, dedupe_key: str) -> A
     existing = db.query(AnalysisJob).filter_by(
         tenant_id=tenant_id, dedupe_key=dedupe_key
     ).first()
-    if existing and existing.status in {"pending", "running"}:
+    if existing:
+        if existing.status in {"pending", "running"}:
+            return existing
+        existing.status = "pending"
+        existing.attempts = 0
+        existing.available_at = now_utc()
+        existing.locked_at = None
+        existing.locked_by = None
+        existing.last_error = None
+        db.commit()
+        db.refresh(existing)
         return existing
+
     job = AnalysisJob(
         id=str(uuid4()),
         tenant_id=tenant_id,
@@ -43,8 +53,6 @@ def enqueue_baseline_analysis(db: Session, tenant_id: str, dedupe_key: str) -> A
 
 def claim_job(db: Session, worker_id: str, lease_seconds: int = 300) -> AnalysisJob | None:
     now = now_utc()
-    # Reclaim expired leases after worker crashes; PostgreSQL uses SKIP LOCKED so
-    # multiple workers can safely claim separate jobs.
     expired = db.query(AnalysisJob).filter(
         AnalysisJob.status == "running",
         AnalysisJob.locked_at < now - timedelta(seconds=lease_seconds),
