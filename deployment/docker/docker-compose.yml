@@ -14,13 +14,6 @@ services:
       retries: 10
     restart: unless-stopped
 
-  redis:
-    image: redis:7-alpine
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - cfi_redis:/data
-    restart: unless-stopped
-
   migrate:
     build:
       context: ../..
@@ -30,6 +23,7 @@ services:
       APP_ENV: production
       DATABASE_URL: postgresql+psycopg://cfi:${POSTGRES_PASSWORD}@postgres:5432/cfi
       CFI_TENANT_API_KEYS: ${CFI_TENANT_API_KEYS:?Configure tenant API keys}
+      CFI_WEBHOOK_SECRETS: ${CFI_WEBHOOK_SECRETS:-}
       CFI_PUBLIC_BASE_URL: ${CFI_PUBLIC_BASE_URL:?Set public API URL}
       CFI_CUSTOMER_PORTAL_BASE_URL: ${CFI_CUSTOMER_PORTAL_BASE_URL:?Set customer portal URL}
       CFI_CORS_ORIGINS: ${CFI_CORS_ORIGINS:?Set allowed dashboard and portal origins}
@@ -88,4 +82,3 @@ services:
 
 volumes:
   cfi_postgres:
-  cfi_redis:
