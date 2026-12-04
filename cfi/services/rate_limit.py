@@ -8,9 +8,23 @@ from sqlalchemy import case, delete
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
+from fastapi import HTTPException
 
 from cfi.core.config import get_settings
 from cfi.db.models import PublicRateLimit
+
+
+def enforce_public_rate_limit(db: Session, tenant_id: str, scope: str, limit: int) -> None:
+    count = consume_public_rate_limit(
+        db, tenant_id, scope, "tenant-wide", limit=limit, window_seconds=60
+    )
+    if count > limit:
+        retry_after = 60 - (int(time.time()) % 60)
+        raise HTTPException(
+            status_code=429,
+            detail="Tenant API request limit exceeded",
+            headers={"Retry-After": str(retry_after)},
+        )
 
 
 def consume_public_rate_limit(
