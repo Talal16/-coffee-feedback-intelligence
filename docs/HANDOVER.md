@@ -1,11 +1,11 @@
 # CFI Project Handover
 
-**Last updated:** 2026-12-05  
+**Last updated:** 2026-12-05
 **Repository:** https://github.com/Talal16/-coffee-feedback-intelligence  
 **Handover branch:** `main`  
 **Base branch:** `main`  
-**Latest merged commit:** `7eebacf4d975df7bf5b883fc4f5f4678d1ae2cab`  
-**Status:** PRs #6–#13 and #15–#19 are merged into `main`. PRs #14 and #20 remain open. PR #19 current-head CI passed 7/7; PR #20 current-head CI passed 6/6 before syncing its docs/workflow with #19 and must rerun. No production deployment or live Railway provisioning was performed.
+**Latest merged commit:** `25ca291e9c4e653e4271fb8ff38b398d28f716d7`
+**Status:** PRs #6–#13 and #15–#20 are merged into `main`. PR #14 is open pending final synchronization. PR #19 current-head CI passed 7/7 and synchronized PR #20 CI passed 6/6. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -67,7 +67,7 @@ Source of truth: `docs/IMPLEMENTATION_STATUS.md` and `docs/ROADMAP.md`. The foll
 - Tenant export and explicitly confirmed permanent deletion endpoints.
 - QR generation and anonymous customer portal with rate limiting.
 - Dashboard, Python SDK, Docker packaging and Railway IaC for PostgreSQL, API, worker, dashboard and customer portal.
-- Encrypted backup/restore scripts and a synthetic isolated PostgreSQL restore drill exist in CI; production remote storage, scheduling, retention and key recovery remain release gaps.
+- Backup/restore scripts exist, but a verified production restore drill is still a release gap.
 
 ## 5. Important gaps / next priorities
 
@@ -77,7 +77,7 @@ These are explicitly recorded as remaining gaps in `docs/IMPLEMENTATION_STATUS.m
 1. Run current-head CI and verify every job is green.
 2. Conduct an independent tenant-isolation/IDOR review across API, worker, webhooks, cache, dashboard and assistant.
 3. Review worker crash/retry/idempotency behavior under process crashes and concurrent claims.
-4. Configure encrypted off-site PostgreSQL backups and complete a documented restore drill.
+4. Configure an off-site destination, schedule and retention for encrypted PostgreSQL backups, complete key recovery and document operational restore targets. CI has verified a synthetic encrypted restore only.
 5. Add dependency, secret, container and security scanning; resolve findings.
 6. Add production observability, actionable alerts and incident response runbook.
 7. Verify import → quality → worker → analysis → dashboard end-to-end with synthetic data.
@@ -374,9 +374,10 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - PR #18 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
 
 
-## 19. Encrypted PostgreSQL backups — PR #19
+## 19. PostgreSQL webhook worker recovery races — PR #20
 
-- Backups use age encryption, SHA-256 checksums and a manifest with no DB credentials or private key; optional rclone transfer is explicitly confirmed per run.
-- CI run 47442835146 passed 7/7, including encrypted backup and restore of a synthetic record to a separate PostgreSQL 16 database.
-- This verifies the script/restore path only. No production data, real recovery-key ceremony, storage account, schedule, retention policy or operational RPO/RTO was configured.
-- PR #19 must rerun CI on the head synchronized with merged PRs #13 and #15–#18 before merge.
+- Adds disposable `cfi_test` PostgreSQL coverage for expired webhook lease recovery/attempt increments, terminal failure at the retry limit, and two simultaneous workers claiming distinct deliveries.
+- CI provisions PostgreSQL 16.16 for the backend job; SQLite tests alone do not prove `FOR UPDATE` / `SKIP LOCKED` behavior.
+- Local backend suite after sync with PRs #13 and #15–#18: 78 passed with PostgreSQL 16.16; Ruff passed. Pytest reported 92 upstream Starlette/FastAPI deprecation warnings on Python 3.14.6. Webhook delivery remains at-least-once and receivers must deduplicate by `X-CFI-Delivery`.
+- No external endpoint, production database or customer data was used.
+- Synchronized PR #20 head CI run 47447187875 passed all 6 jobs, including PostgreSQL webhook recovery/race tests. PR #20 merged to `main` on 2026-12-05.
