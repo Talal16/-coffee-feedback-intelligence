@@ -60,7 +60,10 @@ def signing_secret(endpoint_id: str, tenant_id: str) -> str:
 
 
 def enqueue_event(db: Session, tenant_id: str, event_type: str, data: dict) -> int:
-    endpoints = db.query(WebhookEndpoint).filter_by(tenant_id=tenant_id, active=True).all()
+    with db.no_autoflush:
+        endpoints = db.query(WebhookEndpoint).filter_by(
+            tenant_id=tenant_id, active=True
+        ).all()
     created = 0
     event_id = str(uuid4())
     payload = {
