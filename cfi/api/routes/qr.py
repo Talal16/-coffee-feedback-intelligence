@@ -53,7 +53,8 @@ def qr_image(target_id: str, principal: TenantPrincipal = Depends(get_tenant_pri
     target = db.query(QRTarget).filter_by(id=target_id, tenant_id=principal.tenant_id).first()
     if target is None:
         raise HTTPException(status_code=404, detail="QR target not found")
-    image = qrcode.make(f"{get_settings().cfi_public_base_url.rstrip(chr(47))}/api/v1/public/qr/{target.token}/feedback")
+    portal_url = get_settings().cfi_customer_portal_base_url.rstrip("/") + f"/q/{target.token}"
+    image = qrcode.make(portal_url)
     output = BytesIO(); image.save(output, format="PNG"); output.seek(0)
     return StreamingResponse(output, media_type="image/png")
 
