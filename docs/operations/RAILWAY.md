@@ -41,7 +41,9 @@ railway config plan
 
 If an existing project should be used, link it explicitly instead of running `railway init`. Inspect the plan carefully. It should create the five services/resources above; stop if it proposes deleting or replacing any existing resource.
 
-Before applying, provision the required variables securely in the Railway dashboard or CLI secret manager:
+Apply the first reviewed plan to create the database and service resources. Do not generate public domains yet. The initial API can pass its unauthenticated readiness check while the owner configures its credentials.
+
+After the services exist, provision the required variables securely in the Railway dashboard or CLI secret manager on both `cfi-api` and `cfi-worker`:
 
 - `CFI_TENANT_API_KEYS`: a generated bootstrap credential in `tenant-id=secret` format.
 - `CFI_RATE_LIMIT_SECRET`: at least 32 random bytes.
@@ -50,7 +52,7 @@ Before applying, provision the required variables securely in the Railway dashbo
 
 Set the secrets on both `cfi-api` and `cfi-worker`. The IaC uses `preserve()` for these values, so plans do not overwrite or reveal them. `CFI_WEBHOOK_SECRETS`, `GEMINI_API_KEY` and `OPENAI_API_KEY` can remain empty. External AI is deliberately disabled by default.
 
-Review the second plan and obtain owner approval before applying:
+The IaC uses `preserve()` for these values, so subsequent plans retain them without printing or overwriting them. Review the second plan and obtain owner approval before applying the updated service configuration:
 
 ```bash
 railway config plan
