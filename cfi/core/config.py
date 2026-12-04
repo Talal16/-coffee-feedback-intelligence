@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./cfi.db"
     cfi_tenant_api_keys: str = ""
     cfi_webhook_secrets: str = ""
+    cfi_rate_limit_secret: str = ""
     ai_provider: str = "none"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
