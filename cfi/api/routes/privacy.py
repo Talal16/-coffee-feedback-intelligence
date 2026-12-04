@@ -86,12 +86,13 @@ def delete_tenant_data(
         .with_for_update()
         .all()
     )
-    active_deliveries = (
+    tenant_deliveries = (
         db.query(WebhookDelivery)
-        .filter_by(tenant_id=principal.tenant_id, status="delivering")
+        .filter_by(tenant_id=principal.tenant_id)
         .with_for_update()
         .all()
     )
+    active_deliveries = [delivery for delivery in tenant_deliveries if delivery.status == "delivering"]
     if any(job.status == "running" for job in tenant_jobs) or active_deliveries:
         raise HTTPException(
             status_code=409,

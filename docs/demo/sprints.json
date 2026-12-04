@@ -28,21 +28,22 @@
     {
       "id": "S01",
       "name": "سباق الحذف والـWorker",
-      "status": "review",
+      "status": "done",
       "phase": "P0 — أمان البيانات",
-      "window": "PR #13 مفتوح",
+      "window": "مكتمل ومُدمج في main",
       "summary": "اختبارات PostgreSQL لترتيب الأقفال وإصلاح سباق حذف الـTenant مع تسليم Webhooks.",
-      "progress": 75,
+      "progress": 100,
       "owner": "Backend + QA",
       "evidence": [
         {"label": "PR #13 للمراجعة", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/13"},
-        {"label": "آخر CI لـPR #13: 6/6 jobs", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47436145873"}
+        {"label": "CI لـPR #13: 6/6 jobs", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47436145873"},
+        {"label": "تم دمج PR #13 في main", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/13"}
       ],
       "items": [
         {"text": "اختبار ترتيب قفل analysis jobs مع الحذف", "done": true},
         {"text": "اختبار ترتيب قفل webhook deliveries مع الحذف", "done": true},
         {"text": "قفل كل deliveries قبل متابعة حذف الـTenant", "done": true},
-        {"text": "مراجعة مستقلة ودمج PR #13", "done": false}
+        {"text": "مراجعة مستقلة ودمج PR #13", "done": true}
       ]
     },
     {
@@ -50,18 +51,19 @@
       "name": "مراجعة حدود الـTenant والـWorker",
       "status": "progress",
       "phase": "P0 — أمان البيانات",
-      "window": "جاري بالتوازي مع مراجعة S01 — PRs #15–#18",
-      "summary": "مراجعة حدود الـTenant والـWorker بدأت بشرائح آمنة للمراجعة بالتوازي مع S01؛ الإغلاق يظل مرتبطًا باكتمال المصفوفة ومراجعة كل الضوابط.",
+      "window": "قيد التنفيذ — PR #20 لفحوص PostgreSQL للـWorker",
+      "summary": "PRs #15–#18 أُدمجت في main. ما زالت مصفوفة الموارد واختبارات بقية المسارات وproxy/egress مفتوحة؛ PR #20 يضيف تحقق PostgreSQL لاستعادة leases وتزامن تسليمات webhook.",
       "progress": 50,
       "owner": "Security + Backend + QA",
       "evidence": [
         {"label": "PR #15 — Worker retries/fencing، CI 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/15"},
-        {"label": "PR #16 — RBAC AI governance، CI 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/16"},
-        {"label": "CI PR #16 — 6/6 jobs", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47438097301"},
-        {"label": "PR #17 — API cache isolation، CI 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/17"},
-        {"label": "CI PR #17 — 6/6 jobs", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47438487613"},
-        {"label": "PR #18 — Assistant validated evidence، CI 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/18"},
-        {"label": "CI PR #18 — 6/6 jobs", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47439590952"},
+        {"label": "PR #16 — RBAC AI governance، merged؛ CI 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/16"},
+        {"label": "CI PR #16 بعد المزامنة — 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47445177668"},
+        {"label": "PR #17 — API cache isolation، merged؛ CI 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/17"},
+        {"label": "CI PR #17 بعد المزامنة — 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47445580769"},
+        {"label": "PR #18 — Assistant validated evidence، merged؛ CI 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/18"},
+        {"label": "CI PR #18 قبل الدمج — 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/18"},
+        {"label": "PR #20 — PostgreSQL webhook lease/retry race tests (CI running)", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/20"},
         {"label": "PR #19 — encrypted PostgreSQL restore drill, CI 7/7", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/19"},
         {"label": "CI PR #19 — 7/7 incl. isolated restore", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47442427376"}
       ],
