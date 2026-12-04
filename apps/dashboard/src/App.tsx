@@ -3,6 +3,8 @@ import { Activity, AlertCircle, ArrowUpRight, CheckCircle2, Coffee, Database, Me
 
 type Feedback = { id: string; source: string; rating: number | null; text: string; branch_id: string | null; occurred_at: string; quality_status: string };
 type Issue = { id: string; title: string; status: string; priority: string; owner: string | null };
+type Branch = { id: string; name: string; address: string | null; active: boolean };
+type Product = { id: string; name: string; category: string | null; active: boolean };
 type Insight = { records_covered?: number; summary?: string; frequent_terms?: {term:string;count:number}[]; limitations?: string[] };
 const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
 
@@ -10,6 +12,12 @@ export default function App() {
   const [apiKey, setApiKey] = useState("");
   const [feedback, setFeedback] = useState<Feedback[]>([]);
   const [issues, setIssues] = useState<Issue[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [branchName, setBranchName] = useState("");
+  const [branchAddress, setBranchAddress] = useState("");
+  const [productName, setProductName] = useState("");
+  const [productCategory, setProductCategory] = useState("");
   const [insight, setInsight] = useState<Insight | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -42,15 +50,19 @@ export default function App() {
     setLoading(true); setError("");
     try {
       const headers = { Authorization: `Bearer ${apiKey}` };
-      const [f, i, a] = await Promise.all([
+      const [f, i, a, b, p] = await Promise.all([
         fetch(`${API}/feedback?limit=50`, {headers}),
         fetch(`${API}/insights/latest`, {headers}),
-        fetch(`${API}/issues`, {headers})
+        fetch(`${API}/issues`, {headers}),
+        fetch(`${API}/catalog/branches`, {headers}),
+        fetch(`${API}/catalog/products`, {headers})
       ]);
-      if (!f.ok || !i.ok || !a.ok) throw new Error("API connection failed. Check the API URL and tenant key.");
+      if (!f.ok || !i.ok || !a.ok || !b.ok || !p.ok) throw new Error("API connection failed. Check the API URL and tenant key.");
       setFeedback(await f.json());
       setInsight((await i.json()).analysis);
       setIssues(await a.json());
+      setBranches(await b.json());
+      setProducts(await p.json());
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load tenant data."); }
     finally { setLoading(false); }
   }
@@ -126,6 +138,36 @@ export default function App() {
       setSourceMessage("");
       setError(e instanceof Error ? e.message : "CSV import failed.");
     }
+  }
+
+  async function createBranch() {
+    if (!apiKey.trim() || branchName.trim().length < 2) return;
+    try {
+      const response = await fetch(`${API}/catalog/branches`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ name: branchName.trim(), address: branchAddress.trim() || null })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Branch creation failed.");
+      setBranchName(""); setBranchAddress("");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Branch creation failed."); }
+  }
+
+  async function createProduct() {
+    if (!apiKey.trim() || productName.trim().length < 2) return;
+    try {
+      const response = await fetch(`${API}/catalog/products`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ name: productName.trim(), category: productCategory.trim() || null })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Product creation failed.");
+      setProductName(""); setProductCategory("");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Product creation failed."); }
   }
 
   async function createQrTarget() {
@@ -275,9 +317,16 @@ export default function App() {
         <section className="panel">
           <div className="panel-head"><div><span className="eyebrow">CUSTOMER FEEDBACK PORTAL</span><h2>Create a branch QR code</h2></div><Coffee size={18}/></div>
           <p className="assistant-note">Create a dynamic QR code that opens the anonymous customer feedback form. Print and place it at the relevant branch.</p>
-          <div className="key-form"><input value={qrLabel} onChange={e=>setQrLabel(e.target.value)} placeholder="QR label (e.g. Nasr City counter)"/><input value={qrBranch} onChange={e=>setQrBranch(e.target.value)} placeholder="Branch ID (optional)"/><button onClick={createQrTarget} disabled={!apiKey||qrLabel.trim().length<2}>Create QR</button></div>
+          <div className="key-form"><input value={qrLabel} onChange={e=>setQrLabel(e.target.value)} placeholder="QR label (e.g. Nasr City counter)"/><select value={qrBranch} onChange={e=>setQrBranch(e.target.value)}><option value="">No branch selected</option>{branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select><button onClick={createQrTarget} disabled={!apiKey||qrLabel.trim().length<2}>Create QR</button></div>
           {qrMessage&&<small className="disclaimer">{qrMessage}</small>}
           {qrImageUrl&&<div className="qr-preview"><img src={qrImageUrl} alt="Customer feedback QR code"/><a href={qrImageUrl} download="cfi-feedback-qr.png">Download QR PNG</a></div>}
+        </section>
+        <section className="panel">
+          <div className="panel-head"><div><span className="eyebrow">BUSINESS CATALOG</span><h2>Branches and products</h2></div><Database size={18}/></div>
+          <div className="issue-create"><b>Add a branch</b><div className="key-form"><input value={branchName} onChange={e=>setBranchName(e.target.value)} placeholder="Branch name"/><input value={branchAddress} onChange={e=>setBranchAddress(e.target.value)} placeholder="Address (optional)"/><button onClick={createBranch} disabled={!apiKey||branchName.trim().length<2}>Add branch</button></div>
+          <small className="disclaimer">{branches.length} active branches · {branches.map(x=>x.name).join(", ") || "No branches yet"}</small></div>
+          <div className="issue-create"><b>Add a product</b><div className="key-form"><input value={productName} onChange={e=>setProductName(e.target.value)} placeholder="Product name"/><input value={productCategory} onChange={e=>setProductCategory(e.target.value)} placeholder="Category (optional)"/><button onClick={createProduct} disabled={!apiKey||productName.trim().length<2}>Add product</button></div>
+          <small className="disclaimer">{products.length} active products · {products.map(x=>x.name).join(", ") || "No products yet"}</small></div>
         </section>
         <section className="panel"><div className="panel-head"><div><span className="eyebrow">CONNECTORS</span><h2>Other data sources</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>Official connector catalog</b><p>POS, social, messaging, app-store, CRM and Drive connectors require official provider access. No unauthorized scraping or access is performed. See docs/integrations/CONNECTOR_CATALOG.md.</p></div></section>
       </>}
