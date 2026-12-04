@@ -15,6 +15,7 @@ from cfi.services.collection import ensure_tenant
 from cfi.services.quality import validate_pending_feedback
 from cfi.services.jobs import enqueue_baseline_analysis
 from cfi.services.ai_governance import consume_ai_request
+from cfi.services.audit import record_audit_event
 
 router = APIRouter(tags=["operations"])
 
@@ -233,6 +234,8 @@ def create_issue(
         **{**payload.model_dump(), "evidence_ids": evidence_ids},
     )
     db.add(issue)
+    record_audit_event(db, principal.tenant_id, "issue.created", "issue", issue.id,
+                       {"priority": issue.priority})
     db.commit()
     db.refresh(issue)
     return issue
@@ -261,8 +264,11 @@ def update_issue(
     issue = db.query(Issue).filter_by(id=issue_id, tenant_id=principal.tenant_id).first()
     if issue is None:
         raise HTTPException(status_code=404, detail="Issue not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    for key, value in changes.items():
         setattr(issue, key, value)
+    record_audit_event(db, principal.tenant_id, "issue.updated", "issue", issue.id,
+                       {"changed_fields": sorted(changes)})
     db.commit()
     db.refresh(issue)
     return issue
