@@ -67,10 +67,13 @@ def delete_tenant_data(
     if tenant is None:
         raise HTTPException(status_code=404, detail="Tenant not found")
 
-    running_jobs = db.query(AnalysisJob.id).filter_by(
-        tenant_id=principal.tenant_id, status="running"
-    ).first()
-    if running_jobs:
+    tenant_jobs = (
+        db.query(AnalysisJob)
+        .filter_by(tenant_id=principal.tenant_id)
+        .with_for_update()
+        .all()
+    )
+    if any(job.status == "running" for job in tenant_jobs):
         raise HTTPException(
             status_code=409,
             detail="A background job is running for this tenant; retry deletion after it finishes",
