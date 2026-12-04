@@ -11,7 +11,7 @@ Start here; load only relevant documents.
 - Marketing/creator: agents/MARKETING_AGENT.md, CREATOR.md, BRANDING.md
 - Dashboard/assistant: product/DASHBOARD_AND_ASSISTANT.md
 - QR: product/QR_FEEDBACK.md
-- Security/privacy: security/THREAT_MODEL.md, security/PRIVACY.md
+- Security/privacy: security/THREAT_MODEL.md, security/PRIVACY.md, security/TENANT_ISOLATION_REVIEW.md
 - Deployment/local: operations/DEPLOYMENT.md, operations/LOCAL_AGENT.md
 - Engineering workflow: DEVELOPMENT.md, agents/DEVELOPMENT_WORKFLOW.md, agents/PRODUCT_MANAGER.md, agents/UX_AGENT.md, agents/TECH_LEAD.md, agents/ENGINEERING_MANAGER.md, agents/BACKEND_AGENT.md, agents/FRONTEND_AGENT.md, agents/QA_AGENT.md, agents/SECURITY_AGENT.md, agents/RELEASE_MANAGER.md, agents/CONTEXT_BUDGET.md
 
