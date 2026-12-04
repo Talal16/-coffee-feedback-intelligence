@@ -10,6 +10,7 @@ from cfi.db.models import AnalysisRun
 from cfi.db.session import get_db
 from cfi.services.collection import collect_feedback_batch
 from cfi.services.quality import validate_pending_feedback
+from cfi.services.jobs import enqueue_baseline_analysis
 
 
 def make_test_session():
@@ -50,6 +51,33 @@ def test_dashboard_insights_auto_refresh_once_when_validated_data_is_stale():
             assert second.status_code == 200
             assert second.json()["auto_refreshed"] is False
             assert db.query(AnalysisRun).filter_by(tenant_id="tenant-insights").count() == 1
+    finally:
+        app.dependency_overrides.clear()
+        db.close()
+
+
+def test_dashboard_does_not_duplicate_analysis_when_worker_job_is_pending():
+    db = make_test_session()
+    collect_feedback_batch(
+        db, "tenant-queued", "csv",
+        [{"external_id": "queued-1", "rating": 4, "text": "Good coffee"}], True,
+    )
+    validate_pending_feedback(db, "tenant-queued")
+    job = enqueue_baseline_analysis(db, "tenant-queued", "validated-feedback-baseline")
+
+    def override_db():
+        yield db
+
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_tenant_principal] = lambda: TenantPrincipal("tenant-queued")
+    try:
+        with TestClient(app) as client:
+            response = client.get("/api/v1/insights/latest")
+            assert response.status_code == 200
+            assert response.json()["analysis_status"] == "queued"
+            assert response.json()["job_id"] == job.id
+            assert response.json()["analysis"] is None
+            assert db.query(AnalysisRun).filter_by(tenant_id="tenant-queued").count() == 0
     finally:
         app.dependency_overrides.clear()
         db.close()
