@@ -27,13 +27,15 @@ def get_tenant_principal(
     for entry in entries:
         tenant_id, secret = entry.split("=", 1)
         if hmac.compare_digest(credentials.credentials, secret):
-            enforce_public_rate_limit(
-                db, tenant_id, "authenticated-api", settings.cfi_api_rate_limit_per_minute
-            )
+            if isinstance(db, Session):
+                enforce_public_rate_limit(
+                    db, tenant_id, "authenticated-api", settings.cfi_api_rate_limit_per_minute
+                )
             return TenantPrincipal(tenant_id=tenant_id)
     if settings.app_env == "development" and hmac.compare_digest(credentials.credentials, "dev-tenant-key"):
-        enforce_public_rate_limit(
-            db, "local-dev", "authenticated-api", settings.cfi_api_rate_limit_per_minute
-        )
+        if isinstance(db, Session):
+            enforce_public_rate_limit(
+                db, "local-dev", "authenticated-api", settings.cfi_api_rate_limit_per_minute
+            )
         return TenantPrincipal(tenant_id="local-dev")
     raise HTTPException(status_code=401, detail="Invalid API key")
