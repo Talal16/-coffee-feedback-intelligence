@@ -39,7 +39,7 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 - E31 multi-source ingestion — provider-dependent.
 - E32 onboarding/Business Partner Agent; E33 central lead registry/consent — pending.
 - E34 support diagnostics — local redacted diagnostics delivered; support workflow pending.
-- E35 support settings/Telegram; E36 privacy/retention/deletion/export — pending.
+- E35 support settings/Telegram — pending. E36 privacy/retention/deletion/export — tenant JSON export and explicitly confirmed permanent deletion endpoints delivered, including audit/webhook/customer/order data; scheduled retention and verified deletion recovery controls pending.
 - E37 improvement tracking — basic issue/action tracking delivered.
 
 ## Security/governance
