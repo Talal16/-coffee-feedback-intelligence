@@ -36,7 +36,9 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 
 
 ## In review — focused tenant-isolation regression slice
-- PR: pending review.
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/10
 - Added a two-tenant IDOR regression test for issue updates, customer consent changes, QR image access, outbound webhook delivery listing/retry, and API-key revocation.
 - Added `docs/security/TENANT_ISOLATION_REVIEW.md` describing inspected routes, observed controls, limits and unresolved release risks.
+- CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47397502659 — all 6 jobs passed; 62 backend tests passed; Ruff passed; dashboard, customer portal, SDK, Docker and Railway IaC checks passed.
+- CI exposed an upstream dependency-range issue: unconstrained FastAPI resolved to 0.165.1, whose telemetry middleware failed against the resolved OpenTelemetry API during TestClient requests. Constraining FastAPI to the 0.115 minor line resolved it; CI now uses FastAPI 0.115.14 / Starlette 0.46.2.
 - This is a focused source review, not a complete tenant-isolation certification. Browser/cache boundaries, database-level tenant constraints, worker/deletion races, proxy trust, DNS rebinding and production configuration remain unverified.
