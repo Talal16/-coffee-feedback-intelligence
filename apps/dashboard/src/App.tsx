@@ -236,26 +236,31 @@ export default function App() {
   }
 
   async function createQrTarget() {
-    if (!apiKey.trim() || qrLabel.trim().length < 2) return;
+    const key = apiKeyRef.current.trim();
+    const session = tenantSession.current;
+    if (!key || qrLabel.trim().length < 2) return;
     setQrMessage("Creating feedback QR…");
     setError("");
     try {
       const response = await fetch(`${API}/qr/targets`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({ label: qrLabel.trim(), branch_id: qrBranch.trim() || null })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || "QR creation failed.");
       const imageResponse = await fetch(`${API}${result.qr_image_url}`, {
-        headers: { Authorization: `Bearer ${apiKey}` }
+        headers: { Authorization: `Bearer ${key}` }
       });
       if (!imageResponse.ok) throw new Error("QR was created, but its image could not be loaded.");
+      const imageBlob = await imageResponse.blob();
+      if (session !== tenantSession.current) return;
       if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
-      setQrImageUrl(URL.createObjectURL(await imageResponse.blob()));
+      setQrImageUrl(URL.createObjectURL(imageBlob));
       setQrMessage(`QR ready · ${result.feedback_url}`);
       setQrLabel("");
     } catch (e) {
+      if (session !== tenantSession.current) return;
       setQrMessage("");
       setError(e instanceof Error ? e.message : "QR creation failed.");
     }
@@ -308,14 +313,17 @@ export default function App() {
   }
 
   async function exportTenantData() {
-    if (!apiKey.trim()) return;
+    const key = apiKeyRef.current.trim();
+    const session = tenantSession.current;
+    if (!key) return;
     setPrivacyMessage("Preparing tenant data export…");
     try {
       const response = await fetch(`${API}/privacy/export`, {
-        headers: { Authorization: `Bearer ${apiKey}` }
+        headers: { Authorization: `Bearer ${key}` }
       });
       if (!response.ok) throw new Error("Could not export tenant data.");
       const blob = await response.blob();
+      if (session !== tenantSession.current) return;
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -324,25 +332,33 @@ export default function App() {
       URL.revokeObjectURL(url);
       setPrivacyMessage("Tenant data export prepared.");
     } catch (e) {
+      if (session !== tenantSession.current) return;
       setPrivacyMessage(e instanceof Error ? e.message : "Export failed.");
     }
   }
 
   async function askAssistant() {
-    if (!apiKey.trim() || !assistantQuestion.trim() || !confirmExternal) return;
+    const key = apiKeyRef.current.trim();
+    const session = tenantSession.current;
+    if (!key || !assistantQuestion.trim() || !confirmExternal) return;
     setAssistantLoading(true); setAssistantAnswer(""); setError("");
     try {
       const response = await fetch(`${API}/assistant/ask`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({question: assistantQuestion, confirm_external_processing: true})
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail || "Assistant request failed.");
+      if (session !== tenantSession.current) return;
       setAssistantAnswer(payload.answer);
       setAssistantEvidence([...(payload.evidence_feedback_ids || []), ...(payload.evidence_issue_ids || [])]);
-    } catch (e) { setError(e instanceof Error ? e.message : "Assistant request failed."); }
-    finally { setAssistantLoading(false); }
+    } catch (e) {
+      if (session !== tenantSession.current) return;
+      setError(e instanceof Error ? e.message : "Assistant request failed.");
+    } finally {
+      if (session === tenantSession.current) setAssistantLoading(false);
+    }
   }
 
   const rated = feedback.filter(x => x.rating !== null);
