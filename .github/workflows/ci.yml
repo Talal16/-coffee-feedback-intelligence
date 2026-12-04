@@ -41,6 +41,67 @@ jobs:
           set -e
           test "$status" -eq 2
 
+  encrypted-backup-restore:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: cfi_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cfi_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL 16 client and age
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client-16 age
+      - name: Create disposable source data and recovery identity
+        run: |
+          age-keygen -o "$RUNNER_TEMP/cfi-backup-identity.txt"
+          chmod 600 "$RUNNER_TEMP/cfi-backup-identity.txt"
+          age-keygen -y "$RUNNER_TEMP/cfi-backup-identity.txt" > "$RUNNER_TEMP/cfi-backup-recipient.txt"
+          echo "CFI_BACKUP_RECIPIENT=$(cat "$RUNNER_TEMP/cfi-backup-recipient.txt")" >> "$GITHUB_ENV"
+          createdb cfi_source
+          psql -d cfi_source -v ON_ERROR_STOP=1 -c \
+            "CREATE TABLE backup_probe (id integer PRIMARY KEY, marker text NOT NULL);"
+          psql -d cfi_source -v ON_ERROR_STOP=1 -c \
+            "INSERT INTO backup_probe VALUES (1, 'synthetic-cfi-backup-ok');"
+          createdb cfi_restore
+      - name: Create encrypted backup and restore into isolated database
+        env:
+          DATABASE_URL: postgresql://postgres:ci-only-password@localhost:5432/cfi_source
+        run: |
+          export CFI_BACKUP_KEY_ID=ci-recovery-key
+          export BACKUP_DIR="$RUNNER_TEMP/cfi-encrypted-backups"
+          bash scripts/backup_postgres.sh
+          backup_file="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name '*.dump.age' -print -quit)"
+          test -n "$backup_file"
+          if grep -aFq 'synthetic-cfi-backup-ok' "$backup_file"; then
+            echo "Encrypted archive contains the synthetic plaintext marker" >&2
+            exit 1
+          fi
+          DATABASE_URL=postgresql://postgres:ci-only-password@localhost:5432/cfi_restore \
+            BACKUP_FILE="$backup_file" \
+            CFI_CONFIRM_RESTORE=YES \
+            CFI_RESTORE_CONFIRM_DATABASE=cfi_restore \
+            CFI_BACKUP_IDENTITY_FILE="$RUNNER_TEMP/cfi-backup-identity.txt" \
+            bash scripts/restore_postgres.sh
+          restored_marker="$(psql -d cfi_restore -Atc 'SELECT marker FROM backup_probe WHERE id = 1')"
+          test "$restored_marker" = "synthetic-cfi-backup-ok"
+
   dashboard:
     runs-on: ubuntu-latest
     defaults:

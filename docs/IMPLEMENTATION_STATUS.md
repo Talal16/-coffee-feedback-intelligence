@@ -101,4 +101,10 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - Adds PostgreSQL-only tests for expired-lease recovery, terminal failure at the attempt limit, and concurrent workers claiming distinct deliveries with `SKIP LOCKED`.
 - CI runs the backend suite against SQLite fixtures plus a dedicated PostgreSQL 16.16 `cfi_test` service for row-lock tests.
 - Outbound webhook semantics remain at-least-once; receivers must deduplicate with the stable `X-CFI-Delivery` ID. The tests do not contact an external receiver.
-- Local backend suite after sync with PRs #13 and #15–#18: 78 passed with PostgreSQL 16.16; Ruff passed. Current-head CI is pending after PR #18 sync.
+- Local backend suite after sync with PRs #13 and #15–#18: 78 passed with PostgreSQL 16.16; Ruff passed. CI on the pre-#19 head passed 6/6; rerun is required after syncing with encrypted-backup changes.
+
+## Implemented — encrypted PostgreSQL backup artifact path (PR #19)
+- Backup artifacts use age encryption, SHA-256 checksums and a credential-free manifest; optional rclone upload requires per-run confirmation.
+- Restore decrypts to a protected temporary archive, verifies it, then removes it. Plaintext legacy restore requires explicit opt-in.
+- CI run 47446688562 passed all 7 jobs, including encrypted backup and restore of a synthetic row into a separate PostgreSQL 16 database.
+- PR #19 merged to `main` on 2026-12-05. No production DB, remote storage, recovery-key ceremony, schedule, retention policy or operational RPO/RTO was configured; those remain release gaps.
