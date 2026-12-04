@@ -32,10 +32,15 @@ def test_job_is_tenant_scoped_deduplicated_and_claimed():
     finish_job(db, claimed.id, "worker-a")
     db.refresh(claimed)
     assert claimed.status == "completed"
+
+    repeated = enqueue_baseline_analysis(db, "tenant-a", "manual-baseline-latest")
+    assert repeated.id == first.id
+    assert repeated.status == "pending"
+    assert repeated.attempts == 0
     db.close()
 
 
-def test_job_failure_schedules_retry_then_finishes_after_max_attempts():
+def test_job_failure_schedules_retry_and_redacts_exception_details():
     db = make_session()
     job = enqueue_baseline_analysis(db, "tenant-a", "retry-test")
     claimed = claim_job(db, "worker-a")
