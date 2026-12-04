@@ -1,8 +1,12 @@
 import hmac
 from dataclasses import dataclass
+from fastapi import Request
+from sqlalchemy.orm import Session
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from cfi.core.config import get_settings
+from cfi.db.session import get_db
+from cfi.services.rate_limit import enforce_public_rate_limit
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -13,7 +17,9 @@ class TenantPrincipal:
 
 
 def get_tenant_principal(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    db: Session = Depends(get_db),
 ) -> TenantPrincipal:
     settings = get_settings()
     if credentials is None:
@@ -23,7 +29,13 @@ def get_tenant_principal(
     for entry in entries:
         tenant_id, secret = entry.split("=", 1)
         if hmac.compare_digest(credentials.credentials, secret):
+            enforce_public_rate_limit(
+                db, tenant_id, "authenticated-api", settings.cfi_api_rate_limit_per_minute
+            )
             return TenantPrincipal(tenant_id=tenant_id)
     if settings.app_env == "development" and hmac.compare_digest(credentials.credentials, "dev-tenant-key"):
+        enforce_public_rate_limit(
+            db, "local-dev", "authenticated-api", settings.cfi_api_rate_limit_per_minute
+        )
         return TenantPrincipal(tenant_id="local-dev")
     raise HTTPException(status_code=401, detail="Invalid API key")
