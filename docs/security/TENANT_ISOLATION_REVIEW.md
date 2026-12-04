@@ -1,0 +1,54 @@
+# Focused Tenant-Isolation Review
+
+**Review date:** 2026-12-04  
+**Review type:** Source-level API boundary review plus regression tests  
+**Status:** Partial review; not an independent penetration test or production certification.
+
+## Scope inspected
+
+The review inspected the tenant principal and role gate in `cfi/api/dependencies.py`, tenant-owned API route modules for feedback/imports/jobs/catalog/orders/operations/governance/privacy/QR/audit/API keys/outbound webhooks, and the collection, analysis, quality, jobs, audit and outbound-webhook service boundaries.
+
+Existing tenant tests were also inspected for feedback, catalog, orders/customers, privacy export/deletion, jobs, AI governance, QR catalog validation, issue evidence ownership, webhook endpoint management and audit events.
+
+## Positive controls observed
+
+- Authenticated API keys resolve to a single tenant principal; managed keys are hashed, expiry/revocation checked, and role gates are centralized.
+- Resource lookups for jobs, issues, branches/products, customers, QR targets, webhook endpoints/deliveries and API keys include the authenticated tenant ID.
+- Issue evidence IDs are checked against the same tenant before issue creation.
+- Order creation validates branch, customer and product ownership against the authenticated tenant.
+- QR target creation validates active branch/product ownership.
+- Tenant export filters each included collection by tenant ID and omits raw API key material.
+- Tenant deletion is owner-gated, explicitly confirmed, and checks for active analysis jobs and webhook deliveries.
+- Assistant, deterministic analysis and quality processing query feedback/issues by tenant ID.
+- Outbound webhook delivery re-loads the endpoint using both endpoint ID and delivery tenant ID; destination validation requires HTTPS and rejects non-global resolved IPs.
+
+## Regression coverage added
+
+`tests/test_tenant_isolation_idors.py` creates two tenants in one database and verifies that tenant B cannot use tenant A's identifiers to:
+- update an issue;
+- change a customer's consent;
+- retrieve a QR image;
+- list an endpoint's deliveries;
+- requeue a webhook delivery;
+- revoke an API key.
+
+The test verifies the denied calls do not mutate tenant A's records, and that tenant A retains access to its own issue/customer/webhook data.
+
+## Findings and limits
+
+No confirmed cross-tenant data disclosure or cross-tenant mutation was demonstrated in the inspected API paths. This statement is limited to the inspected code and tests; it is not a claim that all tenant isolation risks have been eliminated.
+
+The review is not complete for:
+- browser/dashboard authorization and cache isolation;
+- PostgreSQL row-level security or database-level composite tenant foreign keys;
+- race conditions around tenant deletion versus newly claimed work;
+- all worker crash/retry and webhook-delivery concurrency cases;
+- production reverse-proxy trust and client-IP rate-limit configuration;
+- DNS rebinding / time-of-check-to-time-of-use protection for outbound webhook destinations;
+- external OAuth connectors, production infrastructure, secret rotation and live deployment settings.
+
+SQLite API tests prove application-level filtering for these cases; they do not prove PostgreSQL locking behavior. PostgreSQL worker tests and backup/restore drill are covered separately by PRs #8 and #9.
+
+## Release decision
+
+Do not mark the tenant-isolation release gate complete based on this slice alone. Merge and run the new regression test, then continue with browser/cache review, database-level tenant constraints, worker/deletion race analysis, SSRF egress pinning and production configuration verification.
