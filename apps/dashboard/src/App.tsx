@@ -44,6 +44,7 @@ export default function App() {
   const [issuePriority, setIssuePriority] = useState("medium");
   const [issueOwner, setIssueOwner] = useState("");
   const [issueMessage, setIssueMessage] = useState("");
+  const [privacyMessage, setPrivacyMessage] = useState("");
 
   async function load() {
     if (!apiKey.trim()) { setError("Add your tenant API key to connect this dashboard."); return; }
@@ -245,6 +246,27 @@ export default function App() {
     }
   }
 
+  async function exportTenantData() {
+    if (!apiKey.trim()) return;
+    setPrivacyMessage("Preparing tenant data export…");
+    try {
+      const response = await fetch(`${API}/privacy/export`, {
+        headers: { Authorization: `Bearer ${apiKey}` }
+      });
+      if (!response.ok) throw new Error("Could not export tenant data.");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "cfi-data-export.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      setPrivacyMessage("Tenant data export prepared.");
+    } catch (e) {
+      setPrivacyMessage(e instanceof Error ? e.message : "Export failed.");
+    }
+  }
+
   async function askAssistant() {
     if (!apiKey.trim() || !assistantQuestion.trim() || !confirmExternal) return;
     setAssistantLoading(true); setAssistantAnswer(""); setError("");
@@ -330,6 +352,12 @@ export default function App() {
           <small className="disclaimer">{branches.length} active branches · {branches.map(x=>x.name).join(", ") || "No branches yet"}</small></div>
           <div className="issue-create"><b>Add a product</b><div className="key-form"><input value={productName} onChange={e=>setProductName(e.target.value)} placeholder="Product name"/><input value={productCategory} onChange={e=>setProductCategory(e.target.value)} placeholder="Category (optional)"/><button onClick={createProduct} disabled={!apiKey||productName.trim().length<2}>Add product</button></div>
           <small className="disclaimer">{products.length} active products · {products.map(x=>x.name).join(", ") || "No products yet"}</small></div>
+        </section>
+        <section className="panel">
+          <div className="panel-head"><div><span className="eyebrow">DATA CONTROL</span><h2>Export workspace data</h2></div><ShieldCheck size={18}/></div>
+          <p className="assistant-note">Download tenant feedback and raw source payloads, analysis, actions, QR targets, branches and products as JSON.</p>
+          <button className="text-button" onClick={exportTenantData} disabled={!apiKey}>Export workspace data</button>
+          {privacyMessage&&<small className="disclaimer">{privacyMessage}</small>}
         </section>
         <section className="panel"><div className="panel-head"><div><span className="eyebrow">CONNECTORS</span><h2>Other data sources</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>Official connector catalog</b><p>POS, social, messaging, app-store, CRM and Drive connectors require official provider access. No unauthorized scraping or access is performed. See docs/integrations/CONNECTOR_CATALOG.md.</p></div></section>
       </>}
