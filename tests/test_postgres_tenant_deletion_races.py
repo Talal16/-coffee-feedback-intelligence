@@ -12,7 +12,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from cfi.db.base import Base
-from cfi.db.models import AnalysisJob, Tenant, now_utc
+from cfi.db.models import AnalysisJob, Tenant, WebhookDelivery, WebhookEndpoint, now_utc
 
 POSTGRES_URL = os.getenv("CFI_TEST_POSTGRES_URL")
 pytestmark = pytest.mark.skipif(
@@ -154,5 +154,143 @@ def test_worker_skip_locked_cannot_claim_job_locked_by_deletion(postgres_session
         deletion_tx.close()
         with factory() as cleanup:
             cleanup.query(AnalysisJob).filter_by(tenant_id=tenant_id).delete()
+            cleanup.query(Tenant).filter_by(id=tenant_id).delete()
+            cleanup.commit()
+
+
+def _create_pending_delivery(factory):
+    tenant_id = f"delete-webhook-race-{uuid4().hex}"
+    endpoint_id = str(uuid4())
+    delivery_id = str(uuid4())
+    with factory() as db:
+        db.add(Tenant(id=tenant_id, name="Synthetic webhook deletion race tenant"))
+        db.flush()
+        db.add(
+            WebhookEndpoint(
+                id=endpoint_id,
+                tenant_id=tenant_id,
+                url="https://hooks.example.invalid/cfi",
+                event_types=["*"],
+                active=True,
+            )
+        )
+        db.flush()
+        db.add(
+            WebhookDelivery(
+                id=delivery_id,
+                tenant_id=tenant_id,
+                endpoint_id=endpoint_id,
+                event_id=str(uuid4()),
+                event_type="order.created",
+                payload={"synthetic": True},
+                status="pending",
+                attempts=0,
+                max_attempts=8,
+                available_at=now_utc(),
+            )
+        )
+        db.commit()
+    return tenant_id, endpoint_id, delivery_id
+
+
+def test_deletion_waits_for_webhook_claim_and_rejects_active_delivery(postgres_sessions):
+    """A delivery claimed first must be observed as active by tenant deletion."""
+    from fastapi import HTTPException
+
+    from cfi.api.dependencies import TenantPrincipal
+    from cfi.api.routes.privacy import delete_tenant_data
+
+    factory = postgres_sessions
+    tenant_id, _endpoint_id, delivery_id = _create_pending_delivery(factory)
+    worker_tx = factory()
+    try:
+        delivery = (
+            worker_tx.query(WebhookDelivery)
+            .filter_by(id=delivery_id, tenant_id=tenant_id)
+            .with_for_update()
+            .one()
+        )
+        delivery.status = "delivering"
+        delivery.locked_by = "race-test-webhook-worker"
+        delivery.locked_at = now_utc()
+        worker_tx.flush()
+
+        deletion_finished = threading.Event()
+        deletion_result = []
+
+        def attempt_deletion():
+            with factory() as deletion_tx:
+                try:
+                    delete_tenant_data(
+                        confirm=True,
+                        principal=TenantPrincipal(tenant_id=tenant_id, role="owner"),
+                        db=deletion_tx,
+                    )
+                except HTTPException as exc:
+                    deletion_result.append(exc.status_code)
+                    deletion_tx.rollback()
+                finally:
+                    deletion_finished.set()
+
+        deletion_thread = threading.Thread(target=attempt_deletion, daemon=True)
+        deletion_thread.start()
+        assert not deletion_finished.wait(timeout=0.25), (
+            "deletion should wait while the webhook worker owns the delivery row lock"
+        )
+
+        worker_tx.commit()
+        assert deletion_finished.wait(timeout=5), "deletion did not resume after delivery claim commit"
+        deletion_thread.join(timeout=1)
+        assert deletion_result == [409]
+    finally:
+        worker_tx.rollback()
+        worker_tx.close()
+        with factory() as cleanup:
+            cleanup.query(WebhookDelivery).filter_by(tenant_id=tenant_id).delete()
+            cleanup.query(WebhookEndpoint).filter_by(tenant_id=tenant_id).delete()
+            cleanup.query(Tenant).filter_by(id=tenant_id).delete()
+            cleanup.commit()
+
+
+def test_worker_skip_locked_cannot_claim_delivery_locked_by_deletion(postgres_sessions):
+    """Deletion locks even pending deliveries, preventing a send after tenant deletion."""
+    from cfi.api.dependencies import TenantPrincipal
+    from cfi.api.routes.privacy import delete_tenant_data
+    from cfi.services.outbound_webhooks import claim_delivery
+
+    factory = postgres_sessions
+    tenant_id, _endpoint_id, delivery_id = _create_pending_delivery(factory)
+    deletion_tx = factory()
+    worker_tx = factory()
+    try:
+        locked_rows = (
+            deletion_tx.query(WebhookDelivery)
+            .filter_by(tenant_id=tenant_id)
+            .with_for_update()
+            .all()
+        )
+        assert [row.id for row in locked_rows] == [delivery_id]
+
+        claimed = claim_delivery(worker_tx, "race-test-webhook-worker")
+        assert claimed is None, "webhook worker must skip deliveries locked by tenant deletion"
+
+        result = delete_tenant_data(
+            confirm=True,
+            principal=TenantPrincipal(tenant_id=tenant_id, role="owner"),
+            db=deletion_tx,
+        )
+        assert result["status"] == "deleted"
+        worker_tx.rollback()
+        with factory() as verify:
+            assert verify.get(Tenant, tenant_id) is None
+            assert verify.get(WebhookDelivery, delivery_id) is None
+    finally:
+        worker_tx.rollback()
+        deletion_tx.rollback()
+        worker_tx.close()
+        deletion_tx.close()
+        with factory() as cleanup:
+            cleanup.query(WebhookDelivery).filter_by(tenant_id=tenant_id).delete()
+            cleanup.query(WebhookEndpoint).filter_by(tenant_id=tenant_id).delete()
             cleanup.query(Tenant).filter_by(id=tenant_id).delete()
             cleanup.commit()
