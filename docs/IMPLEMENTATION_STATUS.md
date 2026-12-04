@@ -2,7 +2,7 @@
 
 This page distinguishes implemented and tested code from planned product scope.
 
-## Implemented in the current hardening branch
+## Implemented on main
 - FastAPI API with tenant API-key authentication and tenant-scoped feedback, issue, analysis, jobs, catalog, customer and order operations. Managed API keys are stored as SHA-256 hashes, support expiry/revocation and carry viewer/analyst/admin/owner roles enforced centrally; static environment keys remain owner-level bootstrap credentials. Authenticated API calls and signed inbound webhook deliveries use tenant-wide atomic request limits (default 300/minute); QR submissions retain a separate per-IP/per-target limiter.
 - SQLAlchemy models and Alembic migrations for tenant data, feedback, collection runs, analysis runs, issues, QR targets, durable analysis jobs, branches and products.
 - Production startup does not call create_all; Docker Compose runs migrations as a one-shot release dependency before API and worker.
@@ -14,10 +14,10 @@ This page distinguishes implemented and tested code from planned product scope.
 - Business branch and product create/list/update APIs and dashboard catalog forms; QR targets must reference active catalog records owned by the same tenant. Tenant-scoped customer/order APIs support pseudonymous external references, explicit consent state, idempotent external IDs, validated branch/product/customer ownership, and server-calculated decimal totals.
 - Improvement actions validate that linked evidence belongs to the same tenant. Append-only tenant audit events cover catalog, issue, customer consent, order and AI governance changes. Matching tenant subscriptions enqueue signed outbound webhook events in the same transaction; the worker delivers with bounded timeouts, DNS/IP destination checks, HMAC signatures, durable leases, exponential retries and delivery history. Tenant data export and explicitly confirmed permanent deletion endpoints include audit and webhook records; deletion is blocked while worker jobs are running.
 - Dynamic QR target creation, QR PNG generation, anonymous customer portal with atomic per-IP/QR rate limiting, React dashboard and Docker packaging.
-- Installable synchronous Python SDK covers feedback, analysis jobs, customers/orders, issues, catalog and outbound webhook management; API errors preserve HTTP status, detail and headers. CI covers backend migrations/tests/lint, independent SDK tests/lint, both frontend builds, Docker image build and Compose validation.
+- Installable synchronous Python SDK covers feedback, analysis jobs, customers/orders, issues, catalog and outbound webhook management; API errors preserve HTTP status, detail and headers. CI covers backend migrations/tests/lint, Railway IaC type-check, independent SDK tests/lint, both frontend builds, Docker image build, Compose validation and backup/restore shell safety checks.
 
 ## Current release validation
-Verify checks against the latest branch head before review. A green earlier commit does not certify later commits.
+PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. The PR CI run passed all six jobs, including 61 backend tests, Alembic migration, Ruff, SDK tests/lint, Railway IaC TypeScript check, both frontend builds, Docker image build and Compose validation. The merge-commit CI run should still be checked separately before a production deployment.
 
 ## Remaining production gaps
 - Official OAuth connectors, provider-specific webhook adapters/verification and incremental connector cursors. Generic signed inbound and tenant-configured outbound webhook transports plus a synchronous Python SDK are implemented; receiver-specific adapters and async SDK remain pending.
@@ -28,7 +28,7 @@ Verify checks against the latest branch head before review. A green earlier comm
 - POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
 - QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
 - PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available; encryption, off-site storage, scheduling, retention and verified restore drills remain outstanding.
-- Railway Infrastructure-as-Code defines managed PostgreSQL, API with Alembic pre-deploy migration/readiness check, database-backed worker, dashboard and customer portal. Railway owner onboarding, referral handoff, secret preservation, domain/CORS configuration and cost-approval runbook are documented; no live Railway project has been provisioned or deployed. Local Agent credential vault, support registry/Telegram and Railway deployment automation remain pending.
+- Railway Infrastructure-as-Code defines managed PostgreSQL, API with Alembic pre-deploy migration/readiness check, database-backed worker, dashboard and customer portal. Railway owner onboarding, referral handoff, secret preservation, domain/CORS configuration and cost-approval runbook are documented; the dashboard links to the supplied referral offer. No live Railway project has been provisioned or deployed because owner account authentication and project approval are required. Local Agent credential vault, support registry/Telegram and scoped sync remain pending.
 - Verified backup/restore drills, managed encrypted off-site backups, dependency/secret scanning, security testing and production observability/alerts.
 
 ## Release gate
