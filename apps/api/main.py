@@ -7,6 +7,7 @@ from cfi.api.routes.assistant import router as assistant_router
 from cfi.api.routes.catalog import router as catalog_router
 from cfi.api.routes.feedback import router as feedback_router
 from cfi.api.routes.health import router as health_router
+from cfi.api.routes.governance import router as governance_router
 from cfi.api.routes.imports import router as imports_router
 from cfi.api.routes.jobs import router as jobs_router
 from cfi.api.routes.operations import router as operations_router
@@ -36,11 +37,12 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin.strip() for origin in get_settings().cfi_cors_origins.split(",") if origin.strip()],
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PATCH"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
 app.include_router(health_router, prefix="/api/v1")
+app.include_router(governance_router, prefix="/api/v1")
 app.include_router(feedback_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
 app.include_router(catalog_router, prefix="/api/v1")
