@@ -168,7 +168,7 @@ class Order(Base):
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
     external_id: Mapped[str] = mapped_column(String(160))
     branch_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     customer_id: Mapped[str | None] = mapped_column(ForeignKey("customers.id"), nullable=True)
@@ -184,7 +184,7 @@ class OrderItem(Base):
     __table_args__ = (Index("ix_order_items_tenant_order", "tenant_id", "order_id"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
     order_id: Mapped[str] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"))
     product_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     product_name: Mapped[str] = mapped_column(String(160))
@@ -198,7 +198,7 @@ class AuditEvent(Base):
     __table_args__ = (Index("ix_audit_events_tenant_created", "tenant_id", "created_at"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
     actor_type: Mapped[str] = mapped_column(String(40), default="tenant_api_key")
     action: Mapped[str] = mapped_column(String(100))
     entity_type: Mapped[str] = mapped_column(String(60))
