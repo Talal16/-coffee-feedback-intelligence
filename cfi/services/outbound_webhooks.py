@@ -26,10 +26,14 @@ SUPPORTED_EVENTS = {
 
 
 def validate_destination(url: str) -> None:
-    parsed = urlsplit(url)
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Invalid webhook destination URL") from exc
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
         raise HTTPException(status_code=422, detail="Webhook destination must be an HTTPS URL without credentials")
-    if parsed.port not in (None, 443):
+    if port not in (None, 443):
         raise HTTPException(status_code=422, detail="Webhook destination must use port 443")
     host = parsed.hostname.rstrip(".").lower()
     if host in {"localhost", "localhost.localdomain"} or host.endswith((".local", ".internal", ".localhost")):
@@ -48,6 +52,8 @@ def signing_secret(endpoint_id: str, tenant_id: str) -> str:
         if get_settings().app_env != "development":
             raise RuntimeError("CFI_OUTBOUND_WEBHOOK_MASTER_KEY is required")
         master = "development-only-outbound-webhook-master-key"
+    if len(master) < 32:
+        raise RuntimeError("CFI_OUTBOUND_WEBHOOK_MASTER_KEY must contain at least 32 characters")
     return hmac.new(
         master.encode(), f"cfi-outbound:{tenant_id}:{endpoint_id}".encode(), hashlib.sha256
     ).hexdigest()
