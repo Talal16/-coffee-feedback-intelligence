@@ -15,6 +15,7 @@ from cfi.db.models import PublicRateLimit
 
 def consume_public_rate_limit(
     db: Session,
+    tenant_id: str,
     scope: str,
     client_ip: str,
     limit: int = 5,
@@ -48,6 +49,7 @@ def consume_public_rate_limit(
 
     statement = statement.values(
         bucket_key=digest,
+        tenant_id=tenant_id,
         window_start=window_start,
         request_count=1,
         updated_at=now,
