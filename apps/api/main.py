@@ -10,6 +10,7 @@ from cfi.api.routes.health import router as health_router
 from cfi.api.routes.imports import router as imports_router
 from cfi.api.routes.jobs import router as jobs_router
 from cfi.api.routes.operations import router as operations_router
+from cfi.api.routes.privacy import router as privacy_router
 from cfi.api.routes.qr import router as qr_router
 from cfi.core.bootstrap import create_schema
 from cfi.core.config import get_settings
@@ -43,6 +44,7 @@ app.include_router(feedback_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
 app.include_router(catalog_router, prefix="/api/v1")
 app.include_router(operations_router, prefix="/api/v1")
+app.include_router(privacy_router, prefix="/api/v1")
 app.include_router(jobs_router, prefix="/api/v1")
 app.include_router(qr_router, prefix="/api/v1")
 app.include_router(imports_router, prefix="/api/v1")
