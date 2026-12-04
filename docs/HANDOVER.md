@@ -1,10 +1,10 @@
 # CFI Project Handover
 
-**Last updated:** 2026-12-05  
+**Last updated:** 2026-12-05
 **Repository:** https://github.com/Talal16/-coffee-feedback-intelligence  
 **Handover branch:** `main`  
 **Base branch:** `main`  
-**Latest merged commit:** `7eebacf4d975df7bf5b883fc4f5f4678d1ae2cab`  
+**Latest merged commit:** `7eebacf4d975df7bf5b883fc4f5f4678d1ae2cab`
 **Status:** PRs #6–#13 and #15–#19 are merged into `main`. PRs #14 and #20 remain open. PR #19 current-head CI passed 7/7; PR #20 current-head CI passed 6/6 before syncing its docs/workflow with #19 and must rerun. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
