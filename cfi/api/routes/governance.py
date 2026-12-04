@@ -10,6 +10,7 @@ from cfi.core.config import get_settings
 from cfi.db.models import Tenant
 from cfi.db.session import get_db
 from cfi.services.ai_governance import current_period_key, get_or_create_settings
+from cfi.services.collection import ensure_tenant
 
 router = APIRouter(prefix="/governance", tags=["governance"])
 
@@ -22,6 +23,7 @@ class AISettingsUpdate(BaseModel):
 @router.get("/ai")
 def get_ai_governance(principal: TenantPrincipal = Depends(get_tenant_principal),
                       db: Session = Depends(get_db)):
+    ensure_tenant(db, principal.tenant_id)
     row = get_or_create_settings(db, principal.tenant_id)
     period = current_period_key()
     used = row.monthly_requests_used if row.period_key == period else 0
