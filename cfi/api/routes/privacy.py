@@ -81,10 +81,16 @@ def delete_tenant_data(
         .with_for_update()
         .all()
     )
-    if any(job.status == "running" for job in tenant_jobs):
+    active_deliveries = (
+        db.query(WebhookDelivery)
+        .filter_by(tenant_id=principal.tenant_id, status="delivering")
+        .with_for_update()
+        .all()
+    )
+    if any(job.status == "running" for job in tenant_jobs) or active_deliveries:
         raise HTTPException(
             status_code=409,
-            detail="A background job is running for this tenant; retry deletion after it finishes",
+            detail="A background job or webhook delivery is running for this tenant; retry deletion after it finishes",
         )
 
     counts = {}
