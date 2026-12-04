@@ -220,3 +220,14 @@ Append a dated entry whenever work is performed:
 - Compatibility finding: the default runner client was newer than PostgreSQL 16 and emitted a `transaction_timeout` command unsupported by PG16. CI now pins PostgreSQL 16 client binaries to match the service.
 - Not done: no production DB touched; no encrypted/off-site backup, retention/scheduler, monitoring, key-recovery procedure or production staging restore drill.
 - Next exact action: merge PR #7, retarget/merge #8, then #9; continue tenant-isolation review and operational backup controls.
+
+
+### 2026-12-04 — Focused tenant-isolation IDOR slice (PR #10)
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/10
+- Branch: `test/tenant-isolation-idors`, based on `main`.
+- Added a two-tenant regression test covering issue update, customer consent mutation, QR image access, webhook delivery listing/retry, and API-key revocation with foreign resource IDs. Denied calls are asserted not to mutate the owner tenant's data.
+- Added `docs/security/TENANT_ISOLATION_REVIEW.md` and linked it from the context index.
+- CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47397502659 — all 6 jobs passed; 62 backend tests; Ruff, dashboard, customer portal, SDK, Docker and Railway IaC checks passed.
+- CI exposed dependency drift: FastAPI `>=0.115,<1` selected 0.165.1, whose telemetry initialization failed with the resolved OpenTelemetry API. Constrained FastAPI to `>=0.115,<0.116`; verified resolution FastAPI 0.115.14 / Starlette 0.46.2.
+- Review result is deliberately scoped: no confirmed cross-tenant disclosure/mutation in inspected API paths. Not a complete security audit or certification.
+- Still open: dashboard/browser and cache isolation, DB-level tenant constraints, worker/deletion race conditions, proxy trust, DNS rebinding/SSRF egress pinning, and production configuration.
