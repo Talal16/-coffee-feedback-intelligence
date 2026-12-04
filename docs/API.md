@@ -40,7 +40,7 @@ Background jobs use a database-backed queue, retry policy and worker lease. Star
 - PATCH /issues/{issue_id}
 
 ## QR
-- Public QR submissions are limited to five requests per client IP and QR target per 60-second window. Configure `CFI_RATE_LIMIT_SECRET` with a long random secret; production requests fail closed if it is missing.
+- Public QR submissions are limited to five requests per client IP and QR target per 60-second window; pseudonymous rate-limit buckets expire after 24 hours. Configure `CFI_RATE_LIMIT_SECRET` with a long random secret; production requests fail closed if it is missing.
 - POST /qr/targets — create tenant-owned dynamic QR target.
 - GET /qr/targets/{target_id}/image — render QR PNG.
 - POST /public/qr/{token}/feedback — anonymous customer submission.
