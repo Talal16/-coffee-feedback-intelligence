@@ -1,11 +1,11 @@
 # CFI Project Handover
 
-**Last updated:** 2026-12-04  
+**Last updated:** 2026-12-05  
 **Repository:** https://github.com/Talal16/-coffee-feedback-intelligence  
 **Handover branch:** `main`  
 **Base branch:** `main`  
-**Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
-**Status:** PRs #6–#13 and #15–#18 are merged into `main`. PRs #14, #19 and #20 remain open. PRs #15–#18 passed all required CI jobs on their synchronized heads; PR #19 passed 7/7 before syncing to current `main`. No production deployment or live Railway provisioning was performed.
+**Latest merged commit:** `7eebacf4d975df7bf5b883fc4f5f4678d1ae2cab`  
+**Status:** PRs #6–#13 and #15–#19 are merged into `main`. PRs #14 and #20 remain open. PR #19 current-head CI passed 7/7; PR #20 current-head CI passed 6/6 before syncing its docs/workflow with #19 and must rerun. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -67,7 +67,7 @@ Source of truth: `docs/IMPLEMENTATION_STATUS.md` and `docs/ROADMAP.md`. The foll
 - Tenant export and explicitly confirmed permanent deletion endpoints.
 - QR generation and anonymous customer portal with rate limiting.
 - Dashboard, Python SDK, Docker packaging and Railway IaC for PostgreSQL, API, worker, dashboard and customer portal.
-- Backup/restore scripts exist, but a verified production restore drill is still a release gap.
+- Encrypted backup/restore scripts and a synthetic isolated PostgreSQL restore drill exist in CI; production remote storage, scheduling, retention and key recovery remain release gaps.
 
 ## 5. Important gaps / next priorities
 
