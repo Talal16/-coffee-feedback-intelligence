@@ -19,7 +19,7 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 
 ## Actions and assistant
 - E16 issue lifecycle/owners/deadlines/verification — basic lifecycle and tenant-owned evidence delivered; verification workflow pending.
-- E17 notifications/audit — append-only tenant audit event writer and read-only audit history delivered for catalog, issue, customer consent, order and AI governance changes; notifications and tamper-evident retention pending.
+- E17 notifications/audit — append-only tenant audit history delivered; event subscriptions and signed outbound webhook notifications now have durable delivery/retry foundations; tamper-evident retention and operational alerting pending.
 - E18 tenant-scoped GPT Business Assistant — read-only gated assistant delivered.
 - E19 read-only query tools/evidence citations — bounded evidence context delivered; citation validation pending.
 - E20 approval-gated external actions — pending.
@@ -29,7 +29,7 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 - E22 QR print templates — pending.
 - E23 optional customer identity/consent — pseudonymous customer records and consent state API delivered; consent-aware downstream processing pending.
 - E24 orders/products/branches API — branch/product catalog and tenant-scoped order ingestion with server-calculated line/order totals delivered; POS adapters and reconciliation pending.
-- E25 REST API/webhooks/SDK — API foundation and generic HMAC-signed inbound webhook transport delivered; provider-specific adapters, outbound webhooks and SDK pending.
+- E25 REST API/webhooks/SDK — API foundation, signed inbound webhook transport, tenant-managed outbound subscriptions, HMAC-signed deliveries, durable retries and delivery history delivered; provider-specific adapters and SDK pending.
 
 ## Operations/commercial
 - E26 Railway deployment — pending.
