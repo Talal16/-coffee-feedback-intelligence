@@ -76,3 +76,8 @@ PR #10 also updates `apps/dashboard/src/App.tsx`:
 - assistant answers, QR image results and tenant exports are ignored if the key changes while those requests are in flight.
 
 This reduces accidental cross-tenant display in a shared browser session. It does not replace separate browser profiles, server-side authorization, or a broader browser/cache security review.
+
+
+## Role-boundary follow-up (PR #16)
+
+Reviewing the documented API-key role matrix against the shared authorization dependency found that `GET /api/v1/governance/ai` was not included in the admin-only read routes. Tenant isolation was intact, but a viewer or analyst could inspect the tenant's external-AI consent and request-budget settings despite AI governance being an admin capability in `API_KEYS_AND_ROLES.md`. PR #16 adds the centralized admin gate and managed-key regression coverage for viewer, analyst and admin. This follow-up does not complete the broader tenant-isolation review or certify all route/role combinations.

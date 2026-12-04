@@ -61,3 +61,11 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
 - CI on the original PR head passed all 6 jobs, including 64 backend tests, Ruff, dashboard, customer portal, SDK, Docker and Railway IaC. The branch is being reconciled with the merged tenant-constraint changes; CI must be rerun on the reconciled head before merge.
 - Real external receiver interoperability and production egress controls remain staging tasks.
+
+
+## In review — AI governance read-role enforcement (PR #16)
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/16
+- The shared authorization dependency now requires admin for AI governance reads as well as updates, keeping access aligned with the documented role matrix.
+- Viewer and analyst keys receive HTTP 403; admin can read the settings. Tests use the real managed-key authentication path rather than overriding the principal.
+- Local verification: four targeted RBAC/governance tests passed; Ruff and `git diff --check` passed. PR CI is pending.
+- This is one confirmed role-boundary correction, not completion of the broader tenant isolation review.
