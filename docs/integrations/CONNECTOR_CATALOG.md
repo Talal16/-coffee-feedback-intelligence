@@ -4,7 +4,7 @@ Status meanings: **Implemented** = code exists and is covered by tests; **Planne
 
 | Source | Approved method | Status | Notes |
 |---|---|---|---|
-| QR customer portal | CFI-generated token and API | Foundation implemented | Anonymous rating/text and dynamic target; rate limiting, survey customization and PDF print templates remain |
+| QR customer portal | CFI-generated token and API | Foundation implemented | Anonymous rating/text and dynamic target; per-IP rate limit is active; survey customization and PDF print templates remain |
 | CSV | Owner upload | Implemented foundation | 5 MB and 10,000-row caps; UTF-8; explicit authorization; raw provenance |
 | Branch catalog | Tenant-owned CFI API | Implemented | Create/list/update and active-state management |
 | Product catalog | Tenant-owned CFI API | Implemented | Create/list/update and active-state management |
