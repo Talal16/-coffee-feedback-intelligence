@@ -13,6 +13,7 @@ from cfi.schemas.operations import AnalysisOptions, CollectionStart, IssueCreate
 from cfi.services.analysis import analyze_validated_feedback
 from cfi.services.collection import ensure_tenant
 from cfi.services.quality import validate_pending_feedback
+from cfi.services.jobs import enqueue_baseline_analysis
 
 router = APIRouter(tags=["operations"])
 
@@ -51,7 +52,15 @@ def run_quality(
     principal: TenantPrincipal = Depends(get_tenant_principal),
     db: Session = Depends(get_db),
 ):
-    return validate_pending_feedback(db, principal.tenant_id)
+    result = validate_pending_feedback(db, principal.tenant_id)
+    if result["accepted_count"]:
+        job = enqueue_baseline_analysis(
+            db, principal.tenant_id, dedupe_key="validated-feedback-baseline"
+        )
+        result["analysis_job"] = {"job_id": job.id, "status": job.status}
+    else:
+        result["analysis_job"] = None
+    return result
 
 
 @router.post("/analysis/run")
