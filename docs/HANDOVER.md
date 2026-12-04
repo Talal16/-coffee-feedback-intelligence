@@ -231,3 +231,11 @@ Append a dated entry whenever work is performed:
 - CI exposed dependency drift: FastAPI `>=0.115,<1` selected 0.165.1, whose telemetry initialization failed with the resolved OpenTelemetry API. Constrained FastAPI to `>=0.115,<0.116`; verified resolution FastAPI 0.115.14 / Starlette 0.46.2.
 - Review result is deliberately scoped: no confirmed cross-tenant disclosure/mutation in inspected API paths. Not a complete security audit or certification.
 - Still open: dashboard/browser and cache isolation, DB-level tenant constraints, worker/deletion race conditions, proxy trust, DNS rebinding/SSRF egress pinning, and production configuration.
+
+
+### 2026-12-04 — Dashboard workspace-switch hardening (PR #10 follow-up)
+- Updated `apps/dashboard/src/App.tsx` to clear tenant-scoped state immediately when the API-key input changes.
+- Abort any in-flight dashboard data load and fence responses by a tenant-session generation so an older load cannot repopulate the UI.
+- Ignore stale assistant answers, QR image results and tenant export downloads if the key changes while those requests are in flight.
+- Latest CI for PR #10 head: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47398135334 — 6/6 jobs passed; 62 backend tests; Ruff and all frontend/SDK/Docker/Railway checks passed.
+- This mitigates accidental tenant data remaining visible in a shared browser during workspace switching. It is not a substitute for a broader browser/cache security review or server-side tenant authorization.
