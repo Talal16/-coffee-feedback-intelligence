@@ -14,6 +14,7 @@ from cfi.services.analysis import analyze_validated_feedback
 from cfi.services.collection import ensure_tenant
 from cfi.services.quality import validate_pending_feedback
 from cfi.services.jobs import enqueue_baseline_analysis
+from cfi.services.ai_governance import consume_ai_request
 
 router = APIRouter(tags=["operations"])
 
@@ -75,6 +76,7 @@ def run_analysis(
     if payload.confirm_external_processing:
         if not settings.cfi_external_ai_enabled or not settings.gemini_api_key:
             raise HTTPException(status_code=403, detail="External Gemini analysis is not enabled/configured")
+        consume_ai_request(db, principal.tenant_id)
         rows = (
             db.query(Feedback)
             .filter_by(tenant_id=principal.tenant_id, quality_status="validated")
