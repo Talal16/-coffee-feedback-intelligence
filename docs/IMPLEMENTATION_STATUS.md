@@ -35,7 +35,7 @@ PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. Its PR C
 - Concurrency-safe insight refresh and full at-least-once/idempotency review under PostgreSQL process crashes, concurrent workers, and future external side effects remain pending; PR #7 addresses only the atomic database completion path described above.
 - POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
 - QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
-- PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available; encryption, off-site storage, scheduling, retention and verified restore drills remain outstanding.
+- PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available. PR #19 adds required age encryption and explicitly confirmed provider-neutral rclone upload; actual remote credentials/account, scheduling, retention, recovery-key drill and verified restore remain outstanding until approved/configured.
 - Railway Infrastructure-as-Code defines managed PostgreSQL, API with Alembic pre-deploy migration/readiness check, database-backed worker, dashboard and customer portal. Railway owner onboarding, referral handoff, secret preservation, domain/CORS configuration and cost-approval runbook are documented; the dashboard links to the supplied referral offer. No live Railway project has been provisioned or deployed because owner account authentication and project approval are required. Local Agent credential vault, support registry/Telegram and scoped sync remain pending.
 - Verified backup/restore drills, managed encrypted off-site backups, dependency/secret scanning, security testing and production observability/alerts.
 
@@ -61,3 +61,12 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
 - CI on the original PR head passed all 6 jobs, including 64 backend tests, Ruff, dashboard, customer portal, SDK, Docker and Railway IaC. The branch is being reconciled with the merged tenant-constraint changes; CI must be rerun on the reconciled head before merge.
 - Real external receiver interoperability and production egress controls remain staging tasks.
+
+
+## In review — encrypted backup artifacts and opt-in off-site transfer (PR #19)
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/19
+- Backup output is age-encrypted by default and includes a SHA-256 checksum plus a manifest containing no DB credentials/private key.
+- Restore decrypts to a protected temporary archive, verifies it, deletes it on exit, and refuses plaintext legacy backups without explicit approval.
+- Optional rclone transfer requires a per-run confirmation; archive/checksum upload before the manifest completion marker.
+- Local verification: 66 backend tests passed, Ruff and `bash -n` passed, `git diff --check` passed. Three Linux shell tests are skipped on this Windows host and are pending CI.
+- No database backup, remote configuration/upload, key generation, storage account or production restore drill was performed.
