@@ -1,0 +1,171 @@
+{
+  "project": "Coffee Feedback Intelligence",
+  "updatedAt": "2026-12-05",
+  "sourceBranch": "main",
+  "sourceCommit": "6d60bd4",
+  "note": "Tracking data is a planning snapshot. Update this file with verified evidence when a sprint changes state.",
+  "sprints": [
+    {
+      "id": "S00",
+      "name": "من الأساس إلى منصة CFI",
+      "status": "done",
+      "phase": "المنصة الأساسية",
+      "window": "مكتمل على main",
+      "summary": "خط التغذية الراجعة والوظائف الخلفية وواجهات API والتكاملات الأساسية.",
+      "progress": 100,
+      "owner": "Product + Engineering",
+      "evidence": [
+        {"label": "PRs #1–#12 مدمجة", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pulls?q=is%3Apr+is%3Amerged"},
+        {"label": "آخر CI أخضر موثق قبل handover", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47405079064"}
+      ],
+      "items": [
+        {"text": "CSV / XLSX وQR واستقبال signed webhooks", "done": true},
+        {"text": "Quality gate وتحليل baseline وطابور jobs مع retries", "done": true},
+        {"text": "Dashboard وSDK وDocker وRailway IaC", "done": true},
+        {"text": "إدارة API keys والأدوار والتدقيق وخصوصية التصدير والحذف", "done": true}
+      ]
+    },
+    {
+      "id": "S01",
+      "name": "سباق الحذف والـWorker",
+      "status": "review",
+      "phase": "P0 — أمان البيانات",
+      "window": "PR #13 مفتوح",
+      "summary": "اختبارات PostgreSQL لترتيب الأقفال وإصلاح سباق حذف الـTenant مع تسليم Webhooks.",
+      "progress": 90,
+      "owner": "Backend + QA",
+      "evidence": [
+        {"label": "PR #13 للمراجعة", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/13"},
+        {"label": "CI: 6/6 jobs و70 اختبار Backend", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47411418954"}
+      ],
+      "items": [
+        {"text": "اختبار ترتيب قفل analysis jobs مع الحذف", "done": true},
+        {"text": "اختبار ترتيب قفل webhook deliveries مع الحذف", "done": true},
+        {"text": "قفل كل deliveries قبل متابعة حذف الـTenant", "done": true},
+        {"text": "مراجعة مستقلة ودمج PR #13", "done": false}
+      ]
+    },
+    {
+      "id": "S02",
+      "name": "مراجعة حدود الـTenant والـWorker",
+      "status": "next",
+      "phase": "P0 — أمان البيانات",
+      "window": "بعد إغلاق S01",
+      "summary": "استكمال مراجعة العزل عبر API والـworker والـwebhooks والـdashboard والـassistant، وسلوك الانهيار وإعادة المحاولة.",
+      "progress": 0,
+      "owner": "Security + Backend + QA",
+      "evidence": [],
+      "items": [
+        {"text": "مصفوفة موارد ومسارات لكل tenant-owned entity", "done": false},
+        {"text": "اختبارات cross-tenant وIDOR والـcache وسياق المساعد", "done": false},
+        {"text": "محاكاة crash وlease expiry وretry وidempotency", "done": false},
+        {"text": "مراجعة proxy trust وDNS/egress وحدود الحذف", "done": false}
+      ]
+    },
+    {
+      "id": "S03",
+      "name": "النسخ الاحتياطي والاستعادة",
+      "status": "next",
+      "phase": "P0 — الاستمرارية",
+      "window": "بعد S02",
+      "summary": "حماية النسخ خارج الموقع، وجدولة واحتفاظ واستعادة قابلة للتكرار مع إدارة مفاتيح واضحة.",
+      "progress": 0,
+      "owner": "Platform + Security",
+      "evidence": [],
+      "items": [
+        {"text": "تشفير النسخة وإدارة/استرجاع مفتاح التشفير", "done": false},
+        {"text": "تخزين off-site وسياسة retention وجدولة", "done": false},
+        {"text": "تمرين restore معزول وتوثيق RPO/RTO والنتيجة", "done": false},
+        {"text": "تنبيه عند فشل النسخ أو فشل التحقق من سلامته", "done": false}
+      ]
+    },
+    {
+      "id": "S04",
+      "name": "المراقبة وفحوصات الأمان",
+      "status": "next",
+      "phase": "P0 — التشغيل الآمن",
+      "window": "بعد S03",
+      "summary": "فحوصات آلية للـdependencies والأسرار والحاويات، مع تنبيهات تشغيلية وإجراءات استجابة.",
+      "progress": 0,
+      "owner": "Security + Platform",
+      "evidence": [],
+      "items": [
+        {"text": "Dependency وsecret وcontainer scanning على CI", "done": false},
+        {"text": "تسجيل النتائج ومعالجة أو قبول مخاطر كل finding", "done": false},
+        {"text": "لوحة مؤشرات وتنبيهات عملية للـAPI والـqueue والـwebhooks", "done": false},
+        {"text": "Runbook للحوادث والاستعادة والتصعيد", "done": false}
+      ]
+    },
+    {
+      "id": "S05",
+      "name": "ديمو متكامل ببيانات صناعية",
+      "status": "next",
+      "phase": "Demo — رحلة القيمة",
+      "window": "بعد إغلاق P0 الأساسي",
+      "summary": "رحلة مرئية من استيراد feedback إلى الأدلة والتحليل والإجراء وقياس التحسن، دون بيانات عملاء حقيقية.",
+      "progress": 0,
+      "owner": "Product + UX + Engineering",
+      "evidence": [],
+      "items": [
+        {"text": "بيانات demo صناعية وموسومة بوضوح وليست reviews حقيقية", "done": false},
+        {"text": "E2E: import → quality → worker → analysis → dashboard", "done": false},
+        {"text": "إظهار المصدر والدليل والوقت والقيود لكل finding", "done": false},
+        {"text": "دورة Issue من التعيين حتى التحقق من النتيجة", "done": false},
+        {"text": "تجربة عربية/إنجليزية متجاوبة وحالات فارغة/تحميل/خطأ", "done": false}
+      ]
+    },
+    {
+      "id": "S06",
+      "name": "Business Owner setup عبر Codex",
+      "status": "next",
+      "phase": "Onboarding — تحليل الأعمال",
+      "window": "بعد demo flow",
+      "summary": "Codex يستقبل مالك النشاط كمحلل أعمال لـCFI، يكتشف دورة العمل ويجهز tenant والمصادر المصرح بها بموافقة واضحة.",
+      "progress": 0,
+      "owner": "Product + Business Analysis",
+      "evidence": [],
+      "items": [
+        {"text": "تعريف Business Analyst skill داخل المستودع وإرشادات Codex", "done": false},
+        {"text": "أسئلة اكتشاف للنشاط والفروع والفريق والنتائج المطلوبة", "done": false},
+        {"text": "خطة مصادر وصلاحيات وموافقة لكل موصل قبل الربط", "done": false},
+        {"text": "حفظ إعدادات tenant المعتمدة لتبدأ بها المحادثات اللاحقة", "done": false},
+        {"text": "عرض تقدّم الإعداد، المطلوب من المالك، وما تم التحقق منه", "done": false}
+      ]
+    },
+    {
+      "id": "S07",
+      "name": "الإجراءات وقياس التحسن",
+      "status": "next",
+      "phase": "P1 — Action → Improvement",
+      "window": "بعد S06",
+      "summary": "تحويل النتائج المعتمدة إلى تجارب تحسين قابلة للتعيين والقياس والتحقق.",
+      "progress": 0,
+      "owner": "Product + Backend",
+      "evidence": [],
+      "items": [
+        {"text": "إسناد الإجراء والموعد والمؤشر baseline والهدف", "done": false},
+        {"text": "موافقة بشرية قبل إرسال أي تواصل خارجي", "done": false},
+        {"text": "متابعة التكرار والفرع/المنتج مع أدلة مرتبطة", "done": false},
+        {"text": "تسجيل نتيجة التجربة والتمييز بين الارتباط والسببية", "done": false}
+      ]
+    },
+    {
+      "id": "S08",
+      "name": "مصادر رسمية وإطلاق مضبوط",
+      "status": "next",
+      "phase": "P2 — التكامل والإطلاق",
+      "window": "بعد تحديد pilot source",
+      "summary": "اختيار موصل واحد حسب حاجة الـpilot، ثم جاهزية هوية المستخدم والـOAuth وE2E والتشغيل قبل أي بيانات حقيقية.",
+      "progress": 0,
+      "owner": "Product + Integrations + Release",
+      "evidence": [],
+      "items": [
+        {"text": "اختيار مصدر رسمي متاح وتوثيق scopes والشروط والحدود", "done": false},
+        {"text": "OAuth/credential handling وincremental cursor قابل للاستئناف", "done": false},
+        {"text": "هوية مستخدمين ودعوات وMFA وصلاحيات دقيقة", "done": false},
+        {"text": "E2E release gates ومراجعة أمنية وخطة rollback", "done": false},
+        {"text": "موافقة المالك قبل البنية المدفوعة أو النشر أو إدخال البيانات", "done": false}
+      ]
+    }
+  ]
+}

@@ -12,6 +12,8 @@ dist/
 build/
 coverage/
 htmlcov/
+.playwright-cli/
+output/playwright/
 *.py[cod]
 *.db
 *.sqlite3

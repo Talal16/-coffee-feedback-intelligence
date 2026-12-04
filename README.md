@@ -20,6 +20,8 @@ CFI starts with cafés and is designed for restaurants, retail, education, clini
 ## Structure
 See [Context Index](docs/CONTEXT_INDEX.md) for focused agent context, [Product](docs/PRODUCT.md), [Architecture](docs/architecture/OVERVIEW.md), and [Roadmap](docs/ROADMAP.md). API scaffold is in `apps/api`; product features are not shipped until implemented and tested.
 
+Project progress: open [Sprint Board](docs/demo/sprint-board.html) through a local HTTP server and see its [sprint plan and acceptance rules](docs/demo/SPRINT_PLAN.md). When a business owner asks Codex to configure a CFI tenant, use the [CFI Business Analyst skill](.agents/skills/cfi-business-analyst/SKILL.md).
+
 ## Development
 Python 3.12+: create a virtual environment, `pip install -e '.[dev]'`, then `uvicorn apps.api.main:app --reload` and `pytest`.
 

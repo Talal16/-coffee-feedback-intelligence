@@ -1,63 +1,62 @@
 # Implementation Status
 
-This page distinguishes implemented and tested code from planned product scope.
+This file records repository implementation status. A merged change and CI evidence do not certify production readiness or live provider access.
 
-## Implemented on main
-- FastAPI API with tenant API-key authentication and tenant-scoped feedback, issue, analysis, jobs, catalog, customer and order operations. Managed API keys are stored as SHA-256 hashes, support expiry/revocation and carry viewer/analyst/admin/owner roles enforced centrally; static environment keys remain owner-level bootstrap credentials. Authenticated API calls and signed inbound webhook deliveries use tenant-wide atomic request limits (default 300/minute); QR submissions retain a separate per-IP/per-target limiter.
-- SQLAlchemy models and Alembic migrations for tenant data, feedback, collection runs, analysis runs, issues, QR targets, durable analysis jobs, branches and products.
-- Production startup does not call create_all; Docker Compose runs migrations as a one-shot release dependency before API and worker.
-- Authorized CSV and XLSX ingestion with 5 MB and 10,000-row caps, required headers, explicit permission confirmation, raw-payload retention, row-level validation and stable source-ID deduplication. XLSX formulas and macro-enabled files are rejected. Signed inbound webhooks use per-tenant HMAC-SHA256 secrets, a timestamp replay window, payload limits and the same idempotent collection pipeline.
-- Separate quality validation and deterministic baseline analysis; newly accepted quality records enqueue background analysis.
-- Database-backed worker queue with tenant-scoped deduplication, PostgreSQL SKIP LOCKED claims, leases, retry backoff, terminal failure and a worker CLI. Baseline analysis streams records and bounds returned evidence samples.
-- API to enqueue jobs and retrieve status; readiness endpoint exposes aggregate database/queue health without tenant content.
-- Optional Gemini analysis and read-only OpenAI assistant require deployment-level enablement, explicit per-tenant opt-in, per-request confirmation, and a tenant-scoped monthly request budget (0–10,000); new tenants default to disabled. Budget counts provider attempts, not tokens or currency.
-- Business branch and product create/list/update APIs and dashboard catalog forms; QR targets must reference active catalog records owned by the same tenant. Tenant-scoped customer/order APIs support pseudonymous external references, explicit consent state, idempotent external IDs, validated branch/product/customer ownership, and server-calculated decimal totals.
-- Improvement actions validate that linked evidence belongs to the same tenant. Append-only tenant audit events cover catalog, issue, customer consent, order and AI governance changes. Matching tenant subscriptions enqueue signed outbound webhook events in the same transaction; the worker delivers with bounded timeouts, DNS/IP destination checks, HMAC signatures, durable leases, exponential retries and delivery history. Tenant data export and explicitly confirmed permanent deletion endpoints include audit and webhook records; deletion is blocked while worker jobs are running.
-- Dynamic QR target creation, QR PNG generation, anonymous customer portal with atomic per-IP/QR rate limiting, React dashboard and Docker packaging.
-- Installable synchronous Python SDK covers feedback, analysis jobs, customers/orders, issues, catalog and outbound webhook management; API errors preserve HTTP status, detail and headers. CI covers backend migrations/tests/lint, Railway IaC type-check, independent SDK tests/lint, both frontend builds, Docker image build, Compose validation and backup/restore shell safety checks.
+## Implemented on `main`
 
-## Current release validation
-PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. Its PR CI run passed all six jobs, including backend tests, Alembic migration, Ruff, SDK tests/lint, Railway IaC TypeScript check, both frontend builds, Docker image build and Compose validation. The merge-commit CI run should still be checked separately before a production deployment.
+- Tenant API-key authentication with hashed managed keys, expiry/revocation, and viewer/analyst/admin/owner roles; authenticated and signed-webhook rate limits.
+- FastAPI, SQLAlchemy, Alembic migrations, PostgreSQL-backed durable analysis jobs, worker leases/retries, readiness, and Docker/Railway IaC.
+- Authorized CSV/XLSX imports, raw payload/provenance retention, source-ID deduplication, signed inbound webhooks, separate quality validation, and deterministic baseline analysis.
+- Optional Gemini analysis and read-only OpenAI assistant with tenant AI opt-in, per-request confirmation, and request-count budgets.
+- Tenant-scoped branches/products, pseudonymous customers, consent and orders, QR portal, evidence-linked issues/actions, audit events, outbound signed webhooks, export and confirmed deletion.
+- React dashboard, Python SDK, backup/restore scripts, CI builds, and operational/security documentation.
+- PRs #1, #2, #4, and #6–#12 are recorded as merged in `main`; see [HANDOVER.md](HANDOVER.md) for PR disposition and linked CI evidence.
+- Disposable PostgreSQL backup/restore drill and PostgreSQL worker/concurrency coverage are recorded in the handover/issue history. These do not establish production backup controls or exactly-once external effects.
 
-## In review — PR #7
-[PR #7: atomically complete analysis worker jobs](https://github.com/Talal16/-coffee-feedback-intelligence/pull/7) contains a reliability fix not yet merged to `main`:
-- Analysis result insertion and job acknowledgement now share one database transaction.
-- Completion is conditional on the job still being `running` and owned by the completing worker, fencing workers whose lease has been reclaimed.
-- Regression tests cover normal worker execution, stale lease ownership, and transaction rollback when result serialization fails.
-- CI run [47345430450](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47345430450) passed all six jobs; Python reports 63 passed tests and Ruff passed.
-- This narrows the duplicate-result crash window for the deterministic database-backed analysis handler. It is not a claim of exactly-once processing for all handlers or external side effects.
+## Current review state
 
-## Remaining production gaps
-- Official OAuth connectors, provider-specific webhook adapters/verification and incremental connector cursors. Generic signed inbound and tenant-configured outbound webhook transports plus a synchronous Python SDK are implemented; receiver-specific adapters and async SDK remain pending.
-- Human user identity, invitations, MFA, ownership transfer and fine-grained custom permissions; API-key-level viewer/analyst/admin/owner roles, expiry and revocation are implemented. Tenant-level external AI consent and request-count budgets are implemented.
-- Distributed abuse detection, IP reputation controls and configurable per-route limits; egress firewall/DNS pinning and deletion audit retention.
-- Per-tenant token/currency usage metering, async external AI, provider failover and validated assistant citations.
-- Concurrency-safe insight refresh and full at-least-once/idempotency review under PostgreSQL process crashes, concurrent workers, and future external side effects remain pending; PR #7 addresses only the atomic database completion path described above.
-- POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
-- QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
-- PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available; encryption, off-site storage, scheduling, retention and verified restore drills remain outstanding.
-- Railway Infrastructure-as-Code defines managed PostgreSQL, API with Alembic pre-deploy migration/readiness check, database-backed worker, dashboard and customer portal. Railway owner onboarding, referral handoff, secret preservation, domain/CORS configuration and cost-approval runbook are documented; the dashboard links to the supplied referral offer. No live Railway project has been provisioned or deployed because owner account authentication and project approval are required. Local Agent credential vault, support registry/Telegram and scoped sync remain pending.
-- Verified backup/restore drills, managed encrypted off-site backups, dependency/secret scanning, security testing and production observability/alerts.
+### PR #13 — tenant deletion / worker races
+
+[PR #13](https://github.com/Talal16/-coffee-feedback-intelligence/pull/13) is open and unmerged. The change fixes the confirmed race where pending/retrying webhook deliveries could be claimed during tenant deletion, and adds PostgreSQL tests for both lock orderings of analysis jobs and webhook deliveries.
+
+- Latest reported CI: [run 47411418954](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47411418954), 6/6 jobs passed, 70 backend tests passed, Ruff and dashboard/customer portal/SDK/Docker/Railway checks passed.
+- The evidence is for that PR head. It is not evidence of a merged main change or production deletion recovery.
+- Still needed: PR review/merge and green CI for the resulting main head.
+
+## Remaining release gaps
+
+### P0 — before real customer onboarding
+
+- Complete a broader tenant isolation and IDOR review across API, database relationships, workers, webhooks, assistant, dashboard/browser and cache boundaries. Existing tests/reviews cover specific slices only.
+- Extend worker failure/retry/idempotency review beyond current lease and deletion race coverage, including process-crash windows and future external side effects.
+- Configure encrypted off-site backups, retention/scheduling and key recovery; perform and document an owner-approved production-like isolated restore drill. Existing disposable CI restore evidence is not production backup readiness.
+- Add dependency, secret and container security scanning, triage findings, and document any explicitly accepted risks.
+- Add actionable production monitoring, alerts and incident response procedures.
+- Run a synthetic end-to-end import → quality → worker → analysis → dashboard release smoke flow.
+- Review deletion recovery, retention, proxy trust, public endpoint abuse controls and production egress restrictions.
+
+### P1 — core workflow completeness
+
+- Human user identity, invitations, MFA, ownership transfer and custom fine-grained permissions.
+- Async external AI, provider failover, token/currency usage metering, and validated assistant citations.
+- QR survey customization, printable templates, accessibility and browser E2E coverage.
+- Issue/action verification and measured improvement outcomes.
+- POS-specific adapters, reconciliation and consent-aware downstream processing.
+
+### P2 — integrations and scale
+
+- Official OAuth connectors, provider-specific webhook adapters and resumable incremental cursors.
+- Async SDK, Local Agent credential vault/scoped sync, Drive/Sheets and additional authorized sources.
+- Complete Codex Business Owner setup: persist approved profile and workflow configuration, guide source consent/connector setup, and verify each setup step. The starter skill is documented in `.agents/skills/cfi-business-analyst/SKILL.md`; it is not a completed onboarding product.
+
+## Deployment status
+
+Railway IaC and local Docker workflows exist. No live Railway project, production deployment, paid resource provisioning, or customer-data import is recorded. Do not claim deployment or connector success without runtime evidence.
 
 ## Release gate
-Do not deploy production until current-head CI passes, backup/restore is verified, tenant isolation and worker crash/retry behavior are reviewed, public endpoints are rate-limited, secrets and dependencies are scanned, and end-to-end import → quality → worker → dashboard flows are tested.
 
+Do not deploy production or import real customer data until the current main head has passing CI; tenant isolation and worker failure/retry behavior have evidence-backed review; encrypted off-site backup/restore controls are verified; security scans are triaged; monitoring/incident response exists; and a synthetic end-to-end release flow passes. Require owner approval for paid resources, production changes, destructive actions and bulk imports.
 
-## In review — focused tenant-isolation regression slice
-- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/10
-- Added a two-tenant IDOR regression test for issue updates, customer consent changes, QR image access, outbound webhook delivery listing/retry, and API-key revocation.
-- Dashboard now clears tenant-scoped in-memory state when the API key changes, aborts the previous workspace load, and suppresses stale load/assistant/QR/export responses.
-- Added `docs/security/TENANT_ISOLATION_REVIEW.md` describing inspected routes, observed controls, limits and unresolved release risks.
-- CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47397502659 — all 6 jobs passed; 62 backend tests passed; Ruff passed; dashboard, customer portal, SDK, Docker and Railway IaC checks passed.
-- CI exposed an upstream dependency-range issue: unconstrained FastAPI resolved to 0.165.1, whose telemetry middleware failed against the resolved OpenTelemetry API during TestClient requests. Constraining FastAPI to the 0.115 minor line resolved it; CI now uses FastAPI 0.115.14 / Starlette 0.46.2.
-- This is a focused source review, not a complete tenant-isolation certification. Browser/cache boundaries, database-level tenant constraints, worker/deletion races, proxy trust, DNS rebinding and production configuration remain unverified.
+## Project execution board
 
-
-## Implemented — outbound webhook DNS pinning (PR #12)
-- Outbound delivery resolves the host immediately before sending and connects to a validated public IP literal.
-- Original hostname is retained for HTTP Host and TLS SNI/certificate verification.
-- Mixed public/private DNS answers are rejected; redirects and environment proxy inheritance remain disabled.
-- Added DNS pinning and mixed-answer regression tests plus docs/security/OUTBOUND_WEBHOOK_SSRF.md.
-- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
-- CI on the original PR head passed all 6 jobs, including 64 backend tests, Ruff, dashboard, customer portal, SDK, Docker and Railway IaC. The branch is being reconciled with the merged tenant-constraint changes; CI must be rerun on the reconciled head before merge.
-- Real external receiver interoperability and production egress controls remain staging tasks.
+See the [Sprint Plan](demo/SPRINT_PLAN.md) and [HTML Sprint Board](demo/sprint-board.html). Update the canonical [`sprints.json`](demo/sprints.json) in the same PR as each sprint's implementation. A sprint becomes complete only after acceptance evidence is reviewable and its code is merged to the intended base branch.

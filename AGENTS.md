@@ -22,6 +22,8 @@ Do not claim he authored every line; credit individual contributions from Git hi
 
 Read docs/CONTEXT_INDEX.md first; then only task-relevant role/architecture docs. Never claim tests, deployments, or connector success without evidence. See docs/agents/DEVELOPMENT_WORKFLOW.md.
 
+For business-owner discovery, tenant setup, or feedback-to-improvement planning, use the repository skill `.agents/skills/cfi-business-analyst/SKILL.md`. Keep owner approvals, source permissions, and verified outcomes explicit.
+
 ## Handover discipline
 - Read `docs/HANDOVER.md` before continuing work from another agent.
 - At the end of every non-trivial task, update `docs/HANDOVER.md` with branch/commit, scope, changed files, exact tests and outcomes, CI/PR links, deployment evidence, risks, and the next exact action.

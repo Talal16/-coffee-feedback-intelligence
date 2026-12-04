@@ -3,6 +3,8 @@
 Start here; load only relevant documents.
 
 - **Current project handover:** HANDOVER.md (read this when taking over work from another agent)
+- Project execution: demo/SPRINT_PLAN.md, demo/sprints.json, demo/sprint-board.html
+- Business-owner CFI setup: ../.agents/skills/cfi-business-analyst/SKILL.md
 - Product scope: PRODUCT.md, ROADMAP.md
 - Architecture/data flow: architecture/OVERVIEW.md, architecture/DATA_PIPELINE.md, architecture/DATA_MODEL.md
 - Collection: agents/DATA_COLLECTION_AGENT.md, integrations/CONNECTOR_POLICY.md
