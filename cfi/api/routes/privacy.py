@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.db.models import (
     AnalysisJob, AnalysisRun, BusinessBranch, BusinessProduct, CollectionRun,
-    Feedback, Issue, QRTarget, Tenant,
+    Feedback, Issue, PublicRateLimit, QRTarget, Tenant,
 )
 from cfi.db.session import get_db
 
@@ -83,6 +83,7 @@ def delete_tenant_data(
     for key, model in (
         ("analysis_jobs", AnalysisJob),
         ("analysis_runs", AnalysisRun),
+        ("rate_limit_buckets", PublicRateLimit),
         ("collection_runs", CollectionRun),
         ("issues", Issue),
         ("qr_targets", QRTarget),
