@@ -36,8 +36,12 @@ curl http://localhost:8000/api/v1/analysis/jobs/JOB_ID \
 - Dedupe keys are unique per tenant. Re-requesting a completed/failed key requeues the same job record.
 - Only deterministic baseline analysis is currently supported. External AI is not run by the worker.
 
+## Completion and delivery semantics
+
+Analysis result insertion and job acknowledgement are committed in the same database transaction. The completion update is conditional on the worker still owning the running lease; a worker that lost its lease cannot publish a stale result. A crash before commit leaves neither a completed job nor a committed analysis row, so the lease can be reclaimed and retried.
+
+This narrows the worker's duplicate-result window for database-backed analysis, but does not make every possible handler or external side effect exactly-once. Any future handler that performs external side effects must use a provider idempotency key or an outbox/inbox design.
+
 ## Production operations
 
 Docker Compose runs a one-shot migration service before the API and worker. For orchestrators, run `alembic upgrade head` as a release job before rolling out API/worker containers. Keep at least one worker replica running and alert on old pending jobs and terminal failures.
-
-This queue is a first production-oriented step, not a claim of exactly-once execution. Job handlers must remain idempotent because a worker can crash after performing work but before acknowledging completion.

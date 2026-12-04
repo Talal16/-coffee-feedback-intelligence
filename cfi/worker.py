@@ -5,10 +5,9 @@ import socket
 import time
 from uuid import uuid4
 
-from cfi.db.models import AnalysisRun
 from cfi.db.session import SessionLocal
 from cfi.services.analysis import analyze_validated_feedback
-from cfi.services.jobs import claim_job, fail_job, finish_job
+from cfi.services.jobs import claim_job, fail_job, finish_job_with_analysis
 from cfi.services.outbound_webhooks import deliver_one
 
 
@@ -21,21 +20,15 @@ def process_one(worker_id: str) -> bool:
         if job is None:
             return False
         job_id = job.id
+        tenant_id = job.tenant_id
         try:
             if job.job_type != "analysis.baseline":
                 raise ValueError("unsupported_job_type")
-            result = analyze_validated_feedback(db, job.tenant_id)
-            db.add(AnalysisRun(
-                id=str(uuid4()),
-                tenant_id=job.tenant_id,
-                status="completed",
-                provider="deterministic",
-                model="baseline-v1",
-                records_covered=result["records_covered"],
-                result=result,
-            ))
-            db.commit()
-            finish_job(db, job_id, worker_id)
+            result = analyze_validated_feedback(db, tenant_id)
+            # Persist the analysis result and acknowledge the lease in one
+            # transaction. If the lease was reclaimed while analysis ran, this
+            # worker is fenced out and cannot publish a stale result.
+            finish_job_with_analysis(db, job_id, worker_id, result)
         except Exception as exc:
             db.rollback()
             fail_job(db, job_id, worker_id, exc)
