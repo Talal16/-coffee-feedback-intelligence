@@ -9,7 +9,8 @@ Base path: `/api/v1`. Protected routes require `Authorization: Bearer <tenant-ap
 ## Feedback and ingestion
 - POST /feedback — create one feedback record; stable source IDs make retries idempotent.
 - GET /feedback?limit=50&offset=0 — tenant-scoped list.
-- POST /imports/csv — authorized CSV import; multipart file, max 5 MB, 10,000 rows; requires permissions_verified=true.
+- POST /imports/csv — authorized UTF-8 CSV import; multipart file, max 5 MB, 10,000 rows; requires permissions_verified=true.
+- POST /imports/xlsx — authorized XLSX import; first worksheet only, max 5 MB, 10,000 rows and 30 columns; formulas and macro-enabled files are rejected.
 - POST /collection/runs — register a source collection run; this registers a run only. Connector execution is not implemented.
 - POST /quality/validate — validate pending feedback and quarantine invalid records. Newly accepted records enqueue a deterministic baseline job.
 
@@ -43,7 +44,7 @@ Background jobs use a database-backed queue, retry policy and worker lease. Star
 - Sends selected recent feedback text, issue fields, and latest analysis to OpenAI. No arbitrary SQL or write tools.
 
 ## CSV format
-Required headers: `rating,text`. Supported optional columns: `external_id,branch_id,product_id,occurred_at`. Rating is 1–5. UTF-8/UTF-8-BOM supported. Raw row is retained for provenance.
+Required headers: `rating,text`. Supported optional columns: `external_id,branch_id,product_id,occurred_at`. Rating is 1–5. CSV supports UTF-8/UTF-8-BOM. XLSX reads the first worksheet and rejects formula cells, macros, duplicate/unsupported columns and oversized sheets. Raw row values are retained for provenance.
 
 ## Important limitations
 API keys are a bootstrap auth mechanism, not a complete identity/RBAC platform. Official OAuth connectors, rate limiting, webhook signature verification, API key rotation UI, tenant-level consent/budgets, full audit/observability and backup/restore drills remain required before production.
