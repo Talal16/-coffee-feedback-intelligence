@@ -147,8 +147,7 @@ For backup/restore verification:
 - Record evidence, limitations, exact commands, and cleanup.
 - Do not connect to or overwrite production data.
 
-For tenant isolation:
-- Build a route/resource matrix for every tenant-owned entity.
+For tenant isolation:- Build a route/resource matrix for every tenant-owned entity.
 - Test cross-tenant read/write attempts through API keys, webhook callbacks, worker jobs and assistant tools.
 - Include IDOR, stale/revoked keys, role escalation, cache-key collisions and retry/replay paths.
 - Fix only reproducible findings and add regression tests.
@@ -298,7 +297,6 @@ The repository's earlier implementation work is also represented in `main`:
 - PR #4 — core workflows, imports, jobs, catalog, webhooks, privacy, SDK, backup tooling and Railway IaC: merged into `main` on 2026-12-04. https://github.com/Talal16/-coffee-feedback-intelligence/pull/4
 
 The current implementation PRs #6–#12 were then merged into `main` as recorded in section 12. PR #5 is the open production-readiness tracking issue, not a code PR.
-
 ### Legacy branch disposition
 - `feat/cfi-foundation`: historical branch for merged PR #1; do not merge again.
 - `feat/cfi-core-platform`: historical branch for merged PR #2 and the closed/unmerged PR #3 work. Its current tree is divergent and older than `main`; do not merge wholesale.
@@ -311,3 +309,16 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Compared the legacy branches with `main`: they are divergent snapshots, not safe fast-forward candidates. Their historical code should not be force-merged over the newer main implementation.
 - Latest main CI after this handover reconciliation: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47405079064 — all 6 jobs passed.
 - Result: the merged earlier-agent work (PRs #1, #2, #4) plus the current continuation work (PRs #6–#12) are integrated in `main`. PR #3's unmerged branch is not separately merged because its core implementation is represented and evolved in the merged PR #4/main tree.
+
+### 2026-12-04 — PostgreSQL tenant deletion / worker claim race verification (PR #13)
+- Branch: `fix/tenant-deletion-worker-locking`.
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/13
+- Scope: verify both PostgreSQL row-lock orderings between tenant deletion and analysis-job claims.
+- Files changed: `tests/test_postgres_tenant_deletion_races.py`, `.github/workflows/ci.yml`, `docs/IMPLEMENTATION_STATUS.md`, `docs/operations/BACKGROUND_WORKERS.md`.
+- Tests: (1) worker row lock first — deletion waits and then observes the committed `running` job; (2) deletion row lock first — worker `SKIP LOCKED` cannot claim the job until deletion releases the lock.
+- Test safety: GitHub Actions provisions PostgreSQL 16.16 and the tests enforce a disposable `cfi_test` database on localhost/the CI service; all rows are synthetic.
+- First CI attempt exposed a test-fixture ordering bug (the synthetic job was flushed before its tenant row). Added an explicit flush after creating the tenant.
+- Final CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47410583353 — all 6 jobs passed; Python 68 passed tests; Ruff passed; dashboard, customer portal, SDK, Docker and Railway IaC passed.
+- No production database, live customer data, Railway project, or paid resource was used.
+- Limits: this verifies analysis-job row locking only. Webhook-delivery/deletion races, process-kill/retry recovery, external side-effect idempotency, full tenant-boundary review, encrypted off-site backups, security scanning, and monitoring remain open under issue #5.
+- Next exact action: extend the race suite to webhook deliveries and run the broader tenant resource/route matrix before moving to backup encryption/off-site retention.
