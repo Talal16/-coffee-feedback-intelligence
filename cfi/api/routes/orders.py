@@ -12,6 +12,7 @@ from cfi.db.models import BusinessBranch, BusinessProduct, Customer, Order, Orde
 from cfi.db.session import get_db
 from cfi.schemas.orders import CustomerConsentUpdate, CustomerCreate, OrderCreate
 from cfi.services.collection import ensure_tenant
+from cfi.services.audit import record_audit_event
 
 router = APIRouter(tags=["orders-customers"])
 CENT = Decimal("0.01")
@@ -37,6 +38,8 @@ def create_customer(payload: CustomerCreate,
         consent_updated_at=datetime.now(timezone.utc) if payload.consent_status != "unknown" else None,
     )
     db.add(row)
+    record_audit_event(db, principal.tenant_id, "customer.created", "customer", row.id,
+                       {"consent_status": row.consent_status})
     try:
         db.commit()
     except IntegrityError as exc:
@@ -64,6 +67,8 @@ def update_customer_consent(customer_id: str, payload: CustomerConsentUpdate,
         raise HTTPException(status_code=404, detail="Customer not found")
     row.consent_status = payload.consent_status
     row.consent_updated_at = datetime.now(timezone.utc)
+    record_audit_event(db, principal.tenant_id, "customer.consent_updated", "customer", row.id,
+                       {"consent_status": row.consent_status})
     db.commit()
     db.refresh(row)
     return _customer_view(row)
@@ -112,6 +117,9 @@ def create_order(payload: OrderCreate,
     )
     db.add(order)
     db.add_all(items)
+    record_audit_event(db, principal.tenant_id, "order.created", "order", order.id,
+                       {"currency": order.currency, "item_count": len(items),
+                        "total_amount": str(total)})
     try:
         db.commit()
     except IntegrityError as exc:
