@@ -11,6 +11,7 @@ from cfi.api.routes.governance import router as governance_router
 from cfi.api.routes.imports import router as imports_router
 from cfi.api.routes.jobs import router as jobs_router
 from cfi.api.routes.operations import router as operations_router
+from cfi.api.routes.orders import router as orders_router
 from cfi.api.routes.privacy import router as privacy_router
 from cfi.api.routes.webhooks import router as webhooks_router
 from cfi.api.routes.qr import router as qr_router
@@ -47,6 +48,7 @@ app.include_router(feedback_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
 app.include_router(catalog_router, prefix="/api/v1")
 app.include_router(operations_router, prefix="/api/v1")
+app.include_router(orders_router, prefix="/api/v1")
 app.include_router(privacy_router, prefix="/api/v1")
 app.include_router(webhooks_router, prefix="/api/v1")
 app.include_router(jobs_router, prefix="/api/v1")
