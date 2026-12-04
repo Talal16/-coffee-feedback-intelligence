@@ -9,7 +9,7 @@ from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.db.models import (
     AnalysisJob, AnalysisRun, BusinessBranch, BusinessProduct, CollectionRun,
     Feedback, Issue, PublicRateLimit, QRTarget, Tenant, TenantAISettings,
-    Customer, Order, OrderItem, AuditEvent,
+    Customer, Order, OrderItem, AuditEvent, WebhookEndpoint, WebhookDelivery,
 )
 from cfi.db.session import get_db
 
@@ -39,6 +39,8 @@ def export_tenant_data(
         ("orders", Order),
         ("order_items", OrderItem),
         ("audit_events", AuditEvent),
+        ("webhook_endpoints", WebhookEndpoint),
+        ("webhook_deliveries", WebhookDelivery),
     ]
     payload = {
         "schema_version": "1.0",
@@ -87,6 +89,8 @@ def delete_tenant_data(
 
     counts = {}
     for key, model in (
+        ("webhook_deliveries", WebhookDelivery),
+        ("webhook_endpoints", WebhookEndpoint),
         ("audit_events", AuditEvent),
         ("order_items", OrderItem),
         ("orders", Order),
