@@ -194,7 +194,24 @@ def create_issue(
     db: Session = Depends(get_db),
 ):
     ensure_tenant(db, principal.tenant_id)
-    issue = Issue(id=str(uuid4()), tenant_id=principal.tenant_id, **payload.model_dump())
+    evidence_ids = list(dict.fromkeys(payload.evidence_ids))
+    if evidence_ids:
+        matched = {
+            row.id for row in db.query(Feedback.id).filter(
+                Feedback.tenant_id == principal.tenant_id,
+                Feedback.id.in_(evidence_ids),
+            ).all()
+        }
+        if matched != set(evidence_ids):
+            raise HTTPException(
+                status_code=422,
+                detail="Every evidence ID must belong to this tenant",
+            )
+    issue = Issue(
+        id=str(uuid4()),
+        tenant_id=principal.tenant_id,
+        **{**payload.model_dump(), "evidence_ids": evidence_ids},
+    )
     db.add(issue)
     db.commit()
     db.refresh(issue)
