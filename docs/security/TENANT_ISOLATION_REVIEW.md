@@ -76,3 +76,8 @@ PR #10 also updates `apps/dashboard/src/App.tsx`:
 - assistant answers, QR image results and tenant exports are ignored if the key changes while those requests are in flight.
 
 This reduces accidental cross-tenant display in a shared browser session. It does not replace separate browser profiles, server-side authorization, or a broader browser/cache security review.
+
+
+## HTTP response caching follow-up (PR #17)
+
+The dashboard requests tenant data from stable API URLs while the bearer key can change during workspace switching. API responses did not set a cache policy, so a browser's private HTTP cache could retain a response. RFC 9111 distinguishes private from shared caches and does not automatically prohibit private caching of authenticated responses. PR #17 adds `Cache-Control: no-store` centrally to `/api/v1/` responses. This addresses HTTP response caching at the API boundary; it does not inspect service workers, browser extensions, screenshots, devtools, or future client-side persistence. See [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111.html).

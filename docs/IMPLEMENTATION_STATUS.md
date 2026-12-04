@@ -61,3 +61,11 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
 - CI on the original PR head passed all 6 jobs, including 64 backend tests, Ruff, dashboard, customer portal, SDK, Docker and Railway IaC. The branch is being reconciled with the merged tenant-constraint changes; CI must be rerun on the reconciled head before merge.
 - Real external receiver interoperability and production egress controls remain staging tasks.
+
+
+## In review — API response cache isolation (PR #17)
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/17
+- Every `/api/v1/` response now carries `Cache-Control: no-store`, covering tenant API data and anonymous QR submission responses.
+- This prevents browser and intermediary HTTP caches from retaining API response bodies across workspace/API-key switches. It is defense-in-depth; query scoping and authorization remain required.
+- Local verification: `tests/test_health.py` passed (2 tests), Ruff passed and `git diff --check` passed. PR CI is pending.
+- Broader browser storage/cache review remains open, including service workers, extensions and any future client-side persistence.

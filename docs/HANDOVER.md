@@ -5,7 +5,7 @@
 **Handover branch:** `main`  
 **Base branch:** `main`  
 **Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
-**Status:** PRs #6–#12 are merged into `main`. Latest main CI run #47404929194 passed all 6 jobs. No production deployment or live Railway provisioning was performed.
+**Status:** PRs #6–#12 are merged into `main`. PRs #13–#17 are open for review. CI passed all 6 jobs on PRs #13–#15; PRs #16–#17 CI is pending. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -311,3 +311,14 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Compared the legacy branches with `main`: they are divergent snapshots, not safe fast-forward candidates. Their historical code should not be force-merged over the newer main implementation.
 - Latest main CI after this handover reconciliation: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47405079064 — all 6 jobs passed.
 - Result: the merged earlier-agent work (PRs #1, #2, #4) plus the current continuation work (PRs #6–#12) are integrated in `main`. PR #3's unmerged branch is not separately merged because its core implementation is represented and evolved in the merged PR #4/main tree.
+
+
+## 14. Current continuation PRs — 2026-12-04
+
+- PR #13 — Tenant deletion/worker locking and handover correction: https://github.com/Talal16/-coffee-feedback-intelligence/pull/13. Latest revision CI passed all 6 jobs.
+- PR #14 — Arabic RTL sprint board and CFI Business Analyst onboarding skill: https://github.com/Talal16/-coffee-feedback-intelligence/pull/14. CI passed all 6 jobs. Its 9-sprint plan keeps S01 in review until #13 is integrated; do not mark it done early.
+- PR #15 — Webhook crash recovery, attempt-limit enforcement, lease-owner fencing, exception-message redaction, and at-least-once documentation: https://github.com/Talal16/-coffee-feedback-intelligence/pull/15. CI passed all 6 jobs in run https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47437716067; local Python suite had 70 passing tests.
+- PR #16 — Admin-only AI governance read access: https://github.com/Talal16/-coffee-feedback-intelligence/pull/16. Closes a confirmed role-matrix mismatch. Viewer and analyst can no longer inspect AI consent/budget settings. Four targeted tests passed locally; CI is pending.
+- PR #17 — `Cache-Control: no-store` on API responses: https://github.com/Talal16/-coffee-feedback-intelligence/pull/17. Local health checks and Ruff passed; CI is pending. This mitigates HTTP response caching during tenant workspace switches.
+- None of these PRs has been merged. Keep `main` as the stable base and only close sprints when review/acceptance evidence has been recorded in the board.
+- Remaining P0: broad tenant/role/cache/assistant audit; encrypted off-site backups and restore drill; dependency/secret/container scanning; monitoring and response runbook; synthetic end-to-end release journey; remaining production configuration and pilot approval.
