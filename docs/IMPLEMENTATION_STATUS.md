@@ -70,4 +70,12 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - CI now starts an ephemeral PostgreSQL 16.16 service for the Python job and sets `CFI_TEST_POSTGRES_URL`; the tests are skipped outside that explicit test-database configuration.
 - The review exposed a real webhook race: deletion previously locked only deliveries already marked `delivering`, leaving pending/retrying rows claimable by the sender while deletion proceeded. The deletion path now locks **all** tenant webhook deliveries before checking for active sends. PostgreSQL tests cover both lock orderings for analysis jobs and outbound webhook deliveries. This does not certify process-kill recovery, external side-effect idempotency, or every resource in the full deletion workflow; those remain open under issue #5.
 - Latest PR head includes both analysis-job and webhook-delivery lock orderings. CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47411418954 — all 6 jobs passed; Python reported 70 passed tests; Ruff, dashboard, customer portal, SDK, Docker, and Railway IaC passed.
-- PR #13 remains open and unmerged. This evidence applies to the PR head and does not certify production deletion recovery, process-kill/retry behavior, receiver-side idempotency, or every tenant-owned resource.
+- PR #13 was merged into `main` on 2026-12-05. This evidence does not certify production deletion recovery, process-kill/retry behavior, receiver-side idempotency, or every tenant-owned resource.
+
+
+## In review — webhook crash recovery and lease fencing (PR #15)
+- Expired webhook delivery leases are recovered only while attempts remain; exhausted deliveries become terminally failed after a worker crash.
+- Success and failure acknowledgements are conditional on the current `locked_by` owner, preventing stale workers from overwriting the active worker's delivery state.
+- Transport exceptions persist only their class name so exception text cannot copy sensitive URL query parameters into delivery history.
+- Outbound delivery is at-least-once; receivers should deduplicate by stable `X-CFI-Delivery`.
+- Previous PR head passed all 6 CI jobs. PR #15 has been synchronized with the PR #13 merge; current-head CI must pass before merge.

@@ -5,7 +5,7 @@
 **Handover branch:** `main`  
 **Base branch:** `main`  
 **Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
-**Status:** PRs #6–#12 are merged into `main`. Latest main CI run #47404929194 passed all 6 jobs. No production deployment or live Railway provisioning was performed.
+**Status:** PRs #6–#13 are merged into `main`. PRs #14–#20 remain open; PR #15 is being synchronized with the new main head after the #13 merge, then its CI must be rerun. PR #19 passed 7/7 jobs. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -340,3 +340,14 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Validation: documentation-only correction; `git diff --check` passed. CI will rerun after the update is pushed to the PR #13 head.
 - Production/customer data: none used; no deployment or paid resources.
 - Next exact action: validate the diff and push the documentation correction to PR #13, then confirm the resulting CI run.
+
+
+## 15. Webhook crash recovery and lease fencing — PR #15
+
+- Branch: `codex/webhook-crash-retry-limit`, synchronized with the merged PR #13 changes in `main`.
+- Expired outbound-delivery leases are recovered under the bounded attempt policy; exhausted deliveries become terminally failed.
+- Delivery success/failure updates are conditional on the current `locked_by` owner, preventing stale workers from overwriting a reclaimed delivery.
+- Transport exception text is not persisted, avoiding leakage of sensitive endpoint URL query parameters.
+- Outbound delivery is at-least-once; receivers should deduplicate on stable `X-CFI-Delivery`.
+- Previous head passed all 6 CI jobs. A merge conflict with PR #13 required syncing this branch; rerun CI on the synchronized head before merge.
+- No external receiver was contacted. PostgreSQL lease-failure coverage is being added in stacked PR #20.

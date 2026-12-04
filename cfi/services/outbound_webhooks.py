@@ -112,17 +112,33 @@ def enqueue_event(db: Session, tenant_id: str, event_type: str, data: dict) -> i
 
 def claim_delivery(db: Session, worker_id: str) -> WebhookDelivery | None:
     now = datetime.now(timezone.utc)
-    query = db.query(WebhookDelivery).filter(
-        (
-            WebhookDelivery.status.in_(["pending", "retrying"])
-            & (WebhookDelivery.available_at <= now)
-        ) | (
-            (WebhookDelivery.status == "delivering")
-            & (WebhookDelivery.locked_at < now - timedelta(seconds=LEASE_SECONDS))
+    expired = (
+        db.query(WebhookDelivery)
+        .filter(
+            WebhookDelivery.status == "delivering",
+            WebhookDelivery.locked_at < now - timedelta(seconds=LEASE_SECONDS),
         )
+        .with_for_update(skip_locked=True)
+        .all()
+    )
+    for row in expired:
+        row.locked_at = None
+        row.locked_by = None
+        if row.attempts >= row.max_attempts:
+            row.status = "failed"
+            row.last_error = "WorkerLeaseExpired"
+        else:
+            row.status = "retrying"
+            row.available_at = now
+    db.flush()
+
+    query = db.query(WebhookDelivery).filter(
+        WebhookDelivery.status.in_(["pending", "retrying"]),
+        WebhookDelivery.available_at <= now,
     ).order_by(WebhookDelivery.available_at, WebhookDelivery.created_at)
     row = query.with_for_update(skip_locked=True).first()
     if row is None:
+        db.commit()
         return None
     row.status = "delivering"
     row.locked_at = now
@@ -133,18 +149,49 @@ def claim_delivery(db: Session, worker_id: str) -> WebhookDelivery | None:
     return row
 
 
-def _record_failure(db: Session, row: WebhookDelivery, error: str, status_code: int | None) -> None:
-    row.last_error = error[:500]
-    row.last_status_code = status_code
-    row.locked_at = None
-    row.locked_by = None
+def _record_failure(
+    db: Session,
+    row: WebhookDelivery,
+    worker_id: str,
+    error: str,
+    status_code: int | None,
+) -> bool:
+    values = {
+        "last_error": error[:500],
+        "last_status_code": status_code,
+        "locked_at": None,
+        "locked_by": None,
+        "updated_at": datetime.now(timezone.utc),
+    }
     if row.attempts >= row.max_attempts:
-        row.status = "failed"
+        values["status"] = "failed"
     else:
-        row.status = "retrying"
+        values["status"] = "retrying"
         delay = min(MAX_RETRY_SECONDS, 2 ** min(row.attempts, 10))
-        row.available_at = datetime.now(timezone.utc) + timedelta(seconds=delay)
+        values["available_at"] = datetime.now(timezone.utc) + timedelta(seconds=delay)
+    updated = db.query(WebhookDelivery).filter_by(
+        id=row.id, status="delivering", locked_by=worker_id
+    ).update(values, synchronize_session=False)
     db.commit()
+    return updated == 1
+
+
+def _record_success(db: Session, delivery_id: str, worker_id: str, status_code: int) -> bool:
+    updated = db.query(WebhookDelivery).filter_by(
+        id=delivery_id, status="delivering", locked_by=worker_id
+    ).update(
+        {
+            "status": "succeeded",
+            "last_status_code": status_code,
+            "last_error": None,
+            "locked_at": None,
+            "locked_by": None,
+            "updated_at": datetime.now(timezone.utc),
+        },
+        synchronize_session=False,
+    )
+    db.commit()
+    return updated == 1
 
 
 def deliver_one(db: Session, worker_id: str) -> bool:
@@ -155,11 +202,7 @@ def deliver_one(db: Session, worker_id: str) -> bool:
         id=row.endpoint_id, tenant_id=row.tenant_id, active=True
     ).first()
     if endpoint is None:
-        row.status = "failed"
-        row.last_error = "endpoint_disabled_or_deleted"
-        row.locked_at = None
-        row.locked_by = None
-        db.commit()
+        _record_failure(db, row, worker_id, "endpoint_disabled_or_deleted", None)
         return True
     try:
         destination = resolve_destination(endpoint.url)
@@ -187,18 +230,19 @@ def deliver_one(db: Session, worker_id: str) -> bool:
             timeout=10.0, follow_redirects=False, trust_env=False, http2=False
         ) as client:
             response = client.send(request)
-        row.last_status_code = response.status_code
         if 200 <= response.status_code < 300:
-            row.status = "succeeded"
-            row.last_error = None
-            row.locked_at = None
-            row.locked_by = None
-            db.commit()
+            _record_success(db, row.id, worker_id, response.status_code)
         else:
-            _record_failure(db, row, f"receiver_http_{response.status_code}", response.status_code)
+            _record_failure(
+                db, row, worker_id, f"receiver_http_{response.status_code}", response.status_code
+            )
     except Exception as exc:
         db.rollback()
-        current = db.query(WebhookDelivery).filter_by(id=row.id).first()
+        current = db.query(WebhookDelivery).filter_by(
+            id=row.id, status="delivering", locked_by=worker_id
+        ).first()
         if current is not None:
-            _record_failure(db, current, f"{type(exc).__name__}: {exc}", None)
+            # Exception messages can contain the configured destination URL,
+            # including sensitive query parameters. Persist only the class.
+            _record_failure(db, current, worker_id, type(exc).__name__, None)
     return True
