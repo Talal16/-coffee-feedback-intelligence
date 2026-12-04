@@ -21,7 +21,7 @@ MAX_RETRY_SECONDS = 3600
 SUPPORTED_EVENTS = {
     "branch.created", "branch.updated", "product.created", "product.updated",
     "issue.created", "issue.updated", "customer.created", "customer.consent_updated",
-    "order.created", "ai_governance.updated",
+    "order.created", "ai_governance.updated", "api_key.created", "api_key.revoked",
 }
 
 
