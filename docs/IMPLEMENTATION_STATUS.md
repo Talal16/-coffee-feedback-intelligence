@@ -27,6 +27,15 @@ PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. Its PR C
 - CI run [47345430450](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47345430450) passed all six jobs; Python reports 63 passed tests and Ruff passed.
 - This narrows the duplicate-result crash window for the deterministic database-backed analysis handler. It is not a claim of exactly-once processing for all handlers or external side effects.
 
+## In review — PR #8 (stacked on PR #7)
+[PR #8: PostgreSQL worker concurrency and lease tests](https://github.com/Talal16/-coffee-feedback-intelligence/pull/8) adds real PostgreSQL integration coverage, rather than relying on SQLite for locking semantics:
+- Two concurrent workers claim two pending jobs and must receive distinct rows through PostgreSQL `SKIP LOCKED`.
+- An expired lease is reclaimed by a new worker and increments the attempt counter.
+- A worker whose lease was reassigned is fenced from persisting a stale result; the current owner can complete exactly one analysis row.
+- CI provisions an isolated PostgreSQL 16 service for the Python job. CI run [47346161026](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47346161026) passed all six jobs; backend pytest reports 66 passed (including all 3 PostgreSQL integration tests) and Ruff passed.
+- PR #8 targets PR #7's branch intentionally. Merge #7 first, then retarget #8 to `main`.
+- These tests verify selected queue concurrency and lease paths; they are not a full production load test or proof of all failure modes.
+
 ## Remaining production gaps
 - Official OAuth connectors, provider-specific webhook adapters/verification and incremental connector cursors. Generic signed inbound and tenant-configured outbound webhook transports plus a synchronous Python SDK are implemented; receiver-specific adapters and async SDK remain pending.
 - Human user identity, invitations, MFA, ownership transfer and fine-grained custom permissions; API-key-level viewer/analyst/admin/owner roles, expiry and revocation are implemented. Tenant-level external AI consent and request-count budgets are implemented.

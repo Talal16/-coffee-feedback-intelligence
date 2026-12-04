@@ -6,6 +6,22 @@ on:
 jobs:
   python:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: cfi_test
+          POSTGRES_USER: cfi
+          POSTGRES_PASSWORD: cfi-test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cfi -d cfi_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      CFI_TEST_POSTGRES_URL: postgresql+psycopg://cfi:cfi-test-password@localhost:5432/cfi_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
