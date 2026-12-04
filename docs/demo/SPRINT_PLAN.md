@@ -2,14 +2,15 @@
 
 This plan turns the verified project state and remaining release gates into reviewable delivery slices. The live board is [sprint-board.html](sprint-board.html); its canonical, reviewable data is [sprints.json](sprints.json). Sprints are ordered by risk and product dependency. Parallel work can move forward when it does not bypass a security gate.
 
-## Current position (2026-12-05)
+## Current position (2026-12-04)
 
 - Core platform work from PRs #1, #2, #4, and #6–#12 is recorded as merged in `main`.
-- Sprint S01, PR #13, is in review. Its current head has reported green CI (6/6 jobs and 70 backend tests) and covers analysis/webhook deletion lock races. It is not merged yet.
+- Sprint S01, PR #13, is in review. Its latest reported CI run passed 6/6 jobs and covers analysis/webhook deletion lock races. It is not merged yet.
+- Sprint S02 has started in parallel on isolated P0 slices that do not bypass the S01 merge gate: PR #15 (webhook crash recovery/fencing), PR #16 (AI governance RBAC), and PR #17 (API response cache isolation). CI passed 6/6 on all three; all remain open for review. The full route/resource audit and PostgreSQL failure-injection remain open.
 - The P0 production readiness issue remains open. A PR's green checks are evidence for that PR revision, not production readiness.
 - No live deployment, paid infrastructure provisioning, or real customer/Cilantro data import is part of this plan.
 
-The fetched local `main` snapshot is `6d60bd4`. PR #13 was confirmed open on GitHub on 2026-12-05; refresh the PR before changing its status.
+The fetched local `main` snapshot is `6d60bd4`. PR #13 was confirmed open on GitHub on 2026-12-04; refresh the PR before changing its status.
 
 ## Delivery slices
 

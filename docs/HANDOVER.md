@@ -314,14 +314,16 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 
 ## 14. Sprint board, Business Analyst setup and latest continuation
 
-### 2026-12-05 — Sprint board / CFI Business Analyst foundation
+### 2026-12-04 — Sprint board / CFI Business Analyst foundation
 - Branch / commit: `codex/sprint-board-business-analyst-demo`, based on fetched `main` commit `6d60bd4`.
 - Scope: add a Jira-like HTML sprint board, canonical sprint manifest and acceptance plan; add a repository Business Analyst skill for business-owner setup; reconcile implementation status with merged PR history and open PR #13.
 - Files changed: `docs/demo/sprint-board.html`, `docs/demo/sprints.json`, `docs/demo/SPRINT_PLAN.md`, `.agents/skills/cfi-business-analyst/SKILL.md`, `AGENTS.md`, `CODEX.md`, `README.md`, `docs/CONTEXT_INDEX.md`, `docs/agents/DEVELOPMENT_WORKFLOW.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/HANDOVER.md`.
 - Checks: skill creator validator passed; `sprints.json` parsed; inline board JavaScript parsed; `git diff --check` passed with only Git's LF→CRLF advisory. No repository test suite was run. Local Playwright preview rendered the Arabic board and showed S00 complete, S01 review at 75%, and 8 remaining sprints; checklist interaction updated it locally, then browser state was reset. Screenshot: `output/playwright/cfi-sprint-board.png` (ignored by Git).
-- PR / CI: [PR #14](https://github.com/Talal16/-coffee-feedback-intelligence/pull/14), branch head `2414b7d793fe3fd118487b7da47a5bb9aa774ba1`; CI [run 47435416898](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47435416898) passed 6/6 jobs (Python, dashboard, customer portal, SDK, Docker, Railway IaC).
-- Sprint state: S00 platform work is recorded merged; S01 PR #13 was confirmed open for review on 2026-12-05, not merged. Its latest reported CI run passed 6/6 jobs and 70 backend tests: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47411418954.
+- PR / CI: [PR #14](https://github.com/Talal16/-coffee-feedback-intelligence/pull/14), latest branch head `a984684adfb36f0b3d6b7f046063faa2ce3eab95`; CI [run 47435809856](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47435809856) passed 6/6 jobs (Python, dashboard, customer portal, SDK, Docker, Railway IaC).
+- Sprint state: S00 platform work is recorded merged; S01 PR #13 remains open for review, not merged. Latest CI [run 47436145873](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47436145873) passed 6/6 jobs.
 - Board behavior: reads `docs/demo/sprints.json`; checklist progress is calculated from completed acceptance items; status edits persist in browser local storage and export JSON. The browser cannot write GitHub or the repository manifest.
 - Business onboarding: the skill guides discovery and owner approvals after clone; tenant provisioning, OAuth connectors, setup progress UI and verified source execution remain planned work.
 - Cilantro boundary: a future private fork is owner-controlled and must contain no private customer material in this public repo. No fork, customer-data import, production deployment or paid provisioning occurred.
-- Next exact action: continue the P0 tenant/worker boundary review as a separate change while PRs #13 and #14 remain unmerged; do not call either sprint complete until its merge evidence is recorded.
+- S02 update: independent review work began in parallel with S01 because the slices do not bypass the deletion gate. PRs #15–#17 all have green 6/6 CI. S02 remains in progress pending full tenant/resource coverage, assistant review, PostgreSQL crash injection, and remaining proxy/egress checks.
+- The manifest now records S01 at 75% and S02 active at 43% (three of seven implementation/checklist items verified on green PR heads). All PRs remain open for review. The board saves user edits locally and exports JSON; repository progress requires a reviewed manifest change.
+- Next exact action: continue S02 tenant/worker boundary review while PRs #13–#17 remain unmerged; do not call S01 or S02 complete until acceptance evidence and required merge evidence are recorded.

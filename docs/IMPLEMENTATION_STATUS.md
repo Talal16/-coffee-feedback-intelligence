@@ -19,9 +19,16 @@ This file records repository implementation status. A merged change and CI evide
 
 [PR #13](https://github.com/Talal16/-coffee-feedback-intelligence/pull/13) is open and unmerged. The change fixes the confirmed race where pending/retrying webhook deliveries could be claimed during tenant deletion, and adds PostgreSQL tests for both lock orderings of analysis jobs and webhook deliveries.
 
-- Latest reported CI: [run 47411418954](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47411418954), 6/6 jobs passed, 70 backend tests passed, Ruff and dashboard/customer portal/SDK/Docker/Railway checks passed.
+- Latest reported CI: [run 47436145873](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47436145873), 6/6 jobs passed. This handover correction commit reran the workflow; see the run for job-level test counts.
 - The evidence is for that PR head. It is not evidence of a merged main change or production deletion recovery.
 - Still needed: PR review/merge and green CI for the resulting main head.
+
+### Sprint S02 — active P0 boundary and worker slices
+
+- [PR #15](https://github.com/Talal16/-coffee-feedback-intelligence/pull/15) fixes bounded webhook crash recovery, fences stale-worker acknowledgements, redacts exception text, and documents at-least-once delivery. Latest CI passed 6/6 jobs; local backend suite passed 70 tests.
+- [PR #16](https://github.com/Talal16/-coffee-feedback-intelligence/pull/16) requires admin for AI governance reads, aligning code with the role matrix. Viewer and analyst denials and admin access are covered; CI [run 47438097301](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47438097301) passed all 6 jobs.
+- [PR #17](https://github.com/Talal16/-coffee-feedback-intelligence/pull/17) sets `Cache-Control: no-store` for API responses to reduce cross-workspace browser/intermediary cache reuse; CI [run 47438487613](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47438487613) passed all 6 jobs.
+- All three remain open and unmerged. Remaining S02 work includes the complete route/resource/role matrix, assistant context review, PostgreSQL crash injection/receiver dedupe evidence, proxy trust and operational egress review.
 
 ## Remaining release gaps
 
