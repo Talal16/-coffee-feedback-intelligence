@@ -85,8 +85,14 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - PR #16 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
 
 
+## Implemented — API response cache isolation (PR #17)
+- All `/api/v1/` responses receive `Cache-Control: no-store` to prevent reuse of tenant-scoped API responses across browser or intermediary caches.
+- This is defense in depth and does not replace tenant authorization/filtering.
+- PR #17 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
+
+
 ## In review — PostgreSQL webhook worker recovery tests (PR #20)
 - Adds PostgreSQL-only tests for expired-lease recovery, terminal failure at the attempt limit, and concurrent workers claiming distinct deliveries with `SKIP LOCKED`.
 - CI runs the backend suite against SQLite fixtures plus a dedicated PostgreSQL 16.16 `cfi_test` service for row-lock tests.
 - Outbound webhook semantics remain at-least-once; receivers must deduplicate with the stable `X-CFI-Delivery` ID. The tests do not contact an external receiver.
-- Local backend suite after syncing PRs #13 and #15: 77 passed with PostgreSQL 16.16; Ruff passed. PR #20 current-head CI must pass after synchronization with PR #16.
+- Local backend suite after syncing PRs #13, #15, #16 and #17: 77 passed with PostgreSQL 16.16; Ruff passed. Current-head CI is pending.
