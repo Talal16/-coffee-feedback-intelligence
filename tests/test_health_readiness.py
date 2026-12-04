@@ -34,7 +34,6 @@ def test_readiness_reports_database_and_aggregate_queue_counts():
 
 
 def test_metrics_are_disabled_by_default(monkeypatch):
-    from cfi.api.routes import health
     from cfi.core.config import Settings
 
     monkeypatch.setattr("cfi.api.routes.health.get_settings", lambda: Settings(cfi_metrics_enabled=False))
