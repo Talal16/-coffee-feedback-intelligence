@@ -10,7 +10,7 @@ import {
 
 const repository = "Talal16/-coffee-feedback-intelligence";
 
-export default defineRailway((ctx) => {
+export default defineRailway(() => {
   const db = postgres("cfi-postgres");
   const rootSource = github(repository, { branch: "main" });
   const dashboardSource = github(repository, {
