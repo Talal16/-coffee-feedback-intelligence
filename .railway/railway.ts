@@ -22,8 +22,8 @@ export default defineRailway(() => {
     rootDirectory: "apps/customer-portal",
   });
 
-  // Secrets are provisioned by the owner in Railway before applying this plan.
-  // preserve() deliberately prevents IaC from overwriting or printing their values.
+  // The first approved apply creates the services. The owner then provisions secrets
+  // in Railway; subsequent plans preserve them without printing or overwriting values.
   const backendEnvironment = {
     APP_ENV: "production",
     DATABASE_URL: db.env.DATABASE_URL,
