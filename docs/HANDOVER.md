@@ -5,7 +5,7 @@
 **Handover branch:** `main`  
 **Base branch:** `main`  
 **Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
-**Status:** PRs #6–#13 and #15–#17 are merged into `main`. PRs #14 and #18–#20 remain open. PR #15 passed 6/6, PR #16 passed 6/6, PR #17 passed 6/6, and PR #19 passed 7/7 on their current PR heads. No production deployment or live Railway provisioning was performed.
+**Status:** PRs #6–#13 and #15–#18 are merged into `main`. PRs #14, #19 and #20 remain open. PRs #15–#18 passed all required CI jobs on synchronized heads; PR #19 passed 7/7. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -357,20 +357,26 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 ## 16. AI governance role boundary — PR #16
 
 - AI governance settings reads and updates require admin role; viewer and analyst keys are denied.
-- PR #16 was merged into `main` on 2026-12-05 after all 6 CI jobs passed on its synchronized head.
+- PR #16 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
 
 
 ## 17. API response cache boundary — PR #17
 
 - Adds `Cache-Control: no-store` to `/api/v1/` responses to prevent private tenant responses being reused by browser or intermediary caches across API-key/workspace switches.
 - This is defense in depth; authenticated resource filtering remains the primary tenant boundary.
-- PR #17 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
+- Synchronized head CI passed all 6 jobs; PR #17 was merged into `main` on 2026-12-05.
 
 
-## 18. PostgreSQL webhook worker recovery races — PR #20
+## 18. Assistant validated-evidence boundary — PR #18
+
+- The read-only assistant supplies only feedback with `quality_status="validated"` belonging to the authenticated tenant.
+- A mocked-provider regression test verifies pending, quarantined, and foreign-tenant feedback is excluded and supplied text is treated as untrusted content.
+- PR #18 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
+
+
+## 19. PostgreSQL webhook worker recovery races — PR #20
 
 - Adds disposable `cfi_test` PostgreSQL coverage for expired webhook lease recovery/attempt increments, terminal failure at the retry limit, and two simultaneous workers claiming distinct deliveries.
 - CI provisions PostgreSQL 16.16 for the backend job; SQLite tests alone do not prove `FOR UPDATE` / `SKIP LOCKED` behavior.
-- Local backend suite after syncing with PRs #13, #15, #16 and #17: 77 passed with PostgreSQL 16.16; Ruff passed. Pytest reported 92 upstream deprecation warnings on Python 3.14.6.
-- Webhook delivery remains at-least-once; receiver deduplication by `X-CFI-Delivery` is required. No external endpoint was contacted.
-- PR #20 current-head CI is pending after sync with PR #17.
+- Local backend suite after sync with PRs #13 and #15–#18: 78 passed with PostgreSQL 16.16; Ruff passed. Pytest reported 92 upstream Starlette/FastAPI deprecation warnings on Python 3.14.6. Webhook delivery remains at-least-once and receivers must deduplicate by `X-CFI-Delivery`.
+- No external endpoint, production database or customer data was used.

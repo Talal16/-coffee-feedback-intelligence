@@ -91,8 +91,14 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - PR #17 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
 
 
+## Implemented — assistant validated-evidence boundary (PR #18)
+- Assistant context includes only `validated` feedback for the authenticated tenant; pending, quarantined and foreign-tenant records are excluded.
+- Provider-mocked tests verify the evidence boundary and mark feedback as untrusted data. No external AI provider is called.
+- PR #18 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
+
+
 ## In review — PostgreSQL webhook worker recovery tests (PR #20)
 - Adds PostgreSQL-only tests for expired-lease recovery, terminal failure at the attempt limit, and concurrent workers claiming distinct deliveries with `SKIP LOCKED`.
 - CI runs the backend suite against SQLite fixtures plus a dedicated PostgreSQL 16.16 `cfi_test` service for row-lock tests.
 - Outbound webhook semantics remain at-least-once; receivers must deduplicate with the stable `X-CFI-Delivery` ID. The tests do not contact an external receiver.
-- Local backend suite after syncing PRs #13, #15, #16 and #17: 77 passed with PostgreSQL 16.16; Ruff passed. Current-head CI is pending.
+- Local backend suite after sync with PRs #13 and #15–#18: 78 passed with PostgreSQL 16.16; Ruff passed. Current-head CI is pending after PR #18 sync.

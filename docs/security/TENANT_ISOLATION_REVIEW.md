@@ -85,3 +85,8 @@ The dashboard requests tenant data from stable API URLs while the bearer key can
 ## Role-boundary follow-up (PR #16)
 
 Reviewing the documented API-key role matrix against the shared authorization dependency found that `GET /api/v1/governance/ai` was not included in the admin-only read routes. Tenant isolation was intact, but a viewer or analyst could inspect the tenant's external-AI consent and request-budget settings despite AI governance being an admin capability in `API_KEYS_AND_ROLES.md`. PR #16 adds the centralized admin gate and managed-key regression coverage for viewer, analyst and admin. This follow-up does not complete the broader tenant-isolation review or certify all route/role combinations.
+
+
+## Assistant validated-evidence boundary (PR #18)
+
+The assistant now supplies only feedback rows with `quality_status="validated"` filtered by the authenticated tenant ID. A provider-mocked regression test checks that pending, quarantined, and foreign-tenant feedback is not included in the prompt, and that returned feedback text is treated as untrusted content. The assistant remains read-only; this focused test does not certify all prompt-injection or provider failure cases.
