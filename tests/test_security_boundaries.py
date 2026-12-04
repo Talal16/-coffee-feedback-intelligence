@@ -16,11 +16,12 @@ def test_production_auth_rejects_development_fallback(monkeypatch):
         lambda: Settings(app_env="production", cfi_tenant_api_keys="tenant-a=secret-a"),
     )
     with pytest.raises(Exception) as error:
-        get_tenant_principal(None)
+        get_tenant_principal(None, None)
     assert getattr(error.value, "status_code", None) == 401
 
     with pytest.raises(Exception) as error:
         get_tenant_principal(
+            None,
             HTTPAuthorizationCredentials(scheme="Bearer", credentials="dev-tenant-key")
         )
     assert getattr(error.value, "status_code", None) == 401
@@ -36,6 +37,7 @@ def test_tenant_key_maps_only_to_configured_tenant(monkeypatch):
         lambda: Settings(app_env="production", cfi_tenant_api_keys="tenant-a=secret-a,tenant-b=secret-b"),
     )
     principal = get_tenant_principal(
+        None,
         HTTPAuthorizationCredentials(scheme="Bearer", credentials="secret-b")
     )
     assert principal == TenantPrincipal(tenant_id="tenant-b")
