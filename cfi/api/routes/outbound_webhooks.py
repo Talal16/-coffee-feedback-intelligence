@@ -1,4 +1,5 @@
 """Tenant-managed outbound webhook subscriptions and delivery history."""
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -126,7 +127,7 @@ def retry_delivery(
         raise HTTPException(status_code=409, detail="Only failed or retrying deliveries can be requeued")
     row.status = "pending"
     row.attempts = 0
-    row.available_at = __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
+    row.available_at = datetime.now(timezone.utc)
     row.locked_at = None
     row.locked_by = None
     row.last_error = None
