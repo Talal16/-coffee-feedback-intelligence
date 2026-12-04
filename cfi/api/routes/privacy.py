@@ -86,6 +86,9 @@ def delete_tenant_data(
 
     counts = {}
     for key, model in (
+        ("order_items", OrderItem),
+        ("orders", Order),
+        ("customers", Customer),
         ("analysis_jobs", AnalysisJob),
         ("analysis_runs", AnalysisRun),
         ("rate_limit_buckets", PublicRateLimit),
