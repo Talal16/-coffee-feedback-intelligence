@@ -62,6 +62,7 @@ export default function App() {
       const insightResponse = await i.json();
       setInsight(insightResponse.analysis);
       if (insightResponse.analysis_status === "queued") setAnalysisStatus(`Baseline analysis queued · ${insightResponse.job_id || "waiting for worker"}`);
+      else if (insightResponse.analysis_status === "fresh") setAnalysisStatus("");
       setIssues(await a.json());
       setBranches(await b.json());
       setProducts(await p.json());
