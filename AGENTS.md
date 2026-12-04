@@ -22,6 +22,12 @@ Do not claim he authored every line; credit individual contributions from Git hi
 
 Read docs/CONTEXT_INDEX.md first; then only task-relevant role/architecture docs. Never claim tests, deployments, or connector success without evidence. See docs/agents/DEVELOPMENT_WORKFLOW.md.
 
+## Handover discipline
+- Read `docs/HANDOVER.md` before continuing work from another agent.
+- At the end of every non-trivial task, update `docs/HANDOVER.md` with branch/commit, scope, changed files, exact tests and outcomes, CI/PR links, deployment evidence, risks, and the next exact action.
+- Keep implementation status and roadmap synchronized with verified shipped work only. A planned or documented feature is not automatically implemented.
+- Do not report a push, test, CI pass, PR, or deployment unless the corresponding tool/result confirms it.
+
 ## Railway deployment
 - Railway is the preferred managed-hosting path. Read `docs/operations/RAILWAY.md` and `docs/agents/RAILWAY_DEPLOYMENT_AGENT.md` before any Railway work.
 - Use the version-controlled Infrastructure-as-Code definition in `.railway/railway.ts`; do not add deprecated `railway.json` / `railway.toml` files for new services.
