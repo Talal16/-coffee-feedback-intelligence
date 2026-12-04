@@ -22,6 +22,8 @@ export default function App() {
   const [analysisConsent, setAnalysisConsent] = useState(false);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [analysisStatus, setAnalysisStatus] = useState("");
+  const [analysisJobId, setAnalysisJobId] = useState("");
+  const [analysisJobStatus, setAnalysisJobStatus] = useState("");
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [importAuthorized, setImportAuthorized] = useState(false);
   const [sourceMessage, setSourceMessage] = useState("");
@@ -64,6 +66,43 @@ export default function App() {
     setAnalysisLoading(true); setAnalysisStatus(""); setError("");
     try { const response=await fetch(`${API}/analysis/run`,{method:"POST",headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({confirm_external_processing:useGemini})}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Analysis failed."); setAnalysisStatus(`Analysis completed using ${result.provider} · ${result.records_covered} records`); await load(); }
     catch(e){setError(e instanceof Error?e.message:"Analysis failed.");} finally{setAnalysisLoading(false);}
+  }
+
+  async function queueBaselineAnalysis() {
+    if (!apiKey.trim()) return;
+    setAnalysisLoading(true); setAnalysisStatus(""); setError("");
+    try {
+      const response = await fetch(`${API}/analysis/jobs`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}` }
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not queue analysis.");
+      setAnalysisJobId(result.job_id);
+      setAnalysisJobStatus(result.status);
+      setAnalysisStatus(`Background analysis job ${result.status} · ${result.job_id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not queue analysis.");
+    } finally {
+      setAnalysisLoading(false);
+    }
+  }
+
+  async function refreshAnalysisJob() {
+    if (!apiKey.trim() || !analysisJobId) return;
+    try {
+      const response = await fetch(`${API}/analysis/jobs/${encodeURIComponent(analysisJobId)}`, {
+        headers: { Authorization: `Bearer ${apiKey}` }
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not read analysis job.");
+      setAnalysisJobStatus(result.status);
+      setAnalysisStatus(`Background analysis job ${result.status} · attempt ${result.attempts}/${result.max_attempts}`);
+      if (result.status === "completed") await load();
+      if (result.status === "failed") setError(`Analysis job failed after ${result.attempts} attempts. Last error: ${result.last_error || "unknown"}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not read analysis job.");
+    }
   }
 
   async function importCsv() {
@@ -206,7 +245,7 @@ export default function App() {
         </section>
       </>}
 
-      {tab==="insights" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">ANALYSIS</span><h2>What the validated data says</h2></div><Sparkles size={18}/></div><div className="analysis-controls"><button className="text-button" onClick={runQuality} disabled={analysisLoading||!apiKey}>Validate pending feedback</button><button className="text-button" onClick={()=>runAnalysis(false)} disabled={analysisLoading||!apiKey}>Run baseline analysis</button><label className="consent"><input type="checkbox" checked={analysisConsent} onChange={e=>setAnalysisConsent(e.target.checked)}/> I authorize sending validated feedback to the configured Gemini Flash service for this analysis.</label><button className="refresh" onClick={()=>runAnalysis(true)} disabled={analysisLoading||!apiKey||!analysisConsent}>{analysisLoading?"Analyzing…":"Analyze with Gemini Flash"}</button>{analysisStatus&&<small className="disclaimer">{analysisStatus}</small>}</div>
+      {tab==="insights" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">ANALYSIS</span><h2>What the validated data says</h2></div><Sparkles size={18}/></div><div className="analysis-controls"><button className="text-button" onClick={runQuality} disabled={analysisLoading||!apiKey}>Validate pending feedback</button><button className="text-button" onClick={()=>runAnalysis(false)} disabled={analysisLoading||!apiKey}>Run baseline analysis</button><button className="text-button" onClick={queueBaselineAnalysis} disabled={analysisLoading||!apiKey}>Queue background analysis</button>{analysisJobId&&<button className="text-button" onClick={refreshAnalysisJob} disabled={analysisLoading||analysisJobStatus==="completed"}>Check job status</button>}<label className="consent"><input type="checkbox" checked={analysisConsent} onChange={e=>setAnalysisConsent(e.target.checked)}/> I authorize sending validated feedback to the configured Gemini Flash service for this analysis.</label><button className="refresh" onClick={()=>runAnalysis(true)} disabled={analysisLoading||!apiKey||!analysisConsent}>{analysisLoading?"Analyzing…":"Analyze with Gemini Flash"}</button>{analysisStatus&&<small className="disclaimer">{analysisStatus}</small>}</div>
         {!insight?<div className="empty"><Sparkles size={24}/><b>Analysis not available</b><p>Run quality validation first, then start an analysis run. Dashboard refreshes do not repeatedly call an AI model.</p></div>:<><div className="insight-number">{insight.records_covered ?? 0}<small>validated records analyzed</small></div><p className="insight-summary">{insight.summary}</p>{insight.frequent_terms?.map(t=><div className="term" key={t.term}><span>{t.term}</span><b>{t.count}</b></div>)}<small className="disclaimer">Frequent terms are not semantic themes or causal explanations.</small></>}
       </section>}
 
