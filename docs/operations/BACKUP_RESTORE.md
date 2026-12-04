@@ -42,3 +42,16 @@ The script verifies the exact database name confirmation, checksum and archive r
 - Test point-in-time recovery/WAL archiving separately if the chosen RPO requires it.
 
 These scripts are operational primitives, not a managed backup service. No scheduler, object-storage integration, encryption, retention enforcement or verified production restore drill is included yet.
+
+
+## Verified CI drill
+
+PR #9 adds an automated integration drill using a disposable PostgreSQL 16 service:
+1. Create a synthetic source table and row.
+2. Run the custom-format backup script and verify the archive, checksum and JSON manifest.
+3. Attempt restore with a mismatched database confirmation and require the script to reject it.
+4. Restore to a separate empty disposable database and assert the synthetic row is present.
+
+Latest successful run: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47347720003 (all 7 CI jobs passed; backup/restore job completed; Python 66 tests passed).
+
+This is a CI integration drill, not proof of production backup policy. Encryption, off-site copies, key recovery, retention, scheduling, alerting and a production-like staging restore remain operational work.
