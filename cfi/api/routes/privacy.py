@@ -47,7 +47,7 @@ def export_tenant_data(
         content=json.dumps(encoded, ensure_ascii=False),
         media_type="application/json",
         headers={
-            "Content-Disposition": f'attachment; filename="cfi-data-export.json"'
+            "Content-Disposition": 'attachment; filename="cfi-data-export.json"'
         },
     )
 
