@@ -115,8 +115,6 @@ class Issue(Base):
 
 class BusinessBranch(Base):
     __tablename__ = "business_branches"
-    __table_args__ = (UniqueConstraint("tenant_id", "id", name="uq_branch_tenant_id"),)
-
     id: Mapped[str] = mapped_column(String(100), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), primary_key=True)
     name: Mapped[str] = mapped_column(String(160))
@@ -128,8 +126,6 @@ class BusinessBranch(Base):
 
 class BusinessProduct(Base):
     __tablename__ = "business_products"
-    __table_args__ = (UniqueConstraint("tenant_id", "id", name="uq_product_tenant_id"),)
-
     id: Mapped[str] = mapped_column(String(100), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), primary_key=True)
     name: Mapped[str] = mapped_column(String(160))
