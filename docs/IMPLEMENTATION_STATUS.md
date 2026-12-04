@@ -50,5 +50,5 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - Migration 0010_tenant_scoped_relationships checks existing references first and fails closed with counts for any orphaned/cross-tenant rows.
 - Added database-integrity tests with SQLite foreign-key enforcement enabled.
 - PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/11
-- CI evidence pending; verify migration from the full existing Alembic chain and all database constraint tests before merge.
+- CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47398953080 — all 7 jobs passed; main Python suite 66 passed; PostgreSQL 16 applied the full Alembic chain through 0010 and passed all 4 database-integrity tests; Ruff and all frontend/SDK/Docker/Railway checks passed.
 - This is not universal row-level security; remaining tenant-owned tables still depend on scoped queries and require further review.
