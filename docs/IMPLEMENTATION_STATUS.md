@@ -73,16 +73,20 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - PR #13 was merged into `main` on 2026-12-05. This evidence does not certify production deletion recovery, process-kill/retry behavior, receiver-side idempotency, or every tenant-owned resource.
 
 
-## In review — webhook crash recovery and lease fencing (PR #15)
-- Expired webhook delivery leases are recovered only while attempts remain; exhausted deliveries become terminally failed after a worker crash.
-- Success and failure acknowledgements are conditional on the current `locked_by` owner, preventing stale workers from overwriting the active worker's delivery state.
-- Transport exceptions persist only their class name so exception text cannot copy sensitive URL query parameters into delivery history.
-- Outbound delivery is at-least-once; receivers should deduplicate by stable `X-CFI-Delivery`.
-- Previous PR head passed all 6 CI jobs. PR #15 has been synchronized with the PR #13 merge; current-head CI must pass before merge.
+## Implemented — webhook crash recovery and lease fencing (PR #15)
+- Expired webhook delivery leases are bounded by the configured attempt limit; exhausted deliveries become terminal failures.
+- Success/failure acknowledgement updates are conditional on the current lease owner, and transport exception details are redacted to the exception class.
+- Delivery is at-least-once and receivers should deduplicate on `X-CFI-Delivery`.
+- PR #15 was merged into `main` on 2026-12-05 after synchronization with PR #13; all six CI jobs passed on the synchronized head.
+
+
+## Implemented — AI governance role boundary (PR #16)
+- Reads and updates of AI governance settings require the admin role; viewer and analyst roles are denied.
+- PR #16 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
 
 
 ## In review — PostgreSQL webhook worker recovery tests (PR #20)
 - Adds PostgreSQL-only tests for expired-lease recovery, terminal failure at the attempt limit, and concurrent workers claiming distinct deliveries with `SKIP LOCKED`.
 - CI runs the backend suite against SQLite fixtures plus a dedicated PostgreSQL 16.16 `cfi_test` service for row-lock tests.
 - Outbound webhook semantics remain at-least-once; receivers must deduplicate with the stable `X-CFI-Delivery` ID. The tests do not contact an external receiver.
-- Full backend suite after syncing PRs #13 and #15: 77 passed with PostgreSQL 16.16; Ruff passed. PR CI is pending after branch synchronization.
+- Local backend suite after syncing PRs #13 and #15: 77 passed with PostgreSQL 16.16; Ruff passed. PR #20 current-head CI must pass after synchronization with PR #16.

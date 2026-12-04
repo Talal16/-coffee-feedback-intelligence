@@ -5,7 +5,7 @@
 **Handover branch:** `main`  
 **Base branch:** `main`  
 **Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
-**Status:** PRs #6–#13 are merged into `main`. PRs #14–#20 remain open; PR #15 is being synchronized with the new main head after the #13 merge, then its CI must be rerun. PR #19 passed 7/7 jobs. No production deployment or live Railway provisioning was performed.
+**Status:** PRs #6–#13, #15 and #16 are merged into `main`. PRs #14, #17–#20 remain open. PR #15 passed all 6 CI jobs after synchronization; PR #16 passed 6/6 jobs; PR #19 passed 7/7 jobs. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -351,13 +351,19 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Outbound delivery is at-least-once; receivers should deduplicate on stable `X-CFI-Delivery`.
 - Previous head passed all 6 CI jobs. A merge conflict with PR #13 required syncing this branch; rerun CI on the synchronized head before merge.
 - No external receiver was contacted. PostgreSQL lease-failure coverage is being added in stacked PR #20.
+- PR #15 was merged into `main` on 2026-12-05 after all six CI jobs passed on its synchronized head.
 
 
-## 16. PostgreSQL webhook worker recovery races — PR #20
+## 16. AI governance role boundary — PR #16
 
-- Branch: `codex/postgres-webhook-lease-fencing`, stacked on PR #15; synchronized with the PR #13 changes already in `main`.
-- Added disposable `cfi_test` PostgreSQL coverage for expired webhook lease recovery/attempt increments, terminal failure at the retry limit, and two simultaneous workers claiming distinct deliveries.
+- AI governance settings reads and updates require admin role; viewer and analyst keys are denied.
+- PR #16 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
+
+
+## 17. PostgreSQL webhook worker recovery races — PR #20
+
+- Adds disposable `cfi_test` PostgreSQL coverage for expired webhook lease recovery/attempt increments, terminal failure at the retry limit, and two simultaneous workers claiming distinct deliveries.
 - CI provisions PostgreSQL 16.16 for the backend job. SQLite webhook tests do not verify `FOR UPDATE` / `SKIP LOCKED` behavior.
-- Local validation after syncing PRs #13 and #15: full backend suite with PostgreSQL 16.16 — 77 passed; Ruff and `git diff --check` passed. Pytest reported 92 upstream Starlette/FastAPI deprecation warnings on Python 3.14.6.
+- Local validation after syncing PRs #13 and #15: backend suite with PostgreSQL 16.16 — 77 passed; Ruff and `git diff --check` passed. Pytest reported 92 upstream Starlette/FastAPI deprecation warnings on Python 3.14.6.
 - Webhook delivery remains at-least-once; receiver deduplication by `X-CFI-Delivery` remains required. No external endpoint was contacted.
-- PR #20 CI must pass after this synchronization. No production DB or customer data used.
+- PR #20's latest CI passed all 6 jobs before synchronization with PR #16; rerun current-head CI before merge.
