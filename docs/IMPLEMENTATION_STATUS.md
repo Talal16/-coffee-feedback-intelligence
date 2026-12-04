@@ -85,4 +85,4 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - Adds PostgreSQL-only tests for expired-lease recovery, terminal failure at the attempt limit, and concurrent workers claiming distinct deliveries with `SKIP LOCKED`.
 - CI runs the backend suite against SQLite fixtures plus a dedicated PostgreSQL 16.16 `cfi_test` service for row-lock tests.
 - Outbound webhook semantics remain at-least-once; receivers must deduplicate with the stable `X-CFI-Delivery` ID. The tests do not contact an external receiver.
-- Full backend suite after syncing PR #13: 74 passed with PostgreSQL 16.16; Ruff passed. PR CI is pending after branch synchronization.
+- Full backend suite after syncing PRs #13 and #15: 77 passed with PostgreSQL 16.16; Ruff passed. PR CI is pending after branch synchronization.

@@ -358,6 +358,6 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Branch: `codex/postgres-webhook-lease-fencing`, stacked on PR #15; synchronized with the PR #13 changes already in `main`.
 - Added disposable `cfi_test` PostgreSQL coverage for expired webhook lease recovery/attempt increments, terminal failure at the retry limit, and two simultaneous workers claiming distinct deliveries.
 - CI provisions PostgreSQL 16.16 for the backend job. SQLite webhook tests do not verify `FOR UPDATE` / `SKIP LOCKED` behavior.
-- Local validation after syncing PR #13: full backend suite with PostgreSQL 16.16 — 74 passed; Ruff and `git diff --check` passed. Pytest reported 92 upstream Starlette/FastAPI deprecation warnings on Python 3.14.6.
+- Local validation after syncing PRs #13 and #15: full backend suite with PostgreSQL 16.16 — 77 passed; Ruff and `git diff --check` passed. Pytest reported 92 upstream Starlette/FastAPI deprecation warnings on Python 3.14.6.
 - Webhook delivery remains at-least-once; receiver deduplication by `X-CFI-Delivery` remains required. No external endpoint was contacted.
 - PR #20 CI must pass after this synchronization. No production DB or customer data used.
