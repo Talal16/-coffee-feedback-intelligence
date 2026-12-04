@@ -50,3 +50,14 @@ PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. Its PR C
 
 ## Release gate
 Do not deploy production until current-head CI passes, backup/restore is verified, tenant isolation and worker crash/retry behavior are reviewed, public endpoints are rate-limited, secrets and dependencies are scanned, and end-to-end import → quality → worker → dashboard flows are tested.
+
+
+## In review — PR #9 (stacked on PR #8)
+[PR #9: disposable PostgreSQL backup/restore drill](https://github.com/Talal16/-coffee-feedback-intelligence/pull/9) adds a destructive-operation integration test against isolated PostgreSQL 16:
+- Create a synthetic source table/row in a disposable database.
+- Run `scripts/backup_postgres.sh` and verify custom-format archive, SHA-256 checksum and manifest.
+- Verify `scripts/restore_postgres.sh` rejects a mismatched target database confirmation.
+- Restore to a separate disposable database and query the restored row successfully.
+- CI run [47347720003](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47347720003) passed all 7 jobs; Python suite reports 66 passed and Ruff passed; the backup-restore job completed end-to-end.
+- This validates script mechanics against PostgreSQL 16 in CI only. It does not provide encryption, off-site storage, retention, scheduling, monitoring or a production restore drill.
+- PR #9 targets PR #8's branch; merge #8 first, then retarget #9 to `main`.
