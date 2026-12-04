@@ -1,9 +1,10 @@
 """Database-level tests for tenant ownership of cross-table references."""
 from datetime import datetime, timezone
 from decimal import Decimal
+import os
 
 import pytest
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -24,20 +25,28 @@ from cfi.db.models import (
 
 @pytest.fixture
 def db():
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
+    postgres_url = os.getenv("CFI_TEST_POSTGRES_URL")
+    if postgres_url:
+        # The CI PostgreSQL job runs the Alembic chain first; test the migrated schema.
+        engine = create_engine(postgres_url)
+        session = sessionmaker(bind=engine)()
+        session.execute(text("TRUNCATE TABLE tenants CASCADE"))
+        session.commit()
+    else:
+        engine = create_engine(
+            "sqlite://",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
 
-    @event.listens_for(engine, "connect")
-    def enable_sqlite_foreign_keys(connection, _record):
-        cursor = connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
+        @event.listens_for(engine, "connect")
+        def enable_sqlite_foreign_keys(connection, _record):
+            cursor = connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
 
-    Base.metadata.create_all(engine)
-    session = sessionmaker(bind=engine)()
+        Base.metadata.create_all(engine)
+        session = sessionmaker(bind=engine)()
     session.add_all([
         Tenant(id="rel-a", name="Tenant A"),
         Tenant(id="rel-b", name="Tenant B"),
