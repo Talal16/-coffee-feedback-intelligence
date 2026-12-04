@@ -58,7 +58,7 @@ export default function App() {
   async function runQuality() {
     if (!apiKey.trim()) return;
     setAnalysisLoading(true); setAnalysisStatus(""); setError("");
-    try { const response = await fetch(`${API}/quality/validate`, {method:"POST", headers:{Authorization:`Bearer ${apiKey}`}}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Quality validation failed."); setAnalysisStatus(`${result.accepted_count} accepted · ${result.quarantined_count} quarantined`); await load(); }
+    try { const response = await fetch(`${API}/quality/validate`, {method:"POST", headers:{Authorization:`Bearer ${apiKey}`}}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Quality validation failed."); if(result.analysis_job){setAnalysisJobId(result.analysis_job.job_id);setAnalysisJobStatus(result.analysis_job.status);} setAnalysisStatus(`${result.accepted_count} accepted · ${result.quarantined_count} quarantined${result.analysis_job?" · baseline analysis queued":""}`); await load(); }
     catch(e){setError(e instanceof Error?e.message:"Quality validation failed.");} finally{setAnalysisLoading(false);}
   }
   async function runAnalysis(useGemini:boolean) {
