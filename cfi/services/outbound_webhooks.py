@@ -5,8 +5,9 @@ import ipaddress
 import json
 import socket
 import time
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
 import httpx
@@ -25,7 +26,20 @@ SUPPORTED_EVENTS = {
 }
 
 
-def validate_destination(url: str) -> None:
+@dataclass(frozen=True)
+class ResolvedDestination:
+    host: str
+    address: str
+    pinned_url: str
+
+
+def resolve_destination(url: str) -> ResolvedDestination:
+    """Resolve and pin an HTTPS webhook host to a validated public IP.
+
+    The outgoing request uses the IP literal for TCP, while preserving the
+    original hostname for the HTTP Host header and TLS SNI/certificate check.
+    This closes the DNS-rebinding gap between validation and connection.
+    """
     try:
         parsed = urlsplit(url)
         port = parsed.port
@@ -39,12 +53,23 @@ def validate_destination(url: str) -> None:
     if host in {"localhost", "localhost.localdomain"} or host.endswith((".local", ".internal", ".localhost")):
         raise HTTPException(status_code=422, detail="Private network destinations are not allowed")
     try:
-        addresses = {item[4][0] for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
-    except OSError as exc:
-        raise HTTPException(status_code=422, detail="Webhook destination host could not be resolved") from exc
+        resolved = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        addresses = list(dict.fromkeys(str(ipaddress.ip_address(item[4][0])) for item in resolved))
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="Webhook destination host could not be safely resolved") from exc
     if not addresses or any(not ipaddress.ip_address(address).is_global for address in addresses):
         raise HTTPException(status_code=422, detail="Webhook destination must resolve only to public IP addresses")
 
+    address = addresses[0]
+    url_host = "[" + address + "]" if ":" in address else address
+    pinned_url = urlunsplit(("https", url_host, parsed.path or "/", parsed.query, ""))
+    return ResolvedDestination(host=host, address=address, pinned_url=pinned_url)
+
+
+def validate_destination(url: str) -> None:
+    # Creation-time validation is useful feedback; delivery resolves and pins
+    # again immediately before connecting.
+    resolve_destination(url)
 
 def signing_secret(endpoint_id: str, tenant_id: str) -> str:
     master = get_settings().cfi_outbound_webhook_master_key
@@ -137,25 +162,31 @@ def deliver_one(db: Session, worker_id: str) -> bool:
         db.commit()
         return True
     try:
-        validate_destination(endpoint.url)
+        destination = resolve_destination(endpoint.url)
         body = json.dumps(row.payload, separators=(",", ":"), sort_keys=True).encode()
         timestamp = str(int(time.time()))
         secret = signing_secret(endpoint.id, endpoint.tenant_id)
         signature = hmac.new(
             secret.encode(), timestamp.encode() + b"." + body, hashlib.sha256
         ).hexdigest()
-        with httpx.Client(timeout=10.0, follow_redirects=False, trust_env=False) as client:
-            response = client.post(
-                endpoint.url,
-                content=body,
-                headers={
-                    "Content-Type": "application/json",
-                    "X-CFI-Event": row.event_type,
-                    "X-CFI-Delivery": row.id,
-                    "X-CFI-Timestamp": timestamp,
-                    "X-CFI-Signature": f"sha256={signature}",
-                },
-            )
+        request = httpx.Request(
+            "POST",
+            destination.pinned_url,
+            content=body,
+            headers={
+                "Host": destination.host,
+                "Content-Type": "application/json",
+                "X-CFI-Event": row.event_type,
+                "X-CFI-Delivery": row.id,
+                "X-CFI-Timestamp": timestamp,
+                "X-CFI-Signature": f"sha256={signature}",
+            },
+            extensions={"sni_hostname": destination.host},
+        )
+        with httpx.Client(
+            timeout=10.0, follow_redirects=False, trust_env=False, http2=False
+        ) as client:
+            response = client.send(request)
         row.last_status_code = response.status_code
         if 200 <= response.status_code < 300:
             row.status = "succeeded"
