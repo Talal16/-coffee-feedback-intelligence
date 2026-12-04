@@ -1,0 +1,101 @@
+"""Durable database-backed job queue for tenant-scoped analysis work."""
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
+from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from cfi.db.models import AnalysisJob, now_utc
+
+
+def enqueue_baseline_analysis(db: Session, tenant_id: str, dedupe_key: str) -> AnalysisJob:
+    existing = db.query(AnalysisJob).filter_by(
+        tenant_id=tenant_id, dedupe_key=dedupe_key
+    ).first()
+    if existing and existing.status in {"pending", "running"}:
+        return existing
+    job = AnalysisJob(
+        id=str(uuid4()),
+        tenant_id=tenant_id,
+        job_type="analysis.baseline",
+        status="pending",
+        dedupe_key=dedupe_key,
+        payload={},
+        attempts=0,
+        max_attempts=5,
+        available_at=now_utc(),
+    )
+    db.add(job)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        existing = db.query(AnalysisJob).filter_by(
+            tenant_id=tenant_id, dedupe_key=dedupe_key
+        ).first()
+        if existing is None:
+            raise
+        return existing
+    db.refresh(job)
+    return job
+
+
+def claim_job(db: Session, worker_id: str, lease_seconds: int = 300) -> AnalysisJob | None:
+    now = now_utc()
+    # Reclaim expired leases after worker crashes; PostgreSQL uses SKIP LOCKED so
+    # multiple workers can safely claim separate jobs.
+    expired = db.query(AnalysisJob).filter(
+        AnalysisJob.status == "running",
+        AnalysisJob.locked_at < now - timedelta(seconds=lease_seconds),
+    ).all()
+    for job in expired:
+        job.status = "pending"
+        job.locked_at = None
+        job.locked_by = None
+        job.available_at = now
+    db.flush()
+
+    job = (
+        db.query(AnalysisJob)
+        .filter(AnalysisJob.status == "pending", AnalysisJob.available_at <= now)
+        .order_by(AnalysisJob.created_at.asc())
+        .with_for_update(skip_locked=True)
+        .first()
+    )
+    if job is None:
+        db.commit()
+        return None
+    job.status = "running"
+    job.locked_at = now
+    job.locked_by = worker_id[:120]
+    job.attempts += 1
+    db.commit()
+    db.refresh(job)
+    return job
+
+
+def finish_job(db: Session, job_id: str, worker_id: str) -> None:
+    job = db.get(AnalysisJob, job_id)
+    if job is None or job.status != "running" or job.locked_by != worker_id:
+        return
+    job.status = "completed"
+    job.locked_at = None
+    job.locked_by = None
+    job.last_error = None
+    db.commit()
+
+
+def fail_job(db: Session, job_id: str, worker_id: str, error: Exception) -> None:
+    job = db.get(AnalysisJob, job_id)
+    if job is None or job.status != "running" or job.locked_by != worker_id:
+        return
+    job.last_error = type(error).__name__[:500]
+    job.locked_at = None
+    job.locked_by = None
+    if job.attempts >= job.max_attempts:
+        job.status = "failed"
+    else:
+        job.status = "pending"
+        job.available_at = now_utc() + timedelta(seconds=min(3600, 2 ** job.attempts * 15))
+    db.commit()
