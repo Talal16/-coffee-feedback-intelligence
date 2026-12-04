@@ -73,6 +73,18 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - PR #13 was merged into `main` on 2026-12-05. This evidence does not certify production deletion recovery, process-kill/retry behavior, receiver-side idempotency, or every tenant-owned resource.
 
 
+## Implemented — webhook crash recovery and lease fencing (PR #15)
+- Expired webhook delivery leases are bounded by the configured attempt limit; exhausted deliveries become terminal failures.
+- Success/failure acknowledgement updates are conditional on the current lease owner, and transport exception details are redacted to the exception class.
+- Delivery is at-least-once and receivers should deduplicate on `X-CFI-Delivery`.
+- PR #15 was merged into `main` on 2026-12-05 after synchronization with PR #13; all six CI jobs passed on the synchronized head.
+
+
+## In review — AI governance role boundary (PR #16)
+- Reads and updates of AI governance settings require the admin role; viewer and analyst roles are denied.
+- The original PR head passed all 6 CI jobs. Current-head CI must pass after synchronization with merged PRs #13 and #15.
+
+
 ## In review — webhook crash recovery and lease fencing (PR #15)
 - Expired webhook delivery leases are recovered only while attempts remain; exhausted deliveries become terminally failed after a worker crash.
 - Success and failure acknowledgements are conditional on the current `locked_by` owner, preventing stale workers from overwriting the active worker's delivery state.
