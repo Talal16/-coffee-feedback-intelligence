@@ -286,3 +286,28 @@ All implementation PRs #6–#12 have now been merged into `main` using merge com
 **Important remaining release gaps:** this merge does not certify production readiness. Complete the broader tenant-isolation review across all routes/jobs/cache/assistant paths; worker/deletion race testing; production egress/firewall and external webhook receiver staging verification; encrypted off-site backup retention and production restore validation; dependency/secret/container security scanning; monitoring/alerting; and synthetic end-to-end release smoke tests. No live customer data, production database, Railway account or paid infrastructure was used.
 
 **Next exact action:** continue the remaining P0 work under issue #5, beginning with worker/deletion race analysis and the broader tenant-boundary review. Do not deploy production until the release gate in `docs/IMPLEMENTATION_STATUS.md` is satisfied.
+
+
+## 13. Earlier agent work and legacy branch reconciliation — 2026-12-04
+
+The repository's earlier implementation work is also represented in `main`:
+
+- PR #1 — monorepo foundation and agent operating model: merged into `main` on 2026-12-03. https://github.com/Talal16/-coffee-feedback-intelligence/pull/1
+- PR #2 — feedback pipeline, dashboard, QR portal and agent runtime foundations: merged into `main` on 2026-12-03. https://github.com/Talal16/-coffee-feedback-intelligence/pull/2
+- PR #3 — ingestion/migration hardening: closed without merge. Its branch `feat/cfi-core-platform` is an older divergent snapshot. The initial migration and core files are present in `main` and were further evolved by the subsequently merged hardening implementation in PR #4 and later changes. Do not merge this stale branch wholesale.
+- PR #4 — core workflows, imports, jobs, catalog, webhooks, privacy, SDK, backup tooling and Railway IaC: merged into `main` on 2026-12-04. https://github.com/Talal16/-coffee-feedback-intelligence/pull/4
+
+The current implementation PRs #6–#12 were then merged into `main` as recorded in section 12. PR #5 is the open production-readiness tracking issue, not a code PR.
+
+### Legacy branch disposition
+- `feat/cfi-foundation`: historical branch for merged PR #1; do not merge again.
+- `feat/cfi-core-platform`: historical branch for merged PR #2 and the closed/unmerged PR #3 work. Its current tree is divergent and older than `main`; do not merge wholesale.
+- `feat/cfi-hardening`: historical branch for merged PR #4. Its PR head is the source of the squash-merged implementation; its current snapshot predates the later main-branch security and reliability changes. Do not merge again.
+- `feat/cfi-handover-and-next-phase`, `fix/atomic-analysis-job-completion`, `test/postgres-worker-concurrency`, `test/postgres-backup-restore-drill`, `test/tenant-isolation-idors`, `fix/composite-tenant-foreign-keys`, and `fix/outbound-webhook-dns-pinning`: implementation/documentation work already merged by PRs #6–#12. Do not merge again.
+
+### Reconciliation evidence
+- GitHub reports PRs #1, #2, #4, and #6–#12 as merged; PR #3 is closed without merge; no open PRs were returned during reconciliation.
+- Checked that `migrations/versions/0001_initial.py` and `migrations/env.py` from the earlier core-platform line are present in `main`. Core service, test, dashboard and migration documentation files also exist on `main` in later revisions.
+- Compared the legacy branches with `main`: they are divergent snapshots, not safe fast-forward candidates. Their historical code should not be force-merged over the newer main implementation.
+- Latest main CI after this handover reconciliation: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47405079064 — all 6 jobs passed.
+- Result: the merged earlier-agent work (PRs #1, #2, #4) plus the current continuation work (PRs #6–#12) are integrated in `main`. PR #3's unmerged branch is not separately merged because its core implementation is represented and evolved in the merged PR #4/main tree.
