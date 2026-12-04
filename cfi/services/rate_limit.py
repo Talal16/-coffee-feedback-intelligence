@@ -1,0 +1,68 @@
+"""Atomic, privacy-preserving rate limiting for public feedback endpoints."""
+import hashlib
+import hmac
+import time
+from datetime import datetime, timezone
+
+from sqlalchemy import case
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.orm import Session
+
+from cfi.core.config import get_settings
+from cfi.db.models import PublicRateLimit
+
+
+def consume_public_rate_limit(
+    db: Session,
+    scope: str,
+    client_ip: str,
+    limit: int = 5,
+    window_seconds: int = 60,
+) -> int:
+    settings = get_settings()
+    secret = settings.cfi_rate_limit_secret
+    if not secret:
+        if settings.app_env != "development":
+            raise RuntimeError("CFI_RATE_LIMIT_SECRET must be configured outside development")
+        secret = "cfi-development-rate-limit-only"
+
+    digest = hmac.new(
+        secret.encode(),
+        f"{scope}:{client_ip}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    now_epoch = int(time.time())
+    window_epoch = now_epoch - (now_epoch % window_seconds)
+    window_start = datetime.fromtimestamp(window_epoch, timezone.utc)
+    now = datetime.now(timezone.utc)
+
+    table = PublicRateLimit.__table__
+    dialect = db.get_bind().dialect.name
+    if dialect == "postgresql":
+        statement = postgres_insert(table)
+    elif dialect == "sqlite":
+        statement = sqlite_insert(table)
+    else:
+        raise RuntimeError("Public rate limiting is unsupported for this database dialect")
+
+    statement = statement.values(
+        bucket_key=digest,
+        window_start=window_start,
+        request_count=1,
+        updated_at=now,
+    ).on_conflict_do_update(
+        index_elements=[table.c.bucket_key],
+        set_={
+            "window_start": window_start,
+            "request_count": case(
+                (table.c.window_start == window_start, table.c.request_count + 1),
+                else_=1,
+            ),
+            "updated_at": now,
+        },
+    ).returning(table.c.request_count)
+
+    count = db.execute(statement).scalar_one()
+    db.commit()
+    return int(count)
