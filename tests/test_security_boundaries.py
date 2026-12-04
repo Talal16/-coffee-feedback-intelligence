@@ -46,4 +46,8 @@ def test_issue_status_and_priority_are_constrained():
         IssueCreate(title="Broken service", priority="urgent")
     with pytest.raises(ValidationError):
         IssueUpdate(status="deleted")
+    with pytest.raises(ValidationError):
+        IssueUpdate(status=None)
+    with pytest.raises(ValidationError):
+        IssueUpdate(priority=None)
     assert IssueUpdate(status="resolved", priority="critical").status == "resolved"
