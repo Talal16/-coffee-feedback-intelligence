@@ -43,7 +43,7 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 - E37 improvement tracking — basic issue/action tracking delivered.
 
 ## Security/governance
-- E38 OWASP/API/LLM threat model — docs and partial controls; independent review pending.
+- E38 OWASP/API/LLM threat model — tenant-wide authenticated API and signed-webhook rate limits plus QR per-IP limits delivered; distributed abuse detection and independent review pending.
 - E39 credential vault/broker; E40 agent approval policy; E41 backup/restore; E42 observability/audit/cost — pending.
 
 Each epic requires user stories, acceptance criteria, migration/rollback plan, tenant tests, failure/retry tests, docs, proportional security review, and completion evidence.
