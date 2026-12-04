@@ -27,9 +27,9 @@ def ask_business_assistant(payload: AssistantQuestion,
         raise HTTPException(status_code=400, detail="Explicit confirmation is required before sending business data to an external AI provider")
     if not settings.cfi_external_ai_enabled:
         raise HTTPException(status_code=403, detail="External AI is disabled by this deployment administrator")
-    consume_ai_request(db, principal.tenant_id)
     if not settings.openai_api_key:
         raise HTTPException(status_code=503, detail="OpenAI provider is not configured")
+    consume_ai_request(db, principal.tenant_id)
     feedback = (db.query(Feedback).filter_by(tenant_id=principal.tenant_id)
                 .order_by(Feedback.occurred_at.desc()).limit(50).all())
     issues = (db.query(Issue).filter_by(tenant_id=principal.tenant_id)
