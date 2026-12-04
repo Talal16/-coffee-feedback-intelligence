@@ -50,3 +50,17 @@ def test_job_failure_schedules_retry_and_redacts_exception_details():
     assert job.last_error == "RuntimeError"
     assert "secret" not in (job.last_error or "")
     db.close()
+
+
+def test_job_becomes_terminal_after_retry_budget_is_exhausted():
+    db = make_session()
+    job = enqueue_baseline_analysis(db, "tenant-a", "terminal-test")
+    job.max_attempts = 1
+    db.commit()
+    claimed = claim_job(db, "worker-a")
+    fail_job(db, claimed.id, "worker-a", TimeoutError("provider timeout"))
+    db.refresh(job)
+    assert job.status == "failed"
+    assert job.attempts == 1
+    assert job.last_error == "TimeoutError"
+    db.close()
