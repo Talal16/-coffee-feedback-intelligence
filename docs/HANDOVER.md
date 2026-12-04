@@ -5,7 +5,7 @@
 **Handover branch:** `feat/cfi-handover-and-next-phase`  
 **Base branch:** `main`  
 **Base commit inspected:** `d5f4b361c4317c0e3a75085e899354fa4b0ba960`  
-**Status:** Repository inspected; handover and agent continuity documentation committed to the feature branch. No application code changes or production deployment were performed in this handover slice.
+**Status:** Handover documentation is in PR #6. A separate worker-reliability fix is in PR #7; no production deployment was performed.
 
 ## 1. Mission and product boundary
 
@@ -123,7 +123,7 @@ Railway is the preferred managed-hosting path, but **no live Railway project is 
 - An Actions run for the inspected base commit was observed as **queued** at inspection time. This is not a passing result; check the branch run before review/release.
 - The implementation status references PR #4 and a prior six-job CI pass for its merge commit. That historical pass does not replace verification of current `main`.
 - No open issues were returned before issue #5 was created.
-- This agent has not run the test suite locally. GitHub API access was used to inspect repository files/metadata and push documentation commits; it does not provide a local execution environment.
+- This agent has not run the test suite locally. GitHub Actions ran the repository CI on pushed commits. PR #7's latest code revision passed all six CI jobs, including 63 backend tests and Ruff; see the linked run in section 11.
 
 ## 8. Required workflow for the next agent
 
@@ -181,4 +181,18 @@ Append a dated entry whenever work is performed:
 - Risks / decisions: don't treat documented implementation status as production proof; production safety gates remain open.
 - Next exact action: verify CI for this branch, then start one P0 workstream under issue #5 and add evidence-backed tests.
 
-**Current next action:** verify branch CI and open a documentation-only PR for this handover; then select one P0 production-safety workstream.
+**Current next action:** review PR #7's atomic worker-completion change, then continue the P0 production-safety work with PostgreSQL-level concurrency/lease tests and a disposable backup/restore drill.
+
+
+## 11. Subsequent implementation handoff — 2026-12-04
+
+### Worker completion reliability (PR #7)
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/7
+- Branch: `fix/atomic-analysis-job-completion`
+- Scope: prevent a crash between committing an `AnalysisRun` and acknowledging its analysis job from creating duplicate baseline analysis rows; fence stale workers whose lease ownership changed.
+- Files changed: `cfi/services/jobs.py`, `cfi/worker.py`, `tests/test_worker_execution.py`, `docs/operations/BACKGROUND_WORKERS.md`, `docs/IMPLEMENTATION_STATUS.md`.
+- Implementation: `finish_job_with_analysis` conditionally updates a still-running job owned by the worker and inserts its analysis result in the same transaction.
+- Tests: worker end-to-end, stale-worker fencing, and transaction rollback on invalid result serialization.
+- CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47345430450 — all 6 jobs passed; Python reports 63 passed tests and Ruff passed. A preceding run failed because the rollback test initially expected the wrong exception type; the test was corrected and the latest run is green.
+- Not done: no production deployment, no PostgreSQL concurrency stress test, and no claim of exactly-once semantics for external side effects.
+- Next exact action: obtain review/merge approval for PR #7, then add PostgreSQL-backed worker lease/concurrency tests and execute backup/restore verification in an isolated disposable database.
