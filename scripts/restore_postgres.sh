@@ -36,9 +36,39 @@ backup_name="$(basename "$BACKUP_FILE")"
   cd "$backup_dir"
   sha256sum -c "$backup_name.sha256"
 )
-pg_restore --list "$BACKUP_FILE" >/dev/null
+
+restore_file="$BACKUP_FILE"
+if [[ "$BACKUP_FILE" == *.age ]]; then
+  : "${CFI_BACKUP_IDENTITY_FILE:?CFI_BACKUP_IDENTITY_FILE must point to the age recovery identity file}"
+  [[ -r "$CFI_BACKUP_IDENTITY_FILE" ]] || { echo "Age identity file is not readable" >&2; exit 2; }
+  if identity_mode="$(stat -c '%a' "$CFI_BACKUP_IDENTITY_FILE" 2>/dev/null)"; then
+    :
+  elif identity_mode="$(stat -f '%Lp' "$CFI_BACKUP_IDENTITY_FILE" 2>/dev/null)"; then
+    :
+  else
+    echo "Could not verify age identity file permissions" >&2
+    exit 2
+  fi
+  if [[ ! "$identity_mode" =~ ^[0-7]{3,4}$ ]] || (( (8#$identity_mode & 077) != 0 )); then
+    echo "Age identity file must not be group- or world-readable" >&2
+    exit 2
+  fi
+  command -v age >/dev/null || { echo "age is required to decrypt this backup" >&2; exit 127; }
+  umask 077
+  restore_file="$(mktemp "${TMPDIR:-/tmp}/cfi-restore.XXXXXX.dump")"
+  trap 'rm -f "$restore_file"' EXIT
+  age --decrypt --identity "$CFI_BACKUP_IDENTITY_FILE" --output "$restore_file" "$BACKUP_FILE"
+else
+  if [[ "${CFI_ALLOW_UNENCRYPTED_RESTORE:-}" != "YES" ]]; then
+    echo "Refusing unencrypted backup; set CFI_ALLOW_UNENCRYPTED_RESTORE=YES only for an approved legacy restore" >&2
+    exit 2
+  fi
+  echo "WARNING: restoring an unencrypted legacy backup" >&2
+fi
+
+pg_restore --list "$restore_file" >/dev/null
 
 echo "Restoring $BACKUP_FILE into database '$target_database'. Existing archived objects may be dropped/replaced."
 pg_restore --clean --if-exists --exit-on-error --no-owner --no-acl \
-  --dbname="$PG_URL" "$BACKUP_FILE"
+  --dbname="$PG_URL" "$restore_file"
 echo "Restore command completed. Run application smoke tests before switching traffic."

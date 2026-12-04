@@ -85,13 +85,20 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - PR #16 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
 
 
-## In review — API response cache isolation (PR #17)
+## Implemented — API response cache isolation (PR #17)
 - All `/api/v1/` responses receive `Cache-Control: no-store` to prevent reuse of tenant-scoped API responses across browser or intermediary caches.
 - This is defense in depth and does not replace tenant authorization/filtering.
 - PR #17 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
 
 
-## In review — assistant validated-evidence boundary (PR #18)
+## Implemented — assistant validated-evidence boundary (PR #18)
 - Assistant context includes only `validated` feedback for the authenticated tenant; pending, quarantined and foreign-tenant records are excluded.
 - Provider-mocked tests verify the evidence boundary and mark feedback as untrusted data. No external AI provider is called.
-- The original PR head passed all 6 CI jobs; current-head CI must pass after synchronization with merged PR #17.
+- PR #18 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
+
+
+## In review — encrypted PostgreSQL backups (PR #19)
+- Backup artifacts are age-encrypted by default and include SHA-256 plus a credential-free manifest; optional rclone upload requires per-run confirmation.
+- Restore decrypts to a protected temporary archive, verifies it, and removes it on exit. Unencrypted legacy restore requires an explicit opt-in.
+- CI run 47442835146 passed all 7 jobs, including a synthetic PostgreSQL 16 encryption/restore drill to an isolated database. Rerun after syncing with current `main` before merge.
+- No production backup, storage account, recovery-key ceremony, schedule or retention policy was configured.

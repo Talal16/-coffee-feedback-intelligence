@@ -5,7 +5,7 @@
 **Handover branch:** `main`  
 **Base branch:** `main`  
 **Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
-**Status:** PRs #6–#13 and #15–#17 are merged into `main`. PRs #14 and #18–#20 remain open. PR #15 passed 6/6, PR #16 passed 6/6, PR #17 passed 6/6, and PR #19 passed 7/7 on their current PR heads. No production deployment or live Railway provisioning was performed.
+**Status:** PRs #6–#13 and #15–#18 are merged into `main`. PRs #14, #19 and #20 remain open. PRs #15–#18 passed all required CI jobs on their synchronized heads; PR #19 passed 7/7 before syncing to current `main`. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -371,4 +371,12 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 
 - The read-only assistant supplies only feedback with `quality_status="validated"` belonging to the authenticated tenant.
 - A mocked-provider regression test verifies pending, quarantined, and foreign-tenant feedback is excluded and supplied text is treated as untrusted content.
-- The original PR head passed all 6 CI jobs; current-head CI must pass after syncing with merged PR #17.
+- PR #18 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
+
+
+## 19. Encrypted PostgreSQL backups — PR #19
+
+- Backups use age encryption, SHA-256 checksums and a manifest with no DB credentials or private key; optional rclone transfer is explicitly confirmed per run.
+- CI run 47442835146 passed 7/7, including encrypted backup and restore of a synthetic record to a separate PostgreSQL 16 database.
+- This verifies the script/restore path only. No production data, real recovery-key ceremony, storage account, schedule, retention policy or operational RPO/RTO was configured.
+- PR #19 must rerun CI on the head synchronized with merged PRs #13 and #15–#18 before merge.
