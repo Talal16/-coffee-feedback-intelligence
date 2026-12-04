@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 from apps.api.main import app
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.db.base import Base
-from cfi.db.models import BusinessBranch, Customer, Order, OrderItem, Tenant
+from cfi.db.models import AuditEvent, BusinessBranch, Customer, Order, OrderItem, Tenant
 from cfi.db.session import get_db
 
 
@@ -89,6 +89,27 @@ def test_privacy_deletion_removes_customer_order_graph():
         assert db.query(OrderItem).count() == 0
         assert db.query(Order).count() == 0
         assert db.query(Customer).count() == 0
+        assert db.query(AuditEvent).count() == 0
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+
+
+
+def test_audit_events_are_tenant_scoped_and_read_only():
+    client, db = make_client()
+    try:
+        customer = client.post("/api/v1/customers", json={"external_ref": "audit-customer"})
+        assert customer.status_code == 201
+        events = client.get("/api/v1/audit/events")
+        assert events.status_code == 200
+        assert any(event["action"] == "customer.created" for event in events.json())
+        filtered = client.get("/api/v1/audit/events?action=customer.created")
+        assert len(filtered.json()) == 1
+        app.dependency_overrides[get_tenant_principal] = lambda: TenantPrincipal("orders-b")
+        assert client.get("/api/v1/audit/events").json() == []
+        assert client.post("/api/v1/audit/events", json={}).status_code == 405
     finally:
         app.dependency_overrides.clear()
         client.close()
