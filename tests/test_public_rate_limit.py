@@ -37,7 +37,7 @@ def test_public_rate_limit_is_atomic_and_scoped_by_target_and_client(monkeypatch
         engine.dispose()
 
 
-def test_old_rate_limit_buckets_are_expired():
+def test_old_rate_limit_buckets_are_expired(monkeypatch):
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -55,8 +55,10 @@ def test_old_rate_limit_buckets_are_expired():
     ))
     db.commit()
     from cfi.core.config import Settings
-    import cfi.services.rate_limit as rate_limit
-    rate_limit.get_settings = lambda: Settings(app_env="development")
+    monkeypatch.setattr(
+        "cfi.services.rate_limit.get_settings",
+        lambda: Settings(app_env="development"),
+    )
     consume_public_rate_limit(db, "retention-tenant", "qr:target", "203.0.113.12")
     assert db.get(PublicRateLimit, "old-bucket") is None
     db.close()
