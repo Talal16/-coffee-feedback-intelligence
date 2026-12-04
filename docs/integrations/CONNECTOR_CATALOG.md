@@ -9,7 +9,8 @@ Status meanings: **Implemented** = code exists and is covered by tests; **Planne
 | Branch catalog | Tenant-owned CFI API | Implemented | Create/list/update and active-state management |
 | Product catalog | Tenant-owned CFI API | Implemented | Create/list/update and active-state management |
 | Excel | Owner upload | Implemented foundation | XLSX first-sheet import; formulas/macros rejected; size, row and column caps |
-| POS / Orders | Official API, webhook, read-only DB/export | Provider-dependent | Tenant-owned credentials and least privilege |
+| Generic inbound webhook | Tenant HMAC-SHA256 secret and signed JSON events | Implemented foundation | Timestamp replay window, payload/batch limits and stable event ID deduplication; provider-specific adapters pending |
+| POS / Orders | Official API, webhook, read-only DB/export | Provider-dependent | Provider-specific credentials/scopes and adapters still required |
 | Google Sheets / Drive | OAuth official APIs or explicit export | Planned | Explicit scopes and consent |
 | Facebook / Instagram | Official Meta APIs | Provider-dependent | Eligible business account, permissions, app review where required |
 | WhatsApp Business | Official Cloud API / approved provider webhook | Provider-dependent | No private inbox access without approved scope |
