@@ -77,3 +77,14 @@ jobs:
       - run: pip install -e "./sdk/python[dev]"
       - run: pytest sdk/python/tests
       - run: ruff check sdk/python
+
+  railway-iac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit --skipLibCheck --moduleResolution bundler --module esnext --target es2022 .railway/railway.ts
+      - run: npx railway --version
