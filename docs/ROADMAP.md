@@ -13,7 +13,7 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 - E10 Data Quality Agent — rule-based quality gate delivered; richer quality rules pending.
 - E11 Data Analysis Agent — deterministic baseline and optional Gemini delivered; semantic evidence validation remains partial.
 - E12 provider abstraction — adapters exist but unified provider interface remains.
-- E13 scheduled/incremental analysis and cost governance — durable database-backed worker queue and retries delivered for deterministic baseline; scheduler, budgets and external AI queue pending.
+- E13 scheduled/incremental analysis and cost governance — durable database-backed worker queue and retries delivered for deterministic baseline; tenant-level external AI opt-in and monthly request budgets delivered; token/currency metering and external AI queue pending.
 - E14 evidence-linked insights/anomalies — evidence IDs exist; anomaly detection and full evidence UX pending.
 - E15 feedback inbox — dashboard inbox delivered; advanced filtering/search/export pending.
 
