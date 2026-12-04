@@ -9,6 +9,7 @@ from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.db.models import (
     AnalysisJob, AnalysisRun, BusinessBranch, BusinessProduct, CollectionRun,
     Feedback, Issue, PublicRateLimit, QRTarget, Tenant, TenantAISettings,
+    Customer, Order, OrderItem,
 )
 from cfi.db.session import get_db
 
@@ -34,6 +35,9 @@ def export_tenant_data(
         ("branches", BusinessBranch),
         ("products", BusinessProduct),
         ("ai_settings", TenantAISettings),
+        ("customers", Customer),
+        ("orders", Order),
+        ("order_items", OrderItem),
     ]
     payload = {
         "schema_version": "1.0",
