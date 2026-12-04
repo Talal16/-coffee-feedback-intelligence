@@ -3,7 +3,7 @@
 This page distinguishes implemented and tested code from planned product scope.
 
 ## Implemented in the current hardening branch
-- FastAPI API with tenant API-key authentication and tenant-scoped feedback, issue, analysis, jobs and catalog operations.
+- FastAPI API with tenant API-key authentication and tenant-scoped feedback, issue, analysis, jobs, catalog, customer and order operations. Authenticated API calls and signed inbound webhook deliveries use tenant-wide atomic request limits (default 300/minute); QR submissions retain a separate per-IP/per-target limiter.
 - SQLAlchemy models and Alembic migrations for tenant data, feedback, collection runs, analysis runs, issues, QR targets, durable analysis jobs, branches and products.
 - Production startup does not call create_all; Docker Compose runs migrations as a one-shot release dependency before API and worker.
 - Authorized CSV and XLSX ingestion with 5 MB and 10,000-row caps, required headers, explicit permission confirmation, raw-payload retention, row-level validation and stable source-ID deduplication. XLSX formulas and macro-enabled files are rejected. Signed inbound webhooks use per-tenant HMAC-SHA256 secrets, a timestamp replay window, payload limits and the same idempotent collection pipeline.
@@ -22,7 +22,7 @@ Verify checks against the latest branch head before review. A green earlier comm
 ## Remaining production gaps
 - Official OAuth connectors, provider-specific webhook adapters/verification and incremental connector cursors. Generic signed inbound webhook transport is implemented.
 - User identity, invitations, RBAC, MFA, API-key rotation and fine-grained tenant roles; tenant-level external AI consent and request-count budgets are implemented.
-- Broader public API abuse controls beyond the QR per-IP limiter; deletion audit retention.
+- Distributed abuse detection, IP reputation controls and configurable per-route limits; deletion audit retention.
 - Per-tenant token/currency usage metering, async external AI, provider failover and validated assistant citations.
 - Concurrency-safe insight refresh and full at-least-once idempotency review under process crashes.
 - POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
