@@ -29,6 +29,7 @@ This file records repository implementation status. A merged change and CI evide
 - [PR #16](https://github.com/Talal16/-coffee-feedback-intelligence/pull/16) requires admin for AI governance reads, aligning code with the role matrix. Viewer and analyst denials and admin access are covered; CI [run 47438097301](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47438097301) passed all 6 jobs.
 - [PR #17](https://github.com/Talal16/-coffee-feedback-intelligence/pull/17) sets `Cache-Control: no-store` for API responses to reduce cross-workspace browser/intermediary cache reuse; CI [run 47438487613](https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47438487613) passed all 6 jobs.
 - All three remain open and unmerged. Remaining S02 work includes the complete route/resource/role matrix, assistant context review, PostgreSQL crash injection/receiver dedupe evidence, proxy trust and operational egress review.
+- [PR #18](https://github.com/Talal16/-coffee-feedback-intelligence/pull/18) filters the read-only assistant's feedback context to Quality-validated records. A mocked-provider regression test checks both validation state and tenant scope; full backend local suite passed 67 tests. CI is pending.
 
 ## Remaining release gaps
 

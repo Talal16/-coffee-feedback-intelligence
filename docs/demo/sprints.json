@@ -50,22 +50,24 @@
       "name": "مراجعة حدود الـTenant والـWorker",
       "status": "progress",
       "phase": "P0 — أمان البيانات",
-      "window": "جاري بالتوازي مع مراجعة S01 — PRs #15–#17 وCI أخضر",
+      "window": "جاري بالتوازي مع مراجعة S01 — PRs #15–#18",
       "summary": "مراجعة حدود الـTenant والـWorker بدأت بشرائح آمنة للمراجعة بالتوازي مع S01؛ الإغلاق يظل مرتبطًا باكتمال المصفوفة ومراجعة كل الضوابط.",
-      "progress": 43,
+      "progress": 38,
       "owner": "Security + Backend + QA",
       "evidence": [
         {"label": "PR #15 — Worker retries/fencing، CI 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/15"},
         {"label": "PR #16 — RBAC AI governance، CI 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/16"},
         {"label": "CI PR #16 — 6/6 jobs", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47438097301"},
         {"label": "PR #17 — API cache isolation، CI 6/6", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/17"},
-        {"label": "CI PR #17 — 6/6 jobs", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47438487613"}
+        {"label": "CI PR #17 — 6/6 jobs", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47438487613"},
+        {"label": "PR #18 — Assistant validated evidence (CI pending)", "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/18"}
       ],
       "items": [
         {"text": "إكمال مصفوفة الموارد والمسارات والأدوار لكل tenant-owned entity", "done": false},
         {"text": "تحسين webhook crash recovery وحد المحاولات وfencing — PR #15، CI 6/6", "done": true},
         {"text": "توحيد صلاحيات AI governance مع role matrix — PR #16، CI 6/6 والمراجعة مفتوحة", "done": true},
         {"text": "منع تخزين API responses بين جلسات الـTenant — PR #17، CI 6/6 والمراجعة مفتوحة", "done": true},
+        {"text": "قصر Assistant على feedback المعتمد واختبار حدود Tenant — PR #18، قيد CI", "done": false},
         {"text": "اختبارات IDOR وسياق المساعد والـcache تشمل المسارات المتبقية", "done": false},
         {"text": "محاكاة PostgreSQL crash وlease expiry وretry وreceiver idempotency", "done": false},
         {"text": "مراجعة proxy trust وDNS/egress وحدود الحذف", "done": false}
