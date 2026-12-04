@@ -5,7 +5,7 @@
 **Handover branch:** `main`  
 **Base branch:** `main`  
 **Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
-**Status:** PRs #6–#12 are merged into `main`. Latest main CI run #47404929194 passed all 6 jobs. No production deployment or live Railway provisioning was performed.
+**Status:** PRs #6–#12 are merged into `main`. PRs #13–#18 are open for review. PRs #13–#17 have reported green 6/6 CI; PR #18 CI is pending. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -311,3 +311,12 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Compared the legacy branches with `main`: they are divergent snapshots, not safe fast-forward candidates. Their historical code should not be force-merged over the newer main implementation.
 - Latest main CI after this handover reconciliation: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47405079064 — all 6 jobs passed.
 - Result: the merged earlier-agent work (PRs #1, #2, #4) plus the current continuation work (PRs #6–#12) are integrated in `main`. PR #3's unmerged branch is not separately merged because its core implementation is represented and evolved in the merged PR #4/main tree.
+
+
+## 15. Assistant evidence quality gate — PR #18
+
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/18
+- The assistant's feedback context now filters to Quality-validated rows and remains tenant-scoped before external processing.
+- A mocked-provider test proves pending, quarantined and foreign-tenant feedback are excluded and untrusted-content instructions remain in the system prompt.
+- Local verification: all 67 backend tests passed with Ruff; no real provider call was made. PR CI is pending.
+- This closes a concrete pipeline boundary gap but does not complete assistant citation validation or the broader tenant-isolation audit.

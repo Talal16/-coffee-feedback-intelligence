@@ -76,3 +76,8 @@ PR #10 also updates `apps/dashboard/src/App.tsx`:
 - assistant answers, QR image results and tenant exports are ignored if the key changes while those requests are in flight.
 
 This reduces accidental cross-tenant display in a shared browser session. It does not replace separate browser profiles, server-side authorization, or a broader browser/cache security review.
+
+
+## Assistant quality-gate follow-up (PR #18)
+
+Source review found that the read-only Assistant loaded tenant feedback without restricting `quality_status`. That let pending or quarantined records enter an external AI prompt, contrary to the data-analysis boundary that only validated records are consumed. PR #18 adds the validated-state predicate while retaining the tenant filter and adds a mocked-provider regression test for pending/quarantined and foreign-tenant exclusion. This does not complete citation validation, end-to-end prompt-injection review or the full tenant audit.

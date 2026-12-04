@@ -33,6 +33,7 @@ PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. Its PR C
 - Distributed abuse detection, IP reputation controls and configurable per-route limits; egress firewall/DNS pinning and deletion audit retention.
 - Per-tenant token/currency usage metering, async external AI, provider failover and validated assistant citations.
 - Concurrency-safe insight refresh and full at-least-once/idempotency review under PostgreSQL process crashes, concurrent workers, and future external side effects remain pending; PR #7 addresses only the atomic database completion path described above.
+- Ensure the read-only assistant receives validated tenant evidence only. PR #18 addresses feedback quality-status filtering; broader assistant citation/context review remains open.
 - POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
 - QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
 - PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available; encryption, off-site storage, scheduling, retention and verified restore drills remain outstanding.
@@ -61,3 +62,11 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/12
 - CI on the original PR head passed all 6 jobs, including 64 backend tests, Ruff, dashboard, customer portal, SDK, Docker and Railway IaC. The branch is being reconciled with the merged tenant-constraint changes; CI must be rerun on the reconciled head before merge.
 - Real external receiver interoperability and production egress controls remain staging tasks.
+
+
+## In review — assistant validated evidence scope (PR #18)
+- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/18
+- The read-only assistant now retrieves only feedback rows with `quality_status="validated"` for the active tenant.
+- A mocked-provider regression test verifies validated feedback is included while pending, quarantined and foreign-tenant content are excluded; the prompt continues to label feedback as untrusted data.
+- Local validation: one focused assistant test and all 67 backend tests passed; Ruff and `git diff --check` passed. PR CI is pending.
+- This closes one concrete data-pipeline boundary gap. Full assistant citation/context review and tenant-boundary audit remain open.
