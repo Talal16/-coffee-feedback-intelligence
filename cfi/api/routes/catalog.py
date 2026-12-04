@@ -8,6 +8,7 @@ from cfi.db.models import BusinessBranch, BusinessProduct
 from cfi.db.session import get_db
 from cfi.schemas.catalog import BranchCreate, BranchUpdate, ProductCreate, ProductUpdate
 from cfi.services.collection import ensure_tenant
+from cfi.services.audit import record_audit_event
 
 router = APIRouter(prefix="/catalog", tags=["business-catalog"])
 
@@ -25,6 +26,7 @@ def create_branch(
         **payload.model_dump(),
     )
     db.add(branch)
+    record_audit_event(db, principal.tenant_id, "branch.created", "branch", branch.id)
     db.commit()
     db.refresh(branch)
     return branch
@@ -54,8 +56,11 @@ def update_branch(
     ).first()
     if branch is None:
         raise HTTPException(status_code=404, detail="Branch not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    for key, value in changes.items():
         setattr(branch, key, value)
+    record_audit_event(db, principal.tenant_id, "branch.updated", "branch", branch.id,
+                       {"changed_fields": sorted(changes)})
     db.commit()
     db.refresh(branch)
     return branch
@@ -74,6 +79,7 @@ def create_product(
         **payload.model_dump(),
     )
     db.add(product)
+    record_audit_event(db, principal.tenant_id, "product.created", "product", product.id)
     db.commit()
     db.refresh(product)
     return product
@@ -103,8 +109,11 @@ def update_product(
     ).first()
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    for key, value in changes.items():
         setattr(product, key, value)
+    record_audit_event(db, principal.tenant_id, "product.updated", "product", product.id,
+                       {"changed_fields": sorted(changes)})
     db.commit()
     db.refresh(product)
     return product
