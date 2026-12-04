@@ -33,7 +33,6 @@ PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. Its PR C
 - Distributed abuse detection, IP reputation controls and configurable per-route limits; egress firewall/DNS pinning and deletion audit retention.
 - Per-tenant token/currency usage metering, async external AI, provider failover and validated assistant citations.
 - Concurrency-safe insight refresh and full at-least-once/idempotency review under PostgreSQL process crashes, concurrent workers, and future external side effects remain pending; PR #7 addresses only the atomic database completion path described above.
-- Ensure the read-only assistant receives validated tenant evidence only. PR #18 addresses feedback quality-status filtering; broader assistant citation/context review remains open.
 - POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
 - QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
 - PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available; encryption, off-site storage, scheduling, retention and verified restore drills remain outstanding.
@@ -64,9 +63,29 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - Real external receiver interoperability and production egress controls remain staging tasks.
 
 
-## In review — assistant validated evidence scope (PR #18)
-- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/18
-- The read-only assistant now retrieves only feedback rows with `quality_status="validated"` for the active tenant.
-- A mocked-provider regression test verifies validated feedback is included while pending, quarantined and foreign-tenant content are excluded; the prompt continues to label feedback as untrusted data.
-- Local validation: one focused assistant test and all 67 backend tests passed; Ruff and `git diff --check` passed. PR CI is pending.
-- This closes one concrete data-pipeline boundary gap. Full assistant citation/context review and tenant-boundary audit remain open.
+## PostgreSQL verification — tenant deletion versus worker claims
+
+- Added `tests/test_postgres_tenant_deletion_races.py`, which uses a dedicated `cfi_test` PostgreSQL database and synthetic tenant/job rows.
+- The tests exercise both lock orderings used by the current implementation: a worker obtains the job row lock first and deletion waits/observes the committed `running` state; deletion obtains the row lock first and a worker's `SKIP LOCKED` claim cannot take the job until the deletion transaction releases it.
+- CI now starts an ephemeral PostgreSQL 16.16 service for the Python job and sets `CFI_TEST_POSTGRES_URL`; the tests are skipped outside that explicit test-database configuration.
+- The review exposed a real webhook race: deletion previously locked only deliveries already marked `delivering`, leaving pending/retrying rows claimable by the sender while deletion proceeded. The deletion path now locks **all** tenant webhook deliveries before checking for active sends. PostgreSQL tests cover both lock orderings for analysis jobs and outbound webhook deliveries. This does not certify process-kill recovery, external side-effect idempotency, or every resource in the full deletion workflow; those remain open under issue #5.
+- Latest PR head includes both analysis-job and webhook-delivery lock orderings. CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47411418954 — all 6 jobs passed; Python reported 70 passed tests; Ruff, dashboard, customer portal, SDK, Docker, and Railway IaC passed.
+- PR #13 was merged into `main` on 2026-12-05. This evidence does not certify production deletion recovery, process-kill/retry behavior, receiver-side idempotency, or every tenant-owned resource.
+
+
+## Implemented — webhook crash recovery and lease fencing (PR #15)
+- Expired webhook delivery leases are bounded by the configured attempt limit; exhausted deliveries become terminal failures.
+- Success/failure acknowledgement updates are conditional on the current lease owner, and transport exception details are redacted to the exception class.
+- Delivery is at-least-once and receivers should deduplicate on `X-CFI-Delivery`.
+- PR #15 was merged into `main` on 2026-12-05 after synchronization with PR #13; all six CI jobs passed on the synchronized head.
+
+
+## Implemented — AI governance role boundary (PR #16)
+- Reads and updates of AI governance settings require the admin role; viewer and analyst roles are denied.
+- PR #16 was merged into `main` on 2026-12-05 after the synchronized head passed all 6 CI jobs.
+
+
+## In review — assistant validated evidence boundary (PR #18)
+- Assistant context includes only `validated` feedback for the authenticated tenant; pending, quarantined and foreign-tenant records are excluded.
+- Provider-mocked tests verify the evidence boundary and mark feedback as untrusted data. No external AI provider is called.
+- Original PR head passed all 6 CI jobs; current-head CI must pass after synchronization.

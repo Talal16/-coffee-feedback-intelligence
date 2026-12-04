@@ -21,6 +21,6 @@ The currently configured `CFI_TENANT_API_KEYS` environment entries remain suppor
 | admin | Analyst permissions plus catalog, API key, AI governance and webhook administration; cannot permanently delete the tenant |
 | owner | Full tenant administration, including permanent tenant data deletion and creating/revoking owner keys |
 
-Role checks run in the shared authentication dependency, not only in the key-management routes. Managed administrators cannot mint owner/admin credentials; only an owner can create those roles. An API key cannot revoke itself, avoiding accidental loss of the active credential during its own request.
+Role checks run in the shared authentication dependency, not only in the key-management routes. Reading or changing AI governance settings requires the admin role; these settings expose tenant consent and external-processing request budgets. Managed administrators cannot mint owner/admin credentials; only an owner can create those roles. An API key cannot revoke itself, avoiding accidental loss of the active credential during its own request.
 
 This is API-key-level RBAC, not human user identity. User accounts, invitations, MFA, ownership transfer, per-user sessions and fine-grained custom permissions remain future work.

@@ -34,6 +34,7 @@ def _authorize_request(principal: TenantPrincipal, request: Request | None) -> N
         if (
             path == "/api/v1/privacy/export"
             or path.startswith("/api/v1/api-keys")
+            or path.startswith("/api/v1/governance/ai")
             or path.startswith("/api/v1/webhooks/endpoints")
         ) and role_rank < ROLE_RANK["admin"]:
             raise HTTPException(status_code=403, detail="Admin role required")

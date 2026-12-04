@@ -78,6 +78,11 @@ PR #10 also updates `apps/dashboard/src/App.tsx`:
 This reduces accidental cross-tenant display in a shared browser session. It does not replace separate browser profiles, server-side authorization, or a broader browser/cache security review.
 
 
-## Assistant quality-gate follow-up (PR #18)
+## Role-boundary follow-up (PR #16)
 
-Source review found that the read-only Assistant loaded tenant feedback without restricting `quality_status`. That let pending or quarantined records enter an external AI prompt, contrary to the data-analysis boundary that only validated records are consumed. PR #18 adds the validated-state predicate while retaining the tenant filter and adds a mocked-provider regression test for pending/quarantined and foreign-tenant exclusion. This does not complete citation validation, end-to-end prompt-injection review or the full tenant audit.
+Reviewing the documented API-key role matrix against the shared authorization dependency found that `GET /api/v1/governance/ai` was not included in the admin-only read routes. Tenant isolation was intact, but a viewer or analyst could inspect the tenant's external-AI consent and request-budget settings despite AI governance being an admin capability in `API_KEYS_AND_ROLES.md`. PR #16 adds the centralized admin gate and managed-key regression coverage for viewer, analyst and admin. This follow-up does not complete the broader tenant-isolation review or certify all route/role combinations.
+
+
+## Assistant validated-evidence boundary (PR #18)
+
+The assistant now supplies only feedback rows with `quality_status="validated"` filtered by the authenticated tenant ID. A provider-mocked regression test checks that pending, quarantined, and foreign-tenant feedback is not included in the prompt, and that returned feedback text is treated as untrusted content. The assistant remains read-only; this focused test does not certify all prompt-injection or provider failure cases.
