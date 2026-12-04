@@ -76,3 +76,16 @@ PR #10 also updates `apps/dashboard/src/App.tsx`:
 - assistant answers, QR image results and tenant exports are ignored if the key changes while those requests are in flight.
 
 This reduces accidental cross-tenant display in a shared browser session. It does not replace separate browser profiles, server-side authorization, or a broader browser/cache security review.
+
+
+## Database-level relationship constraints (PR #11)
+
+PR #11 adds composite tenant-aware foreign keys for:
+- orders → branches and customers;
+- order items → orders and products;
+- QR targets → branches and products;
+- webhook deliveries → webhook endpoints.
+
+Referenced tables expose unique (id, tenant_id) keys where needed. The Alembic migration validates existing data before adding constraints and aborts with per-relationship counts if it finds an orphan or cross-tenant reference. It does not rewrite existing rows.
+
+The new SQLite regression tests explicitly enable SQLite foreign-key enforcement and attempt cross-tenant writes for each relationship family. This validates relational integrity in the test database; PostgreSQL migration and CI results must still be checked before merge. This is not PostgreSQL row-level security and does not replace tenant-scoped API queries.
