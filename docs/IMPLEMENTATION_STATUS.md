@@ -14,7 +14,7 @@ This page distinguishes implemented and tested code from planned product scope.
 - Business branch and product create/list/update APIs and dashboard catalog forms; QR targets must reference active catalog records owned by the same tenant. Tenant-scoped customer/order APIs support pseudonymous external references, explicit consent state, idempotent external IDs, validated branch/product/customer ownership, and server-calculated decimal totals.
 - Improvement actions validate that linked evidence belongs to the same tenant. Append-only tenant audit events cover catalog, issue, customer consent, order and AI governance changes. Matching tenant subscriptions enqueue signed outbound webhook events in the same transaction; the worker delivers with bounded timeouts, DNS/IP destination checks, HMAC signatures, durable leases, exponential retries and delivery history. Tenant data export and explicitly confirmed permanent deletion endpoints include audit and webhook records; deletion is blocked while worker jobs are running.
 - Dynamic QR target creation, QR PNG generation, anonymous customer portal with atomic per-IP/QR rate limiting, React dashboard and Docker packaging.
-- CI covers Python install, migrations, tests, Ruff, both frontend builds, Docker image build and Compose validation.
+- Installable synchronous Python SDK covers feedback, analysis jobs, customers/orders, issues, catalog and outbound webhook management; API errors preserve HTTP status, detail and headers. CI covers backend migrations/tests/lint, independent SDK tests/lint, both frontend builds, Docker image build and Compose validation.
 
 ## Current release validation
 Verify checks against the latest branch head before review. A green earlier commit does not certify later commits.
