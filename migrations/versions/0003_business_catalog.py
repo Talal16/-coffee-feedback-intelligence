@@ -18,7 +18,6 @@ def upgrade():
         sa.Column("timezone", sa.String(length=80), nullable=False),
         sa.Column("active", sa.Boolean(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.UniqueConstraint("tenant_id", "id", name="uq_branch_tenant_id"),
     )
     op.create_index("ix_business_branches_tenant_id", "business_branches", ["tenant_id"])
     op.create_table(
@@ -29,7 +28,6 @@ def upgrade():
         sa.Column("category", sa.String(length=100)),
         sa.Column("active", sa.Boolean(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.UniqueConstraint("tenant_id", "id", name="uq_product_tenant_id"),
     )
     op.create_index("ix_business_products_tenant_id", "business_products", ["tenant_id"])
 
