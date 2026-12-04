@@ -5,7 +5,7 @@
 **Handover branch:** `main`  
 **Base branch:** `main`  
 **Latest merged commit:** `b100e83d04c95ecaefaaf26754551ffacb89569a`  
-**Status:** PRs #6–#12 are merged into `main`. Latest main CI run #47404929194 passed all 6 jobs. No production deployment or live Railway provisioning was performed.
+**Status:** PRs #6–#12 are merged into `main`. PRs #13–#19 are open for review. PR #13–#18 CI passed 6/6 jobs; PR #19's six standard jobs passed and its PostgreSQL 16 integration job is running. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
@@ -324,6 +324,7 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Board behavior: reads `docs/demo/sprints.json`; checklist progress is calculated from completed acceptance items; status edits persist in browser local storage and export JSON. The browser cannot write GitHub or the repository manifest.
 - Business onboarding: the skill guides discovery and owner approvals after clone; tenant provisioning, OAuth connectors, setup progress UI and verified source execution remain planned work.
 - Cilantro boundary: a future private fork is owner-controlled and must contain no private customer material in this public repo. No fork, customer-data import, production deployment or paid provisioning occurred.
-- S02 update: independent review work began in parallel with S01 because the slices do not bypass the deletion gate. PRs #15–#17 all have green 6/6 CI; PR #18 adds the Assistant's validated-evidence gate and its CI is pending. S02 remains in progress pending full tenant/resource coverage, assistant review, PostgreSQL crash injection, and remaining proxy/egress checks.
-- The manifest now records S01 at 75% and S02 active at 38% (three of eight implementation/checklist items verified on green PR heads). All PRs remain open for review. The board saves user edits locally and exports JSON; repository progress requires a reviewed manifest change.
-- Next exact action: continue S02 tenant/worker boundary review while PRs #13–#18 remain unmerged; do not call S01 or S02 complete until acceptance evidence and required merge evidence are recorded.
+- S02 update: independent review work began in parallel with S01 because the slices do not bypass the deletion gate. PRs #15–#18 all have green 6/6 CI. S02 remains in progress pending full tenant/resource coverage, assistant context/citation review, PostgreSQL crash injection, and remaining proxy/egress checks.
+- The manifest now records S01 at 75% and S02 active at 50% (four of eight implementation/checklist items verified on green PR heads). All PRs remain open for review. The board saves user edits locally and exports JSON; repository progress requires a reviewed manifest change.
+- S03 preparation: PR #19 adds encrypted backup artifacts, per-run opt-in off-site transfer and a disposable PostgreSQL 16 restore job. Six of seven CI jobs passed; the real encryption/restore integration job is still running. The board keeps S03 queued until S02 closes and backup acceptance evidence is complete.
+- Next exact action: continue S02 tenant/worker boundary review while PRs #13–#19 remain unmerged; do not call S01/S02 complete until acceptance evidence and required merge evidence are recorded.
