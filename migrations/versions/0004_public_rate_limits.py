@@ -12,11 +12,14 @@ def upgrade():
     op.create_table(
         "public_rate_limits",
         sa.Column("bucket_key", sa.String(length=64), primary_key=True),
+        sa.Column("tenant_id", sa.String(length=64), sa.ForeignKey("tenants.id"), nullable=False),
         sa.Column("window_start", sa.DateTime(timezone=True), nullable=False),
         sa.Column("request_count", sa.Integer(), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
     )
+    op.create_index("ix_public_rate_limits_tenant_id", "public_rate_limits", ["tenant_id"])
 
 
 def downgrade():
+    op.drop_index("ix_public_rate_limits_tenant_id", table_name="public_rate_limits")
     op.drop_table("public_rate_limits")
