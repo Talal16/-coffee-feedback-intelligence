@@ -12,3 +12,5 @@
 10 For Railway delivery, use the Railway Deployment Agent runbook. Account creation/verification stays with the business owner; infrastructure plans and potentially billable production changes require explicit owner approval.
 
 No agent approves its own high-risk action. Production deploy, paid resources, bulk imports, DNS, external sends, destructive DB changes, deletion require explicit human approval. Keep task context minimal and update durable docs.
+
+For each product sprint, define its outcome, acceptance criteria, owner, dependencies, and verification evidence. Update `docs/demo/sprints.json` only when status or evidence is verified, and include the tracker change in the same PR as the sprint work. A sprint is complete only when acceptance criteria pass and the evidence is reviewable; an open PR or green CI alone does not mean merged/released. Keep `docs/HANDOVER.md`, `docs/IMPLEMENTATION_STATUS.md`, and the sprint record aligned.
