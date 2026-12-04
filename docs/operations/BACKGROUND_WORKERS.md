@@ -49,8 +49,10 @@ Docker Compose runs a one-shot migration service before the API and worker. For 
 
 ## Tenant deletion and job-claim locking
 
-Tenant deletion selects all of the tenant's analysis jobs using `SELECT ... FOR UPDATE` before checking for running jobs. Worker claims use PostgreSQL `FOR UPDATE SKIP LOCKED`. The PostgreSQL integration tests in `tests/test_postgres_tenant_deletion_races.py` exercise both transaction orderings:
-- a worker claims/updates first, so deletion waits and then observes the committed running job;
-- deletion locks first, so the worker skips the locked job rather than claiming it.
+Tenant deletion selects all of the tenant's analysis jobs and **all** webhook deliveries using `SELECT ... FOR UPDATE` before checking for running work. Worker claims for both queues use PostgreSQL `FOR UPDATE SKIP LOCKED`. The PostgreSQL integration tests in `tests/test_postgres_tenant_deletion_races.py` exercise both transaction orderings for each queue:
+- a worker claims first, so deletion waits and then observes the committed running/delivering state and rejects deletion with HTTP 409;
+- deletion locks first, so the worker skips the locked job/delivery rather than claiming it.
 
-These tests use only the CI-provisioned disposable `cfi_test` database. They cover analysis-job row locking, not webhook deliveries or every tenant-owned resource.
+The all-delivery lock is important: locking only rows already marked `delivering` left pending/retrying deliveries claimable during tenant deletion. The route now locks every tenant delivery before checking for active sends, preventing a new outbound send from starting concurrently with deletion.
+
+These tests use only the CI-provisioned disposable `cfi_test` database. They cover analysis-job and outbound-webhook row locking, not every tenant-owned resource or all external side-effect failure modes.
