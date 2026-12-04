@@ -35,7 +35,7 @@ PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. Its PR C
 - Concurrency-safe insight refresh and full at-least-once/idempotency review under PostgreSQL process crashes, concurrent workers, and future external side effects remain pending; PR #7 addresses only the atomic database completion path described above.
 - POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
 - QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
-- PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available. PR #19 adds required age encryption and explicitly confirmed provider-neutral rclone upload; actual remote credentials/account, scheduling, retention, recovery-key drill and verified restore remain outstanding until approved/configured.
+- PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available; encryption, off-site storage, scheduling, retention and verified restore drills remain outstanding.
 - Railway Infrastructure-as-Code defines managed PostgreSQL, API with Alembic pre-deploy migration/readiness check, database-backed worker, dashboard and customer portal. Railway owner onboarding, referral handoff, secret preservation, domain/CORS configuration and cost-approval runbook are documented; the dashboard links to the supplied referral offer. No live Railway project has been provisioned or deployed because owner account authentication and project approval are required. Local Agent credential vault, support registry/Telegram and scoped sync remain pending.
 - Verified backup/restore drills, managed encrypted off-site backups, dependency/secret scanning, security testing and production observability/alerts.
 
@@ -63,10 +63,42 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - Real external receiver interoperability and production egress controls remain staging tasks.
 
 
-## In review — encrypted backup artifacts and opt-in off-site transfer (PR #19)
-- PR: https://github.com/Talal16/-coffee-feedback-intelligence/pull/19
-- Backup output is age-encrypted by default and includes a SHA-256 checksum plus a manifest containing no DB credentials/private key.
-- Restore decrypts to a protected temporary archive, verifies it, deletes it on exit, and refuses plaintext legacy backups without explicit approval.
-- Optional rclone transfer requires a per-run confirmation; archive/checksum upload before the manifest completion marker.
-- Added a disposable PostgreSQL 16 CI job that creates synthetic source data, verifies the archive is encrypted, restores into a separate database, and checks the restored marker row. CI run 47442427376 passed all 7 jobs. The job is pinned to Ubuntu 24.04 because Ubuntu 26.04 no longer provides the `postgresql-client-16` package. Local verification: 66 backend tests passed, Ruff, workflow YAML parsing, `bash -n` and `git diff --check` passed. Three Linux shell tests are skipped on this Windows host.
-- No production database backup, remote configuration/upload, recovery-key ceremony, storage account or production restore drill was performed.
+## PostgreSQL verification — tenant deletion versus worker claims
+
+- Added `tests/test_postgres_tenant_deletion_races.py`, which uses a dedicated `cfi_test` PostgreSQL database and synthetic tenant/job rows.
+- The tests exercise both lock orderings used by the current implementation: a worker obtains the job row lock first and deletion waits/observes the committed `running` state; deletion obtains the row lock first and a worker's `SKIP LOCKED` claim cannot take the job until the deletion transaction releases it.
+- CI now starts an ephemeral PostgreSQL 16.16 service for the Python job and sets `CFI_TEST_POSTGRES_URL`; the tests are skipped outside that explicit test-database configuration.
+- The review exposed a real webhook race: deletion previously locked only deliveries already marked `delivering`, leaving pending/retrying rows claimable by the sender while deletion proceeded. The deletion path now locks **all** tenant webhook deliveries before checking for active sends. PostgreSQL tests cover both lock orderings for analysis jobs and outbound webhook deliveries. This does not certify process-kill recovery, external side-effect idempotency, or every resource in the full deletion workflow; those remain open under issue #5.
+- Latest PR head includes both analysis-job and webhook-delivery lock orderings. CI: https://github.com/Talal16/-coffee-feedback-intelligence/actions/runs/47411418954 — all 6 jobs passed; Python reported 70 passed tests; Ruff, dashboard, customer portal, SDK, Docker, and Railway IaC passed.
+- PR #13 was merged into `main` on 2026-12-05. This evidence does not certify production deletion recovery, process-kill/retry behavior, receiver-side idempotency, or every tenant-owned resource.
+
+
+## Implemented — webhook crash recovery and lease fencing (PR #15)
+- Expired webhook delivery leases are bounded by the configured attempt limit; exhausted deliveries become terminal failures.
+- Success/failure acknowledgement updates are conditional on the current lease owner, and transport exception details are redacted to the exception class.
+- Delivery is at-least-once and receivers should deduplicate on `X-CFI-Delivery`.
+- PR #15 was merged into `main` on 2026-12-05 after synchronization with PR #13; all six CI jobs passed on the synchronized head.
+
+
+## Implemented — AI governance role boundary (PR #16)
+- Reads and updates of AI governance settings require the admin role; viewer and analyst roles are denied.
+- PR #16 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
+
+
+## Implemented — API response cache isolation (PR #17)
+- All `/api/v1/` responses receive `Cache-Control: no-store` to prevent reuse of tenant-scoped API responses across browser or intermediary caches.
+- This is defense in depth and does not replace tenant authorization/filtering.
+- PR #17 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
+
+
+## Implemented — assistant validated-evidence boundary (PR #18)
+- Assistant context includes only `validated` feedback for the authenticated tenant; pending, quarantined and foreign-tenant records are excluded.
+- Provider-mocked tests verify the evidence boundary and mark feedback as untrusted data. No external AI provider is called.
+- PR #18 was merged into `main` on 2026-12-05 after its synchronized head passed all 6 CI jobs.
+
+
+## In review — encrypted PostgreSQL backups (PR #19)
+- Backup artifacts are age-encrypted by default and include SHA-256 plus a credential-free manifest; optional rclone upload requires per-run confirmation.
+- Restore decrypts to a protected temporary archive, verifies it, and removes it on exit. Unencrypted legacy restore requires an explicit opt-in.
+- CI run 47442835146 passed all 7 jobs, including a synthetic PostgreSQL 16 encryption/restore drill to an isolated database. Rerun after syncing with current `main` before merge.
+- No production backup, storage account, recovery-key ceremony, schedule or retention policy was configured.
