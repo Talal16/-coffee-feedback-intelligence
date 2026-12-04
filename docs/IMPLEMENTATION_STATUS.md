@@ -10,7 +10,7 @@ This page distinguishes implemented and tested code from planned product scope.
 - Separate quality validation and deterministic baseline analysis; newly accepted quality records enqueue background analysis.
 - Database-backed worker queue with tenant-scoped deduplication, PostgreSQL SKIP LOCKED claims, leases, retry backoff, terminal failure and a worker CLI. Baseline analysis streams records and bounds returned evidence samples.
 - API to enqueue jobs and retrieve status; readiness endpoint exposes aggregate database/queue health without tenant content.
-- Optional Gemini analysis is explicitly consented and evidence IDs are constrained to supplied records. Read-only OpenAI assistant remains separately gated.
+- Optional Gemini analysis and read-only OpenAI assistant require deployment-level enablement, explicit per-tenant opt-in, per-request confirmation, and a tenant-scoped monthly request budget (0–10,000); new tenants default to disabled. Budget counts provider attempts, not tokens or currency.
 - Business branch and product create/list/update APIs and dashboard catalog forms; QR targets must reference active catalog records owned by the same tenant.
 - Improvement actions validate that linked evidence belongs to the same tenant. Tenant data export and explicitly confirmed permanent deletion endpoints are implemented; deletion is blocked while worker jobs are running.
 - Dynamic QR target creation, QR PNG generation, anonymous customer portal with atomic per-IP/QR rate limiting, React dashboard and Docker packaging.
@@ -21,9 +21,9 @@ Verify checks against the latest branch head before review. A green earlier comm
 
 ## Remaining production gaps
 - Official OAuth connectors, provider-specific webhook adapters/verification and incremental connector cursors. Generic signed inbound webhook transport is implemented.
-- User identity, invitations, RBAC, MFA, API-key rotation and tenant-level configuration/consent.
+- User identity, invitations, RBAC, MFA, API-key rotation and fine-grained tenant roles; tenant-level external AI consent and request-count budgets are implemented.
 - Broader public API abuse controls beyond the QR per-IP limiter; deletion audit retention.
-- Per-tenant AI budgets, usage metering, async external AI, provider failover and validated assistant citations.
+- Per-tenant token/currency usage metering, async external AI, provider failover and validated assistant citations.
 - Concurrency-safe insight refresh and full at-least-once idempotency review under process crashes.
 - Orders, transactions and customer-consent/identity management.
 - QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
