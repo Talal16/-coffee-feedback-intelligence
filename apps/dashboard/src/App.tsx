@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, AlertCircle, ArrowUpRight, CheckCircle2, Coffee, Database, MessageSquare, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
 
 type Feedback = { id: string; source: string; rating: number | null; text: string; branch_id: string | null; occurred_at: string; quality_status: string };
@@ -6,6 +6,7 @@ type Issue = { id: string; title: string; status: string; priority: string; owne
 type Branch = { id: string; name: string; address: string | null; active: boolean };
 type Product = { id: string; name: string; category: string | null; active: boolean };
 type Insight = { records_covered?: number; summary?: string; frequent_terms?: {term:string;count:number}[]; limitations?: string[]; evidence_ids?: string[] };
+import { t, initialLang, type Lang } from "./i18n";
 const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
 const RAILWAY_REFERRAL_URL = import.meta.env.VITE_RAILWAY_REFERRAL_URL || "https://railway.com?referralCode=CSli_G";
 
@@ -22,6 +23,7 @@ export default function App() {
   const [insight, setInsight] = useState<Insight | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [lang, setLang] = useState<Lang>(initialLang);
   const [tab, setTab] = useState("overview");
   const [assistantQuestion, setAssistantQuestion] = useState("");
   const [assistantAnswer, setAssistantAnswer] = useState("");
@@ -363,19 +365,23 @@ export default function App() {
 
   const rated = feedback.filter(x => x.rating !== null);
   const mean = rated.length ? (rated.reduce((n,x)=>n+(x.rating || 0),0)/rated.length).toFixed(1) : "—";
-  const nav = [["overview","Overview",Activity],["feedback","Feedback",MessageSquare],["insights","Intelligence",Sparkles],["actions","Actions",CheckCircle2],["sources","Data sources",Database],["assistant","Ask CFI",Sparkles]] as const;
+  const nav = [["overview","nav_overview",Activity],["feedback","nav_feedback",MessageSquare],["insights","nav_insights",Sparkles],["actions","nav_actions",CheckCircle2],["sources","nav_sources",Database],["assistant","nav_assistant",Sparkles]] as const;
+  const setLanguage = (next: Lang) => { setLang(next); try { window.localStorage.setItem("cfi-lang", next); } catch { /* ignore */ } };
 
-  return <div className="shell">
+  useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; }, [lang]);
+
+  return <div className="shell" dir={lang === "ar" ? "rtl" : "ltr"}>
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark"><Coffee size={21}/></span><div><b>coffee intelligence</b><small>FEEDBACK PLATFORM</small></div></div>
-      <div className="workspace"><span className="dot"/> Workspace <span className="muted">DEVELOPMENT</span></div>
-      <nav>{nav.map(([id,label,Icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={17}/>{label}</button>)}</nav>
-      <div className="sidebar-bottom"><ShieldCheck size={16}/> Tenant-scoped workspace</div>
+      <div className="workspace"><span className="dot"/> {t(lang,"workspace")} <span className="muted">DEVELOPMENT</span></div>
+      <button className="lang-switch" onClick={()=>setLanguage(lang==="en"?"ar":"en")}>{t(lang,"lang_switch")}</button>
+      <nav>{nav.map(([id,key,Icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={17}/>{t(lang,key)}</button>)}</nav>
+      <div className="sidebar-bottom"><ShieldCheck size={16}/> {t(lang,"tenant_scoped")}</div>
       <a className="railway-referral" href={RAILWAY_REFERRAL_URL} target="_blank" rel="noopener noreferrer"><span><b>Deploy on Railway</b><small>Eligible new accounts may get $20 credits</small></span><ArrowUpRight size={16}/></a>
     </aside>
     <main>
-      <header><div><span className="eyebrow">FEEDBACK INTELLIGENCE / WORKSPACE</span><h1>{tab==="overview"?"Good morning.":tab==="feedback"?"Customer feedback":tab==="insights"?"Business intelligence":tab==="actions"?"Improvement actions":tab==="assistant"?"Ask your business data":"Connected sources"}</h1><p>Turn customer signals into measurable improvements.</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button></header>
-      <section className="connect"><div><b>Connect your CFI workspace</b><p>Enter the tenant API key configured by your administrator. It stays in this browser session only.</p></div><div className="key-form"><input type="password" value={apiKey} onChange={e=>changeApiKey(e.target.value)} placeholder="Tenant API key"/><button onClick={load} disabled={loading}>Connect</button></div></section>
+      <header><div><span className="eyebrow">FEEDBACK INTELLIGENCE / WORKSPACE</span><h1>{tab==="overview"?t(lang,"title_overview"):tab==="feedback"?t(lang,"title_feedback"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?t(lang,"title_assistant"):t(lang,"title_sources")}</h1><p>{t(lang,"subtitle")}</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button></header>
+      <section className="connect"><div><b>{t(lang,"connect_title")}</b><p>{t(lang,"connect_help")}</p></div><div className="key-form"><input type="password" value={apiKey} onChange={e=>changeApiKey(e.target.value)} placeholder={t(lang,"api_key_placeholder")}/><button onClick={load} disabled={loading}>{t(lang,"connect_button")}</button></div></section>
       {error && <div className="error"><AlertCircle size={17}/>{error}</div>}
 
       {(tab==="overview" || tab==="feedback") && <>
@@ -390,8 +396,8 @@ export default function App() {
         </section>
       </>}
 
-      {tab==="insights" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">ANALYSIS</span><h2>What the validated data says</h2></div><Sparkles size={18}/></div><div className="analysis-controls"><button className="text-button" onClick={runQuality} disabled={analysisLoading||!apiKey}>Validate pending feedback</button><button className="text-button" onClick={()=>runAnalysis(false)} disabled={analysisLoading||!apiKey}>Run baseline analysis</button><button className="text-button" onClick={queueBaselineAnalysis} disabled={analysisLoading||!apiKey}>Queue background analysis</button>{analysisJobId&&<button className="text-button" onClick={refreshAnalysisJob} disabled={analysisLoading||analysisJobStatus==="completed"}>Check job status</button>}<label className="consent"><input type="checkbox" checked={analysisConsent} onChange={e=>setAnalysisConsent(e.target.checked)}/> I authorize sending validated feedback to the configured Gemini Flash service for this analysis.</label><button className="refresh" onClick={()=>runAnalysis(true)} disabled={analysisLoading||!apiKey||!analysisConsent}>{analysisLoading?"Analyzing…":"Analyze with Gemini Flash"}</button>{analysisStatus&&<small className="disclaimer">{analysisStatus}</small>}</div>
-        {!insight?<div className="empty"><Sparkles size={24}/><b>Analysis not available</b><p>Run quality validation first, then start an analysis run. Dashboard refreshes do not repeatedly call an AI model.</p></div>:<><div className="insight-number">{insight.records_covered ?? 0}<small>validated records analyzed</small></div><p className="insight-summary">{insight.summary}</p>{insight.frequent_terms?.map(t=><div className="term" key={t.term}><span>{t.term}</span><b>{t.count}</b></div>)}<section className="evidence" aria-label="Evidence for this analysis"><b>Evidence</b><p className="evidence-note">{(insight.evidence_ids?.length ?? 0)} validated feedback IDs are cited (sample up to 100). Each ID links to a source record in the feedback list.</p><ul className="evidence-ids">{(insight.evidence_ids ?? []).slice(0,10).map(id=><li key={id}><code>{id}</code></li>)}</ul></section>{insight.limitations?.length ? <ul className="limits">{insight.limitations.map(l=><li key={l}>{l}</li>)}</ul> : null}<small className="disclaimer">Frequent terms are not semantic themes or causal explanations.</small></>}
+      {tab==="insights" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">{t(lang,"intel_eyebrow")}</span><h2>{t(lang,"intel_title")}</h2></div><Sparkles size={18}/></div><div className="analysis-controls"><button className="text-button" onClick={runQuality} disabled={analysisLoading||!apiKey}>{t(lang,"intel_validate")}</button><button className="text-button" onClick={()=>runAnalysis(false)} disabled={analysisLoading||!apiKey}>{t(lang,"intel_run")}</button><button className="text-button" onClick={queueBaselineAnalysis} disabled={analysisLoading||!apiKey}>{t(lang,"intel_queue")}</button>{analysisJobId&&<button className="text-button" onClick={refreshAnalysisJob} disabled={analysisLoading||analysisJobStatus==="completed"}>{t(lang,"intel_check_job")}</button>}<label className="consent"><input type="checkbox" checked={analysisConsent} onChange={e=>setAnalysisConsent(e.target.checked)}/> {t(lang,"intel_consent")}</label><button className="refresh" onClick={()=>runAnalysis(true)} disabled={analysisLoading||!apiKey||!analysisConsent}>{analysisLoading?"Analyzing…":t(lang,"intel_analyze_gemini")}</button>{analysisStatus&&<small className="disclaimer">{analysisStatus}</small>}</div>
+        {!insight?(analysisLoading?<div className="empty loading" role="status" aria-live="polite"><Sparkles size={24}/><b>{t(lang,"intel_loading")}</b></div>:<div className="empty"><Sparkles size={24}/><b>{t(lang,"intel_empty_title")}</b><p>{t(lang,"intel_empty_body")}</p></div>):<><div className="insight-number">{insight.records_covered ?? 0}<small>{t(lang,"intel_records")}</small></div><p className="insight-summary">{insight.summary}</p>{insight.frequent_terms?.map(t=><div className="term" key={t.term}><span>{t.term}</span><b>{t.count}</b></div>)}<section className="evidence" aria-label="Evidence for this analysis"><b>{t(lang,"intel_evidence")}</b><p className="evidence-note">{(insight.evidence_ids?.length ?? 0)} validated feedback IDs are cited (sample up to 100). Each ID links to a source record in the feedback list.</p><ul className="evidence-ids">{(insight.evidence_ids ?? []).slice(0,10).map(id=><li key={id}><code>{id}</code></li>)}</ul></section>{insight.limitations?.length ? <ul className="limits">{insight.limitations.map(l=><li key={l}>{l}</li>)}</ul> : null}<small className="disclaimer">{t(lang,"intel_disclaimer")}</small></>}
       </section>}
 
       {tab==="actions" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">IMPROVEMENT TRACKER</span><h2>Issues and assigned actions</h2></div><CheckCircle2 size={18}/></div>
