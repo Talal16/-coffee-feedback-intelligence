@@ -417,3 +417,11 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Verified: `npm run build` (tsc + vite) passes; `npm audit --audit-level=high` reports 0 vulnerabilities.
 - Browser check (built app served on localhost, mobile 375px): no horizontal overflow, sidebar nav scrolls, empty states render ("No feedback imported yet", "Analysis not available"). Desktop was not re-screenshotted in this pass.
 - Not done: Arabic/English UI (`index.html` is `lang="en"`, no i18n layer or `dir` switching). Loading state for the Intelligence panel is not added beyond disabled buttons. Both remain open in S05.
+
+## S05 remaining: Arabic/English shell, Intelligence panel loading (branch `s05-i18n-loading`)
+
+- Added `apps/dashboard/src/i18n.ts` (English and Arabic strings) and a language switch in the sidebar. The choice is stored in `localStorage` key `cfi-lang`; `<html lang>` and `dir` follow it, and the sidebar moves to the right in RTL.
+- Translated: navigation, header titles and subtitle, connect panel, Intelligence panel (buttons, empty state, evidence heading, records label, disclaimer, Gemini consent and button).
+- Added a loading state to the Intelligence panel (`role="status"`, "Loading analysis…") while analysis runs and no insight is loaded.
+- Verified: `npm run build` passes. Browser check on the built app: switching to Arabic set `lang=ar`, `dir=rtl`, the sidebar moved to the right edge, and the preference persisted across reload.
+- Not translated yet: metric card labels, the feedback list, the Actions, Data sources and Ask CFI tab bodies, and error messages. S05 is not fully bilingual.
