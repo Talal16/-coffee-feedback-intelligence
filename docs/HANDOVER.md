@@ -388,3 +388,11 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Verified locally: `pytest tests/test_tenant_isolation_idors_remaining.py tests/test_tenant_isolation_idors.py` 2 passed; full `pytest -q` 72 passed, 10 skipped; `ruff check .` passed.
 - Not yet done in S02: full role matrix doc, assistant/cache tests for remaining routes, PostgreSQL webhook receiver idempotency tests, and proxy trust / DNS egress / deletion boundary review (owner decision required before changing trust boundaries).
 - CI and PR link: not yet opened at time of writing.
+
+## S02 follow-up: receiver idempotency and no-store coverage (branch `s02-assistant-cache-idempotency`)
+
+- Added `test_retried_delivery_reuses_delivery_id_event_id_and_body_for_receiver_dedupe`: a 503 then 200 delivery keeps the same `X-CFI-Delivery`, `X-CFI-Event`, body and event `id` across attempts, so receivers can deduplicate.
+- Added `test_no_store_cache_header_is_set_on_tenant_api_responses` for webhook, job and catalog GETs.
+- Verified locally: the two new tests pass; full `pytest -q` and `ruff check .` as recorded in the PR.
+- The PostgreSQL race tests run in CI (`CFI_TEST_POSTGRES_URL` set in `.github/workflows`), not on this laptop.
+- Still open in S02: full written role matrix document, PostgreSQL-level receiver lease tests beyond PR #20, and the proxy/DNS/deletion review that needs an owner decision.
