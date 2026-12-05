@@ -381,3 +381,10 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Local backend suite after sync with PRs #13 and #15–#18: 78 passed with PostgreSQL 16.16; Ruff passed. Pytest reported 92 upstream Starlette/FastAPI deprecation warnings on Python 3.14.6. Webhook delivery remains at-least-once and receivers must deduplicate by `X-CFI-Delivery`.
 - No external endpoint, production database or customer data was used.
 - Synchronized PR #20 head CI run 47447187875 passed all 6 jobs, including PostgreSQL webhook recovery/race tests. PR #20 merged to `main` on 2026-12-05.
+
+## S02 partial: remaining tenant IDOR tests (branch `s02-tenant-boundaries`)
+
+- Scope: added `tests/test_tenant_isolation_idors_remaining.py` covering branch PATCH, product PATCH, analysis job GET (`/api/v1/analysis/jobs/{id}`) and outbound webhook endpoint DELETE. Tenant B receives 404 and the owning tenant's records are unchanged; tenant A retains access.
+- Verified locally: `pytest tests/test_tenant_isolation_idors_remaining.py tests/test_tenant_isolation_idors.py` 2 passed; full `pytest -q` 72 passed, 10 skipped; `ruff check .` passed.
+- Not yet done in S02: full role matrix doc, assistant/cache tests for remaining routes, PostgreSQL webhook receiver idempotency tests, and proxy trust / DNS egress / deletion boundary review (owner decision required before changing trust boundaries).
+- CI and PR link: not yet opened at time of writing.
