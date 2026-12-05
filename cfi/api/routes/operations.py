@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import httpx
@@ -265,10 +266,14 @@ def update_issue(
     if issue is None:
         raise HTTPException(status_code=404, detail="Issue not found")
     changes = payload.model_dump(exclude_unset=True)
+    if "outcome_value" in changes and changes["outcome_value"] is not None:
+        if issue.baseline_value is None or issue.target_value is None:
+            raise HTTPException(status_code=422, detail="Set a measurable baseline and target before recording an outcome")
+        changes["outcome_recorded_at"] = datetime.now(timezone.utc)
     for key, value in changes.items():
         setattr(issue, key, value)
     record_audit_event(db, principal.tenant_id, "issue.updated", "issue", issue.id,
-                       {"changed_fields": sorted(changes)})
+                       {"changed_fields": sorted(k for k in changes if k != "outcome_recorded_at")})
     db.commit()
     db.refresh(issue)
     return issue

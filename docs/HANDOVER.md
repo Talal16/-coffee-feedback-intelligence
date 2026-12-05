@@ -438,3 +438,11 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Translated 9 input placeholders, about 50 client-side error and status strings, and a few remaining labels (Refresh, recent/all feedback headings, branch/product counts, the OpenAI consent line) through `tr()` in `apps/dashboard/src/i18n.ts`.
 - Verified: `npm run build` passes. Browser pass in Arabic on Overview, Feedback, Intelligence, Actions, Data sources and Ask CFI: no English UI text remains except brand and product names (CFI, Coffee Feedback Intelligence, Railway, Gemini Flash, OpenAI) and technical identifiers.
 - Not translated: error details returned by the API (for example "Could not create improvement action" when the server supplies its own detail). Those come from the server as English text and are shown as received.
+
+## S07 partial: measurable actions (branch `s07-actions-measurement`)
+
+- Issues (actions) now carry `metric_name`, `metric_direction` (increase/decrease), `baseline_value`, `target_value`, `outcome_value`, `outcome_note`, and `outcome_recorded_at`. Migration `0010_issue_measurement`.
+- Validation: metric fields must be set together, and the target must lie in the stated direction from baseline. An outcome cannot be recorded without a baseline and target (422).
+- Tests: `tests/test_actions_measurement.py` (two tenants; foreign action denied; outcome timestamp set server-side).
+- Verified: ruff clean; full pytest 76 passed, 16 skipped (PostgreSQL tests run in CI); migration upgrade → downgrade → upgrade on a scratch SQLite database succeeded.
+- Still open in S07: human approval before any external message (outbound webhooks already exist and are not gated per message; owner decision needed), recurrence tracking by branch/product with linked evidence, and a structured causality statement beyond the free-text note.
