@@ -69,3 +69,22 @@ Legacy `.dump` backups are refused unless `CFI_ALLOW_UNENCRYPTED_RESTORE=YES` is
 - Test point-in-time recovery/WAL archiving separately if the chosen RPO requires it.
 
 These scripts are operational primitives, not a managed backup service. Encryption and opt-in `rclone` upload are implemented, but no scheduler, configured remote credentials/account, retention enforcement, key escrow/recovery drill or verified production restore drill is included yet.
+
+## Freshness monitoring and retention (added on `s03-backup-retention`)
+
+Both scripts use only local files. They send no notifications and make no network calls.
+
+Freshness check (`scripts/check_backup_freshness.sh`) exits 0 when the newest `cfi-*.dump.age` is within `MAX_AGE_HOURS` (default 26) and its SHA-256 matches. It exits 1 with `BACKUP_STALE`, `BACKUP_UNVERIFIED` or `BACKUP_CORRUPT`. Connect that exit code to an alert channel the owner approves. No channel is configured in this repository.
+
+```bash
+BACKUP_DIR=/secure/cfi-backups MAX_AGE_HOURS=26 bash scripts/check_backup_freshness.sh
+```
+
+Retention (`scripts/prune_backups.sh`) is a dry run by default. It deletes only when `CFI_CONFIRM_PRUNE=YES` is set for that run. It never removes the newest `KEEP_MIN` backups (default 7), and it removes expired artifacts with their `.sha256` and manifest sidecars. Run it only after a human reviews the dry-run output.
+
+```bash
+BACKUP_DIR=/secure/cfi-backups RETENTION_DAYS=30 KEEP_MIN=7 bash scripts/prune_backups.sh
+BACKUP_DIR=/secure/cfi-backups RETENTION_DAYS=30 KEEP_MIN=7 CFI_CONFIRM_PRUNE=YES bash scripts/prune_backups.sh
+```
+
+Still owner decisions: the off-site storage provider and account, the alert channel, the schedule, and the RPO/RTO targets. Until these are chosen, the off-site, scheduling, alerting and RPO/RTO items in `docs/demo/sprints.json` S03 stay open.
