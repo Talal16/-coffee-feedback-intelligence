@@ -4,8 +4,8 @@
 **Repository:** https://github.com/Talal16/-coffee-feedback-intelligence  
 **Handover branch:** `main`  
 **Base branch:** `main`  
-**Latest merged commit:** `25ca291e9c4e653e4271fb8ff38b398d28f716d7`
-**Status:** PRs #6–#13 and #15–#20 are merged into `main`. PR #14 is open pending final synchronization. PR #19 current-head CI passed 7/7 and synchronized PR #20 CI passed 6/6. No production deployment or live Railway provisioning was performed.
+**Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
+**Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
 ## 1. Mission and product boundary
 
