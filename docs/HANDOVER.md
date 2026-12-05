@@ -425,3 +425,10 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Added a loading state to the Intelligence panel (`role="status"`, "Loading analysis…") while analysis runs and no insight is loaded.
 - Verified: `npm run build` passes. Browser check on the built app: switching to Arabic set `lang=ar`, `dir=rtl`, the sidebar moved to the right edge, and the preference persisted across reload.
 - Not translated yet: metric card labels, the feedback list, the Actions, Data sources and Ask CFI tab bodies, and error messages. S05 is not fully bilingual.
+
+## S05 finish: dashboard strings (branch `s05-finish-i18n`)
+
+- Translated 53 visible JSX text nodes (overview cards, feedback, improvement tracker, import, QR, catalog, data control, connectors, assistant) through `tr(lang, text)` in `apps/dashboard/src/i18n.ts`.
+- Verified: `npm run build` passes. Browser check of the built app in Arabic: `lang=ar`, `dir=rtl`, the Actions tab heading and tracker label render in Arabic, and no English tracker label remains.
+- Still English: input placeholders and attributes (for example the action title and branch fields), client-side error strings in `App.tsx`, and server error details returned by the API. The English string is used as the fallback key, so new text added without an Arabic entry shows in English.
+- Remaining S05 gap, honest status: the dashboard is not fully bilingual. Mark S05 done only after placeholders and error strings are translated and a browser pass covers every tab.

@@ -6,7 +6,7 @@ type Issue = { id: string; title: string; status: string; priority: string; owne
 type Branch = { id: string; name: string; address: string | null; active: boolean };
 type Product = { id: string; name: string; category: string | null; active: boolean };
 type Insight = { records_covered?: number; summary?: string; frequent_terms?: {term:string;count:number}[]; limitations?: string[]; evidence_ids?: string[] };
-import { t, initialLang, type Lang } from "./i18n";
+import { t, tr, initialLang, type Lang } from "./i18n";
 const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
 const RAILWAY_REFERRAL_URL = import.meta.env.VITE_RAILWAY_REFERRAL_URL || "https://railway.com?referralCode=CSli_G";
 
@@ -377,22 +377,22 @@ export default function App() {
       <button className="lang-switch" onClick={()=>setLanguage(lang==="en"?"ar":"en")}>{t(lang,"lang_switch")}</button>
       <nav>{nav.map(([id,key,Icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={17}/>{t(lang,key)}</button>)}</nav>
       <div className="sidebar-bottom"><ShieldCheck size={16}/> {t(lang,"tenant_scoped")}</div>
-      <a className="railway-referral" href={RAILWAY_REFERRAL_URL} target="_blank" rel="noopener noreferrer"><span><b>Deploy on Railway</b><small>Eligible new accounts may get $20 credits</small></span><ArrowUpRight size={16}/></a>
+      <a className="railway-referral" href={RAILWAY_REFERRAL_URL} target="_blank" rel="noopener noreferrer"><span><b>{tr(lang,"Deploy on Railway")}</b><small>{tr(lang,"Eligible new accounts may get $20 credits")}</small></span><ArrowUpRight size={16}/></a>
     </aside>
     <main>
-      <header><div><span className="eyebrow">FEEDBACK INTELLIGENCE / WORKSPACE</span><h1>{tab==="overview"?t(lang,"title_overview"):tab==="feedback"?t(lang,"title_feedback"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?t(lang,"title_assistant"):t(lang,"title_sources")}</h1><p>{t(lang,"subtitle")}</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button></header>
+      <header><div><span className="eyebrow">{tr(lang,"FEEDBACK INTELLIGENCE / WORKSPACE")}</span><h1>{tab==="overview"?t(lang,"title_overview"):tab==="feedback"?t(lang,"title_feedback"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?t(lang,"title_assistant"):t(lang,"title_sources")}</h1><p>{t(lang,"subtitle")}</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button></header>
       <section className="connect"><div><b>{t(lang,"connect_title")}</b><p>{t(lang,"connect_help")}</p></div><div className="key-form"><input type="password" value={apiKey} onChange={e=>changeApiKey(e.target.value)} placeholder={t(lang,"api_key_placeholder")}/><button onClick={load} disabled={loading}>{t(lang,"connect_button")}</button></div></section>
       {error && <div className="error"><AlertCircle size={17}/>{error}</div>}
 
       {(tab==="overview" || tab==="feedback") && <>
         {tab==="overview" && <section className="metrics">
-          <article><span>Feedback records</span><strong>{feedback.length || "—"}</strong><small>Imported and available</small></article>
-          <article><span>Average rating</span><strong>{mean}{mean!=="—"&&<em>/5</em>}</strong><small>Based on rated feedback</small></article>
-          <article><span>Validated records</span><strong>{feedback.filter(x=>x.quality_status==="validated").length || "—"}</strong><small>Passed quality checks</small></article>
-          <article><span>Open issues</span><strong>{issues.filter(x=>x.status==="open").length || "—"}</strong><small>Awaiting resolution</small></article>
+          <article><span>{tr(lang,"Feedback records")}</span><strong>{feedback.length || "—"}</strong><small>{tr(lang,"Imported and available")}</small></article>
+          <article><span>{tr(lang,"Average rating")}</span><strong>{mean}{mean!=="—"&&<em>/5</em>}</strong><small>{tr(lang,"Based on rated feedback")}</small></article>
+          <article><span>{tr(lang,"Validated records")}</span><strong>{feedback.filter(x=>x.quality_status==="validated").length || "—"}</strong><small>{tr(lang,"Passed quality checks")}</small></article>
+          <article><span>{tr(lang,"Open issues")}</span><strong>{issues.filter(x=>x.status==="open").length || "—"}</strong><small>{tr(lang,"Awaiting resolution")}</small></article>
         </section>}
-        <section className="panel"><div className="panel-head"><div><span className="eyebrow">CUSTOMER VOICE</span><h2>{tab==="overview"?"Recent feedback":"All loaded feedback"}</h2></div><button className="text-button" onClick={()=>setTab("feedback")}>View feedback <ArrowUpRight size={15}/></button></div>
-          {feedback.length===0?<div className="empty"><MessageSquare size={25}/><b>No feedback imported yet</b><p>Connect an authorized source or submit feedback through the API. Real records will appear here; no demo data is generated.</p></div>:<div className="feedback-list">{feedback.slice(0,tab==="overview"?8:50).map(x=><div className="feedback-row" key={x.id}><div className="rating">{x.rating??"—"}</div><div className="feedback-body"><b>{x.text || "Rating submitted without a comment"}</b><small>{x.source} · {x.branch_id || "Branch not specified"} · {new Date(x.occurred_at).toLocaleString()}</small></div><span className={`pill ${x.quality_status}`}>{x.quality_status}</span></div>)}</div>}
+        <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"CUSTOMER VOICE")}</span><h2>{tab==="overview"?"Recent feedback":"All loaded feedback"}</h2></div><button className="text-button" onClick={()=>setTab("feedback")}>{tr(lang,"View feedback ")}<ArrowUpRight size={15}/></button></div>
+          {feedback.length===0?<div className="empty"><MessageSquare size={25}/><b>{tr(lang,"No feedback imported yet")}</b><p>{tr(lang,"Connect an authorized source or submit feedback through the API. Real records will appear here; no demo data is generated.")}</p></div>:<div className="feedback-list">{feedback.slice(0,tab==="overview"?8:50).map(x=><div className="feedback-row" key={x.id}><div className="rating">{x.rating??"—"}</div><div className="feedback-body"><b>{x.text || "Rating submitted without a comment"}</b><small>{x.source} · {x.branch_id || "Branch not specified"} · {new Date(x.occurred_at).toLocaleString()}</small></div><span className={`pill ${x.quality_status}`}>{x.quality_status}</span></div>)}</div>}
         </section>
       </>}
 
@@ -400,53 +400,53 @@ export default function App() {
         {!insight?(analysisLoading?<div className="empty loading" role="status" aria-live="polite"><Sparkles size={24}/><b>{t(lang,"intel_loading")}</b></div>:<div className="empty"><Sparkles size={24}/><b>{t(lang,"intel_empty_title")}</b><p>{t(lang,"intel_empty_body")}</p></div>):<><div className="insight-number">{insight.records_covered ?? 0}<small>{t(lang,"intel_records")}</small></div><p className="insight-summary">{insight.summary}</p>{insight.frequent_terms?.map(t=><div className="term" key={t.term}><span>{t.term}</span><b>{t.count}</b></div>)}<section className="evidence" aria-label="Evidence for this analysis"><b>{t(lang,"intel_evidence")}</b><p className="evidence-note">{(insight.evidence_ids?.length ?? 0)} validated feedback IDs are cited (sample up to 100). Each ID links to a source record in the feedback list.</p><ul className="evidence-ids">{(insight.evidence_ids ?? []).slice(0,10).map(id=><li key={id}><code>{id}</code></li>)}</ul></section>{insight.limitations?.length ? <ul className="limits">{insight.limitations.map(l=><li key={l}>{l}</li>)}</ul> : null}<small className="disclaimer">{t(lang,"intel_disclaimer")}</small></>}
       </section>}
 
-      {tab==="actions" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">IMPROVEMENT TRACKER</span><h2>Issues and assigned actions</h2></div><CheckCircle2 size={18}/></div>
+      {tab==="actions" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"IMPROVEMENT TRACKER")}</span><h2>{tr(lang,"Issues and assigned actions")}</h2></div><CheckCircle2 size={18}/></div>
         <div className="issue-create">
-          <b>Create an improvement action</b>
+          <b>{tr(lang,"Create an improvement action")}</b>
           <input value={issueTitle} onChange={e=>setIssueTitle(e.target.value)} placeholder="Action title (at least 3 characters)"/>
           <textarea value={issueDescription} onChange={e=>setIssueDescription(e.target.value)} placeholder="Describe the customer problem and intended fix…"/>
           <div className="key-form">
-            <select value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}><option value="low">Low priority</option><option value="medium">Medium priority</option><option value="high">High priority</option><option value="critical">Critical priority</option></select>
+            <select value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}><option value="low">{tr(lang,"Low priority")}</option><option value="medium">{tr(lang,"Medium priority")}</option><option value="high">{tr(lang,"High priority")}</option><option value="critical">{tr(lang,"Critical priority")}</option></select>
             <input value={issueOwner} onChange={e=>setIssueOwner(e.target.value)} placeholder="Owner (optional)"/>
-            <button onClick={createIssue} disabled={!apiKey||issueTitle.trim().length<3}>Create action</button>
+            <button onClick={createIssue} disabled={!apiKey||issueTitle.trim().length<3}>{tr(lang,"Create action")}</button>
           </div>
           {issueMessage&&<small className="disclaimer">{issueMessage}</small>}
         </div>
-        {issues.length===0?<div className="empty"><CheckCircle2 size={24}/><b>No actions recorded</b><p>When an issue is identified, create an action above and assign an owner to track improvement.</p></div>:issues.map(x=><div className="feedback-row" key={x.id}><div className="feedback-body"><b>{x.title}</b><small>{x.priority} priority · {x.owner||"Unassigned"} · {x.id}</small></div><span className="pill">{x.status}</span><button className="text-button" onClick={()=>updateIssueStatus(x)}>{x.status==="resolved"?"Reopen":"Mark resolved"}</button></div>)}
+        {issues.length===0?<div className="empty"><CheckCircle2 size={24}/><b>{tr(lang,"No actions recorded")}</b><p>{tr(lang,"When an issue is identified, create an action above and assign an owner to track improvement.")}</p></div>:issues.map(x=><div className="feedback-row" key={x.id}><div className="feedback-body"><b>{x.title}</b><small>{x.priority} priority · {x.owner||"Unassigned"} · {x.id}</small></div><span className="pill">{x.status}</span><button className="text-button" onClick={()=>updateIssueStatus(x)}>{x.status==="resolved"?"Reopen":"Mark resolved"}</button></div>)}
       </section>}
 
       {tab==="sources" && <>
         <section className="panel">
-          <div className="panel-head"><div><span className="eyebrow">AUTHORIZED DATA IMPORT</span><h2>Import customer feedback</h2></div><Database size={18}/></div>
-          <p className="assistant-note">Upload a CSV or XLSX file with rating and text columns. Optional columns: external_id, branch_id, product_id, occurred_at. XLSX formulas are rejected. Maximum size: 5 MB.</p>
-          <div className="key-form"><input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e=>setCsvFile(e.target.files?.[0] || null)}/><button onClick={importCsv} disabled={!apiKey||!csvFile||!importAuthorized}>Import CSV</button></div>
+          <div className="panel-head"><div><span className="eyebrow">{tr(lang,"AUTHORIZED DATA IMPORT")}</span><h2>{tr(lang,"Import customer feedback")}</h2></div><Database size={18}/></div>
+          <p className="assistant-note">{tr(lang,"Upload a CSV or XLSX file with rating and text columns. Optional columns: external_id, branch_id, product_id, occurred_at. XLSX formulas are rejected. Maximum size: 5 MB.")}</p>
+          <div className="key-form"><input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e=>setCsvFile(e.target.files?.[0] || null)}/><button onClick={importCsv} disabled={!apiKey||!csvFile||!importAuthorized}>{tr(lang,"Import CSV")}</button></div>
           <label className="consent"><input type="checkbox" checked={importAuthorized} onChange={e=>setImportAuthorized(e.target.checked)}/> I confirm I am authorized to import this business feedback into this CFI workspace.</label>
           {sourceMessage&&<small className="disclaimer">{sourceMessage}</small>}
         </section>
         <section className="panel">
-          <div className="panel-head"><div><span className="eyebrow">CUSTOMER FEEDBACK PORTAL</span><h2>Create a branch QR code</h2></div><Coffee size={18}/></div>
-          <p className="assistant-note">Create a dynamic QR code that opens the anonymous customer feedback form. Print and place it at the relevant branch.</p>
-          <div className="key-form"><input value={qrLabel} onChange={e=>setQrLabel(e.target.value)} placeholder="QR label (e.g. Nasr City counter)"/><select value={qrBranch} onChange={e=>setQrBranch(e.target.value)}><option value="">No branch selected</option>{branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select><button onClick={createQrTarget} disabled={!apiKey||qrLabel.trim().length<2}>Create QR</button></div>
+          <div className="panel-head"><div><span className="eyebrow">{tr(lang,"CUSTOMER FEEDBACK PORTAL")}</span><h2>{tr(lang,"Create a branch QR code")}</h2></div><Coffee size={18}/></div>
+          <p className="assistant-note">{tr(lang,"Create a dynamic QR code that opens the anonymous customer feedback form. Print and place it at the relevant branch.")}</p>
+          <div className="key-form"><input value={qrLabel} onChange={e=>setQrLabel(e.target.value)} placeholder="QR label (e.g. Nasr City counter)"/><select value={qrBranch} onChange={e=>setQrBranch(e.target.value)}><option value="">{tr(lang,"No branch selected")}</option>{branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select><button onClick={createQrTarget} disabled={!apiKey||qrLabel.trim().length<2}>{tr(lang,"Create QR")}</button></div>
           {qrMessage&&<small className="disclaimer">{qrMessage}</small>}
-          {qrImageUrl&&<div className="qr-preview"><img src={qrImageUrl} alt="Customer feedback QR code"/><a href={qrImageUrl} download="cfi-feedback-qr.png">Download QR PNG</a></div>}
+          {qrImageUrl&&<div className="qr-preview"><img src={qrImageUrl} alt="Customer feedback QR code"/><a href={qrImageUrl} download="cfi-feedback-qr.png">{tr(lang,"Download QR PNG")}</a></div>}
         </section>
         <section className="panel">
-          <div className="panel-head"><div><span className="eyebrow">BUSINESS CATALOG</span><h2>Branches and products</h2></div><Database size={18}/></div>
-          <div className="issue-create"><b>Add a branch</b><div className="key-form"><input value={branchName} onChange={e=>setBranchName(e.target.value)} placeholder="Branch name"/><input value={branchAddress} onChange={e=>setBranchAddress(e.target.value)} placeholder="Address (optional)"/><button onClick={createBranch} disabled={!apiKey||branchName.trim().length<2}>Add branch</button></div>
+          <div className="panel-head"><div><span className="eyebrow">{tr(lang,"BUSINESS CATALOG")}</span><h2>{tr(lang,"Branches and products")}</h2></div><Database size={18}/></div>
+          <div className="issue-create"><b>{tr(lang,"Add a branch")}</b><div className="key-form"><input value={branchName} onChange={e=>setBranchName(e.target.value)} placeholder="Branch name"/><input value={branchAddress} onChange={e=>setBranchAddress(e.target.value)} placeholder="Address (optional)"/><button onClick={createBranch} disabled={!apiKey||branchName.trim().length<2}>{tr(lang,"Add branch")}</button></div>
           <small className="disclaimer">{branches.length} active branches · {branches.map(x=>x.name).join(", ") || "No branches yet"}</small></div>
-          <div className="issue-create"><b>Add a product</b><div className="key-form"><input value={productName} onChange={e=>setProductName(e.target.value)} placeholder="Product name"/><input value={productCategory} onChange={e=>setProductCategory(e.target.value)} placeholder="Category (optional)"/><button onClick={createProduct} disabled={!apiKey||productName.trim().length<2}>Add product</button></div>
+          <div className="issue-create"><b>{tr(lang,"Add a product")}</b><div className="key-form"><input value={productName} onChange={e=>setProductName(e.target.value)} placeholder="Product name"/><input value={productCategory} onChange={e=>setProductCategory(e.target.value)} placeholder="Category (optional)"/><button onClick={createProduct} disabled={!apiKey||productName.trim().length<2}>{tr(lang,"Add product")}</button></div>
           <small className="disclaimer">{products.length} active products · {products.map(x=>x.name).join(", ") || "No products yet"}</small></div>
         </section>
         <section className="panel">
-          <div className="panel-head"><div><span className="eyebrow">DATA CONTROL</span><h2>Export workspace data</h2></div><ShieldCheck size={18}/></div>
-          <p className="assistant-note">Download tenant feedback and raw source payloads, analysis, actions, QR targets, branches and products as JSON.</p>
-          <button className="text-button" onClick={exportTenantData} disabled={!apiKey}>Export workspace data</button>
+          <div className="panel-head"><div><span className="eyebrow">{tr(lang,"DATA CONTROL")}</span><h2>{tr(lang,"Export workspace data")}</h2></div><ShieldCheck size={18}/></div>
+          <p className="assistant-note">{tr(lang,"Download tenant feedback and raw source payloads, analysis, actions, QR targets, branches and products as JSON.")}</p>
+          <button className="text-button" onClick={exportTenantData} disabled={!apiKey}>{tr(lang,"Export workspace data")}</button>
           {privacyMessage&&<small className="disclaimer">{privacyMessage}</small>}
         </section>
-        <section className="panel"><div className="panel-head"><div><span className="eyebrow">CONNECTORS</span><h2>Other data sources</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>Official connector catalog</b><p>POS, social, messaging, app-store, CRM and Drive connectors require official provider access. No unauthorized scraping or access is performed. See docs/integrations/CONNECTOR_CATALOG.md.</p></div></section>
+        <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"CONNECTORS")}</span><h2>{tr(lang,"Other data sources")}</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>{tr(lang,"Official connector catalog")}</b><p>{tr(lang,"POS, social, messaging, app-store, CRM and Drive connectors require official provider access. No unauthorized scraping or access is performed. See docs/integrations/CONNECTOR_CATALOG.md.")}</p></div></section>
       </>}
 
-      {tab==="assistant" && <section className="panel assistant-panel"><div className="panel-head"><div><span className="eyebrow">READ-ONLY BUSINESS ASSISTANT</span><h2>Ask questions about your feedback</h2></div><Sparkles size={18}/></div><p className="assistant-note">Questions are answered using a limited, tenant-scoped set of recent feedback, issues and the latest analysis. The assistant cannot change records.</p><textarea className="assistant-input" value={assistantQuestion} onChange={e=>setAssistantQuestion(e.target.value)} placeholder="What are the most common problems customers are reporting?"/><label className="consent"><input type="checkbox" checked={confirmExternal} onChange={e=>setConfirmExternal(e.target.checked)}/> I understand selected business feedback and issue data will be sent to the configured OpenAI service to answer this question.</label><button className="refresh" onClick={askAssistant} disabled={assistantLoading||!apiKey||!assistantQuestion.trim()||!confirmExternal}>{assistantLoading?"Thinking…":"Ask CFI"}</button>{assistantAnswer&&<div className="assistant-answer"><b>Answer</b><p>{assistantAnswer}</p><small>Available evidence IDs: {assistantEvidence.length?assistantEvidence.join(", "):"No evidence IDs returned"}</small></div>}</section>}
+      {tab==="assistant" && <section className="panel assistant-panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"READ-ONLY BUSINESS ASSISTANT")}</span><h2>{tr(lang,"Ask questions about your feedback")}</h2></div><Sparkles size={18}/></div><p className="assistant-note">{tr(lang,"Questions are answered using a limited, tenant-scoped set of recent feedback, issues and the latest analysis. The assistant cannot change records.")}</p><textarea className="assistant-input" value={assistantQuestion} onChange={e=>setAssistantQuestion(e.target.value)} placeholder="What are the most common problems customers are reporting?"/><label className="consent"><input type="checkbox" checked={confirmExternal} onChange={e=>setConfirmExternal(e.target.checked)}/> I understand selected business feedback and issue data will be sent to the configured OpenAI service to answer this question.</label><button className="refresh" onClick={askAssistant} disabled={assistantLoading||!apiKey||!assistantQuestion.trim()||!confirmExternal}>{assistantLoading?"Thinking…":"Ask CFI"}</button>{assistantAnswer&&<div className="assistant-answer"><b>{tr(lang,"Answer")}</b><p>{assistantAnswer}</p><small>Available evidence IDs: {assistantEvidence.length?assistantEvidence.join(", "):"No evidence IDs returned"}</small></div>}</section>}
 
       <footer>Powered by Coffee Feedback Intelligence <span>Initiated and led by Talal Ibrahim</span></footer>
     </main>
