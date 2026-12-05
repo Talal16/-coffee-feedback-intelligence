@@ -396,3 +396,10 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Verified locally: the two new tests pass; full `pytest -q` and `ruff check .` as recorded in the PR.
 - The PostgreSQL race tests run in CI (`CFI_TEST_POSTGRES_URL` set in `.github/workflows`), not on this laptop.
 - Still open in S02: full written role matrix document, PostgreSQL-level receiver lease tests beyond PR #20, and the proxy/DNS/deletion review that needs an owner decision.
+
+## S03 partial: freshness check and retention (branch `s03-backup-retention`)
+
+- Added `scripts/check_backup_freshness.sh` (stale/unverified/corrupt exit codes) and `scripts/prune_backups.sh` (dry run by default, keeps newest `KEEP_MIN`).
+- Added `tests/test_backup_retention_monitoring.py` (synthetic, Linux CI only, same skip rule as `tests/test_backup_scripts.py`).
+- Local verification: both scripts were exercised manually in Git Bash with synthetic files (OK, stale, prune dry-run and delete all behaved as specified). The pytest file skips on Windows and runs in CI.
+- Still open in S03: off-site storage, scheduling, alert channel, and RPO/RTO. These need owner decisions on provider, alert channel, schedule and targets.
