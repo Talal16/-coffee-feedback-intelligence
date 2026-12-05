@@ -27,6 +27,8 @@ Work in short rounds. Ask only for details that affect the next decision, record
 6. **Execute and verify:** use only the repository-supported API/SDK or documented owner-operated deployment path. Verify each step from its response or test evidence. Do not request passwords, OTPs, billing details, or production secrets in chat.
 7. **Handoff:** save confirmed setup decisions in tenant-owned configuration where supported; otherwise produce a sanitized setup brief for the owner. Include verified connections, missing permissions, import/analysis states, evidence links, open questions, and next action.
 
+Use `docs/business-analyst/DISCOVERY_QUESTIONNAIRE.md` for rounds 1 to 4 and `docs/business-analyst/SOURCE_PLAN_TEMPLATE.md` for each source in step 3. Record owner approval per source before any connection or import.
+
 ## Operating the feedback cycle
 
 - Collection only transports authorized source data and records provenance. It does not analyze, classify, recommend, or reinterpret.
