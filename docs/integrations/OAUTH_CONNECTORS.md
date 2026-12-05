@@ -21,3 +21,12 @@
 1. **Token storage.** Storing OAuth refresh tokens needs encryption at rest. The repo has no encryption library today. Options: add the `cryptography` package (Fernet) with a new key setting such as `CFI_CONNECTOR_ENCRYPTION_KEY`, or defer storage until the first provider is chosen. This is a supply-chain and key-management change and needs approval.
 2. **First provider.** Only after the owner has a developer app and approves its scopes.
 3. **Platform list.** Which platforms the business actually uses. Connectors are built only for those.
+
+## Token storage (approved by owner, implemented)
+
+- Dependency: `cryptography` (Fernet), range `>=43,<52` in `pyproject.toml`.
+- Key: `CFI_CONNECTOR_ENCRYPTION_KEY`, a Fernet key. Missing or invalid keys fail closed (`ConnectorKeyError`). Generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` and store it in the deployment secret store, never in Git.
+- Storage: `connector_accounts` table (migration `0011_connector_accounts`), one row per tenant and provider, tokens stored only as Fernet ciphertext. Tokens are never returned by the API.
+- Tests: `tests/test_connector_tokens.py` (round trip, no plaintext in ciphertext, fail-closed keys, tenant-scoped rows).
+
+Still open: callback token exchange and the first real provider (needs the owner's developer app and approval of its scopes).
