@@ -97,7 +97,7 @@ export default function App() {
   async function load() {
     const key = apiKeyRef.current.trim();
     const session = tenantSession.current;
-    if (!key) { setError("Add your tenant API key to connect this dashboard."); return; }
+    if (!key) { setError(tr(lang,"Add your tenant API key to connect this dashboard.")); return; }
     loadController.current?.abort();
     const controller = new AbortController();
     loadController.current = controller;
@@ -113,7 +113,7 @@ export default function App() {
         fetch(`${API}/catalog/products`, requestOptions)
       ]);
       if (session !== tenantSession.current) return;
-      if (!f.ok || !i.ok || !a.ok || !b.ok || !p.ok) throw new Error("API connection failed. Check the API URL and tenant key.");
+      if (!f.ok || !i.ok || !a.ok || !b.ok || !p.ok) throw new Error(tr(lang,"API connection failed. Check the API URL and tenant key."));
       const [feedbackRows, insightResponse, issueRows, branchRows, productRows] = await Promise.all([
         f.json(), i.json(), a.json(), b.json(), p.json()
       ]);
@@ -127,7 +127,7 @@ export default function App() {
       setProducts(productRows);
     } catch (e) {
       if (session !== tenantSession.current || (e instanceof DOMException && e.name === "AbortError")) return;
-      setError(e instanceof Error ? e.message : "Unable to load tenant data.");
+      setError(e instanceof Error ? e.message : tr(lang,"Unable to load tenant data."));
     } finally {
       if (session === tenantSession.current) setLoading(false);
       if (loadController.current === controller) loadController.current = null;
@@ -137,14 +137,14 @@ export default function App() {
   async function runQuality() {
     if (!apiKey.trim()) return;
     setAnalysisLoading(true); setAnalysisStatus(""); setError("");
-    try { const response = await fetch(`${API}/quality/validate`, {method:"POST", headers:{Authorization:`Bearer ${apiKey}`}}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Quality validation failed."); if(result.analysis_job){setAnalysisJobId(result.analysis_job.job_id);setAnalysisJobStatus(result.analysis_job.status);} setAnalysisStatus(`${result.accepted_count} accepted · ${result.quarantined_count} quarantined${result.analysis_job?" · baseline analysis queued":""}`); await load(); }
-    catch(e){setError(e instanceof Error?e.message:"Quality validation failed.");} finally{setAnalysisLoading(false);}
+    try { const response = await fetch(`${API}/quality/validate`, {method:"POST", headers:{Authorization:`Bearer ${apiKey}`}}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||tr(lang,"Quality validation failed.")); if(result.analysis_job){setAnalysisJobId(result.analysis_job.job_id);setAnalysisJobStatus(result.analysis_job.status);} setAnalysisStatus(`${result.accepted_count} accepted · ${result.quarantined_count} quarantined${result.analysis_job?" · baseline analysis queued":""}`); await load(); }
+    catch(e){setError(e instanceof Error?e.message:tr(lang,"Quality validation failed."));} finally{setAnalysisLoading(false);}
   }
   async function runAnalysis(useGemini:boolean) {
     if (!apiKey.trim() || (useGemini && !analysisConsent)) return;
     setAnalysisLoading(true); setAnalysisStatus(""); setError("");
-    try { const response=await fetch(`${API}/analysis/run`,{method:"POST",headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({confirm_external_processing:useGemini})}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||"Analysis failed."); setAnalysisStatus(`Analysis completed using ${result.provider} · ${result.records_covered} records`); await load(); }
-    catch(e){setError(e instanceof Error?e.message:"Analysis failed.");} finally{setAnalysisLoading(false);}
+    try { const response=await fetch(`${API}/analysis/run`,{method:"POST",headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({confirm_external_processing:useGemini})}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||tr(lang,"Analysis failed.")); setAnalysisStatus(`Analysis completed using ${result.provider} · ${result.records_covered} records`); await load(); }
+    catch(e){setError(e instanceof Error?e.message:tr(lang,"Analysis failed."));} finally{setAnalysisLoading(false);}
   }
 
   async function queueBaselineAnalysis() {
@@ -156,12 +156,12 @@ export default function App() {
         headers: { Authorization: `Bearer ${apiKey}` }
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || "Could not queue analysis.");
+      if (!response.ok) throw new Error(result.detail || tr(lang,"Could not queue analysis."));
       setAnalysisJobId(result.job_id);
       setAnalysisJobStatus(result.status);
       setAnalysisStatus(`Background analysis job ${result.status} · ${result.job_id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not queue analysis.");
+      setError(e instanceof Error ? e.message : tr(lang,"Could not queue analysis."));
     } finally {
       setAnalysisLoading(false);
     }
@@ -174,19 +174,19 @@ export default function App() {
         headers: { Authorization: `Bearer ${apiKey}` }
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || "Could not read analysis job.");
+      if (!response.ok) throw new Error(result.detail || tr(lang,"Could not read analysis job."));
       setAnalysisJobStatus(result.status);
       setAnalysisStatus(`Background analysis job ${result.status} · attempt ${result.attempts}/${result.max_attempts}`);
       if (result.status === "completed") await load();
       if (result.status === "failed") setError(`Analysis job failed after ${result.attempts} attempts. Last error: ${result.last_error || "unknown"}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not read analysis job.");
+      setError(e instanceof Error ? e.message : tr(lang,"Could not read analysis job."));
     }
   }
 
   async function importCsv() {
     if (!apiKey.trim() || !csvFile || !importAuthorized) return;
-    setSourceMessage("Importing CSV…");
+    setSourceMessage(tr(lang,"Importing CSV…"));
     setError("");
     try {
       const form = new FormData();
@@ -197,13 +197,13 @@ export default function App() {
         body: form
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || "CSV import failed.");
+      if (!response.ok) throw new Error(result.detail || tr(lang,"CSV import failed."));
       setSourceMessage(`Import complete: ${result.records_collected} collected · ${result.records_failed} failed · analysis pending`);
       setCsvFile(null);
       await load();
     } catch (e) {
       setSourceMessage("");
-      setError(e instanceof Error ? e.message : "CSV import failed.");
+      setError(e instanceof Error ? e.message : tr(lang,"CSV import failed."));
     }
   }
 
@@ -216,10 +216,10 @@ export default function App() {
         body: JSON.stringify({ name: branchName.trim(), address: branchAddress.trim() || null })
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || "Branch creation failed.");
+      if (!response.ok) throw new Error(result.detail || tr(lang,"Branch creation failed."));
       setBranchName(""); setBranchAddress("");
       await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Branch creation failed."); }
+    } catch (e) { setError(e instanceof Error ? e.message : tr(lang,"Branch creation failed.")); }
   }
 
   async function createProduct() {
@@ -231,17 +231,17 @@ export default function App() {
         body: JSON.stringify({ name: productName.trim(), category: productCategory.trim() || null })
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || "Product creation failed.");
+      if (!response.ok) throw new Error(result.detail || tr(lang,"Product creation failed."));
       setProductName(""); setProductCategory("");
       await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Product creation failed."); }
+    } catch (e) { setError(e instanceof Error ? e.message : tr(lang,"Product creation failed.")); }
   }
 
   async function createQrTarget() {
     const key = apiKeyRef.current.trim();
     const session = tenantSession.current;
     if (!key || qrLabel.trim().length < 2) return;
-    setQrMessage("Creating feedback QR…");
+    setQrMessage(tr(lang,"Creating feedback QR…"));
     setError("");
     try {
       const response = await fetch(`${API}/qr/targets`, {
@@ -250,11 +250,11 @@ export default function App() {
         body: JSON.stringify({ label: qrLabel.trim(), branch_id: qrBranch.trim() || null })
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || "QR creation failed.");
+      if (!response.ok) throw new Error(result.detail || tr(lang,"QR creation failed."));
       const imageResponse = await fetch(`${API}${result.qr_image_url}`, {
         headers: { Authorization: `Bearer ${key}` }
       });
-      if (!imageResponse.ok) throw new Error("QR was created, but its image could not be loaded.");
+      if (!imageResponse.ok) throw new Error(tr(lang,"QR was created, but its image could not be loaded."));
       const imageBlob = await imageResponse.blob();
       if (session !== tenantSession.current) return;
       if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
@@ -264,13 +264,13 @@ export default function App() {
     } catch (e) {
       if (session !== tenantSession.current) return;
       setQrMessage("");
-      setError(e instanceof Error ? e.message : "QR creation failed.");
+      setError(e instanceof Error ? e.message : tr(lang,"QR creation failed."));
     }
   }
 
   async function createIssue() {
     if (!apiKey.trim() || issueTitle.trim().length < 3) return;
-    setIssueMessage("Saving action…");
+    setIssueMessage(tr(lang,"Saving action…"));
     setError("");
     try {
       const response = await fetch(`${API}/issues`, {
@@ -285,15 +285,15 @@ export default function App() {
         })
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || "Could not create improvement action.");
+      if (!response.ok) throw new Error(result.detail || tr(lang,"Could not create improvement action."));
       setIssueTitle("");
       setIssueDescription("");
       setIssueOwner("");
-      setIssueMessage("Improvement action created.");
+      setIssueMessage(tr(lang,"Improvement action created."));
       await load();
     } catch (e) {
       setIssueMessage("");
-      setError(e instanceof Error ? e.message : "Could not create improvement action.");
+      setError(e instanceof Error ? e.message : tr(lang,"Could not create improvement action."));
     }
   }
 
@@ -307,10 +307,10 @@ export default function App() {
         body: JSON.stringify({ status })
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || "Could not update action.");
+      if (!response.ok) throw new Error(result.detail || tr(lang,"Could not update action."));
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not update action.");
+      setError(e instanceof Error ? e.message : tr(lang,"Could not update action."));
     }
   }
 
@@ -318,12 +318,12 @@ export default function App() {
     const key = apiKeyRef.current.trim();
     const session = tenantSession.current;
     if (!key) return;
-    setPrivacyMessage("Preparing tenant data export…");
+    setPrivacyMessage(tr(lang,"Preparing tenant data export…"));
     try {
       const response = await fetch(`${API}/privacy/export`, {
         headers: { Authorization: `Bearer ${key}` }
       });
-      if (!response.ok) throw new Error("Could not export tenant data.");
+      if (!response.ok) throw new Error(tr(lang,"Could not export tenant data."));
       const blob = await response.blob();
       if (session !== tenantSession.current) return;
       const url = URL.createObjectURL(blob);
@@ -332,10 +332,10 @@ export default function App() {
       link.download = "cfi-data-export.json";
       link.click();
       URL.revokeObjectURL(url);
-      setPrivacyMessage("Tenant data export prepared.");
+      setPrivacyMessage(tr(lang,"Tenant data export prepared."));
     } catch (e) {
       if (session !== tenantSession.current) return;
-      setPrivacyMessage(e instanceof Error ? e.message : "Export failed.");
+      setPrivacyMessage(e instanceof Error ? e.message : tr(lang,"Export failed."));
     }
   }
 
@@ -351,13 +351,13 @@ export default function App() {
         body: JSON.stringify({question: assistantQuestion, confirm_external_processing: true})
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail || "Assistant request failed.");
+      if (!response.ok) throw new Error(payload.detail || tr(lang,"Assistant request failed."));
       if (session !== tenantSession.current) return;
       setAssistantAnswer(payload.answer);
       setAssistantEvidence([...(payload.evidence_feedback_ids || []), ...(payload.evidence_issue_ids || [])]);
     } catch (e) {
       if (session !== tenantSession.current) return;
-      setError(e instanceof Error ? e.message : "Assistant request failed.");
+      setError(e instanceof Error ? e.message : tr(lang,"Assistant request failed."));
     } finally {
       if (session === tenantSession.current) setAssistantLoading(false);
     }
@@ -380,7 +380,7 @@ export default function App() {
       <a className="railway-referral" href={RAILWAY_REFERRAL_URL} target="_blank" rel="noopener noreferrer"><span><b>{tr(lang,"Deploy on Railway")}</b><small>{tr(lang,"Eligible new accounts may get $20 credits")}</small></span><ArrowUpRight size={16}/></a>
     </aside>
     <main>
-      <header><div><span className="eyebrow">{tr(lang,"FEEDBACK INTELLIGENCE / WORKSPACE")}</span><h1>{tab==="overview"?t(lang,"title_overview"):tab==="feedback"?t(lang,"title_feedback"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?t(lang,"title_assistant"):t(lang,"title_sources")}</h1><p>{t(lang,"subtitle")}</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> Refresh</button></header>
+      <header><div><span className="eyebrow">{tr(lang,"FEEDBACK INTELLIGENCE / WORKSPACE")}</span><h1>{tab==="overview"?t(lang,"title_overview"):tab==="feedback"?t(lang,"title_feedback"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?t(lang,"title_assistant"):t(lang,"title_sources")}</h1><p>{t(lang,"subtitle")}</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> {tr(lang,"Refresh")}</button></header>
       <section className="connect"><div><b>{t(lang,"connect_title")}</b><p>{t(lang,"connect_help")}</p></div><div className="key-form"><input type="password" value={apiKey} onChange={e=>changeApiKey(e.target.value)} placeholder={t(lang,"api_key_placeholder")}/><button onClick={load} disabled={loading}>{t(lang,"connect_button")}</button></div></section>
       {error && <div className="error"><AlertCircle size={17}/>{error}</div>}
 
@@ -391,8 +391,8 @@ export default function App() {
           <article><span>{tr(lang,"Validated records")}</span><strong>{feedback.filter(x=>x.quality_status==="validated").length || "—"}</strong><small>{tr(lang,"Passed quality checks")}</small></article>
           <article><span>{tr(lang,"Open issues")}</span><strong>{issues.filter(x=>x.status==="open").length || "—"}</strong><small>{tr(lang,"Awaiting resolution")}</small></article>
         </section>}
-        <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"CUSTOMER VOICE")}</span><h2>{tab==="overview"?"Recent feedback":"All loaded feedback"}</h2></div><button className="text-button" onClick={()=>setTab("feedback")}>{tr(lang,"View feedback ")}<ArrowUpRight size={15}/></button></div>
-          {feedback.length===0?<div className="empty"><MessageSquare size={25}/><b>{tr(lang,"No feedback imported yet")}</b><p>{tr(lang,"Connect an authorized source or submit feedback through the API. Real records will appear here; no demo data is generated.")}</p></div>:<div className="feedback-list">{feedback.slice(0,tab==="overview"?8:50).map(x=><div className="feedback-row" key={x.id}><div className="rating">{x.rating??"—"}</div><div className="feedback-body"><b>{x.text || "Rating submitted without a comment"}</b><small>{x.source} · {x.branch_id || "Branch not specified"} · {new Date(x.occurred_at).toLocaleString()}</small></div><span className={`pill ${x.quality_status}`}>{x.quality_status}</span></div>)}</div>}
+        <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"CUSTOMER VOICE")}</span><h2>{tab==="overview"?tr(lang,"Recent feedback"):tr(lang,"All loaded feedback")}</h2></div><button className="text-button" onClick={()=>setTab("feedback")}>{tr(lang,"View feedback ")}<ArrowUpRight size={15}/></button></div>
+          {feedback.length===0?<div className="empty"><MessageSquare size={25}/><b>{tr(lang,"No feedback imported yet")}</b><p>{tr(lang,"Connect an authorized source or submit feedback through the API. Real records will appear here; no demo data is generated.")}</p></div>:<div className="feedback-list">{feedback.slice(0,tab==="overview"?8:50).map(x=><div className="feedback-row" key={x.id}><div className="rating">{x.rating??"—"}</div><div className="feedback-body"><b>{x.text || tr(lang,"Rating submitted without a comment")}</b><small>{x.source} · {x.branch_id || tr(lang,"Branch not specified")} · {new Date(x.occurred_at).toLocaleString()}</small></div><span className={`pill ${x.quality_status}`}>{x.quality_status}</span></div>)}</div>}
         </section>
       </>}
 
@@ -403,16 +403,16 @@ export default function App() {
       {tab==="actions" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"IMPROVEMENT TRACKER")}</span><h2>{tr(lang,"Issues and assigned actions")}</h2></div><CheckCircle2 size={18}/></div>
         <div className="issue-create">
           <b>{tr(lang,"Create an improvement action")}</b>
-          <input value={issueTitle} onChange={e=>setIssueTitle(e.target.value)} placeholder="Action title (at least 3 characters)"/>
-          <textarea value={issueDescription} onChange={e=>setIssueDescription(e.target.value)} placeholder="Describe the customer problem and intended fix…"/>
+          <input value={issueTitle} onChange={e=>setIssueTitle(e.target.value)} placeholder={tr(lang,tr(lang,"Action title (at least 3 characters)"))}/>
+          <textarea value={issueDescription} onChange={e=>setIssueDescription(e.target.value)} placeholder={tr(lang,tr(lang,"Describe the customer problem and intended fix…"))}/>
           <div className="key-form">
-            <select value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}><option value="low">{tr(lang,"Low priority")}</option><option value="medium">{tr(lang,"Medium priority")}</option><option value="high">{tr(lang,"High priority")}</option><option value="critical">{tr(lang,"Critical priority")}</option></select>
-            <input value={issueOwner} onChange={e=>setIssueOwner(e.target.value)} placeholder="Owner (optional)"/>
+            <select value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}><option value="low">{tr(lang,"Low priority")}</option><option value="medium">{tr(lang,"Medium priority")}</option><option value="high">{tr(lang,"High priority")}</option><option value="critical">{tr(lang,tr(lang,"Critical priority"))}</option></select>
+            <input value={issueOwner} onChange={e=>setIssueOwner(e.target.value)} placeholder={tr(lang,tr(lang,"Owner (optional)"))}/>
             <button onClick={createIssue} disabled={!apiKey||issueTitle.trim().length<3}>{tr(lang,"Create action")}</button>
           </div>
           {issueMessage&&<small className="disclaimer">{issueMessage}</small>}
         </div>
-        {issues.length===0?<div className="empty"><CheckCircle2 size={24}/><b>{tr(lang,"No actions recorded")}</b><p>{tr(lang,"When an issue is identified, create an action above and assign an owner to track improvement.")}</p></div>:issues.map(x=><div className="feedback-row" key={x.id}><div className="feedback-body"><b>{x.title}</b><small>{x.priority} priority · {x.owner||"Unassigned"} · {x.id}</small></div><span className="pill">{x.status}</span><button className="text-button" onClick={()=>updateIssueStatus(x)}>{x.status==="resolved"?"Reopen":"Mark resolved"}</button></div>)}
+        {issues.length===0?<div className="empty"><CheckCircle2 size={24}/><b>{tr(lang,"No actions recorded")}</b><p>{tr(lang,"When an issue is identified, create an action above and assign an owner to track improvement.")}</p></div>:issues.map(x=><div className="feedback-row" key={x.id}><div className="feedback-body"><b>{x.title}</b><small>{x.priority} priority · {x.owner||"Unassigned"} · {x.id}</small></div><span className="pill">{x.status}</span><button className="text-button" onClick={()=>updateIssueStatus(x)}>{x.status==="resolved"?"Reopen":tr(lang,"Mark resolved")}</button></div>)}
       </section>}
 
       {tab==="sources" && <>
@@ -426,16 +426,16 @@ export default function App() {
         <section className="panel">
           <div className="panel-head"><div><span className="eyebrow">{tr(lang,"CUSTOMER FEEDBACK PORTAL")}</span><h2>{tr(lang,"Create a branch QR code")}</h2></div><Coffee size={18}/></div>
           <p className="assistant-note">{tr(lang,"Create a dynamic QR code that opens the anonymous customer feedback form. Print and place it at the relevant branch.")}</p>
-          <div className="key-form"><input value={qrLabel} onChange={e=>setQrLabel(e.target.value)} placeholder="QR label (e.g. Nasr City counter)"/><select value={qrBranch} onChange={e=>setQrBranch(e.target.value)}><option value="">{tr(lang,"No branch selected")}</option>{branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select><button onClick={createQrTarget} disabled={!apiKey||qrLabel.trim().length<2}>{tr(lang,"Create QR")}</button></div>
+          <div className="key-form"><input value={qrLabel} onChange={e=>setQrLabel(e.target.value)} placeholder={tr(lang,tr(lang,"QR label (e.g. Nasr City counter)"))}/><select value={qrBranch} onChange={e=>setQrBranch(e.target.value)}><option value="">{tr(lang,"No branch selected")}</option>{branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select><button onClick={createQrTarget} disabled={!apiKey||qrLabel.trim().length<2}>{tr(lang,"Create QR")}</button></div>
           {qrMessage&&<small className="disclaimer">{qrMessage}</small>}
           {qrImageUrl&&<div className="qr-preview"><img src={qrImageUrl} alt="Customer feedback QR code"/><a href={qrImageUrl} download="cfi-feedback-qr.png">{tr(lang,"Download QR PNG")}</a></div>}
         </section>
         <section className="panel">
           <div className="panel-head"><div><span className="eyebrow">{tr(lang,"BUSINESS CATALOG")}</span><h2>{tr(lang,"Branches and products")}</h2></div><Database size={18}/></div>
-          <div className="issue-create"><b>{tr(lang,"Add a branch")}</b><div className="key-form"><input value={branchName} onChange={e=>setBranchName(e.target.value)} placeholder="Branch name"/><input value={branchAddress} onChange={e=>setBranchAddress(e.target.value)} placeholder="Address (optional)"/><button onClick={createBranch} disabled={!apiKey||branchName.trim().length<2}>{tr(lang,"Add branch")}</button></div>
-          <small className="disclaimer">{branches.length} active branches · {branches.map(x=>x.name).join(", ") || "No branches yet"}</small></div>
-          <div className="issue-create"><b>{tr(lang,"Add a product")}</b><div className="key-form"><input value={productName} onChange={e=>setProductName(e.target.value)} placeholder="Product name"/><input value={productCategory} onChange={e=>setProductCategory(e.target.value)} placeholder="Category (optional)"/><button onClick={createProduct} disabled={!apiKey||productName.trim().length<2}>{tr(lang,"Add product")}</button></div>
-          <small className="disclaimer">{products.length} active products · {products.map(x=>x.name).join(", ") || "No products yet"}</small></div>
+          <div className="issue-create"><b>{tr(lang,"Add a branch")}</b><div className="key-form"><input value={branchName} onChange={e=>setBranchName(e.target.value)} placeholder={tr(lang,tr(lang,"Branch name"))}/><input value={branchAddress} onChange={e=>setBranchAddress(e.target.value)} placeholder={tr(lang,tr(lang,"Address (optional)"))}/><button onClick={createBranch} disabled={!apiKey||branchName.trim().length<2}>{tr(lang,"Add branch")}</button></div>
+          <small className="disclaimer">{branches.length} {tr(lang,"active branches")} · {branches.map(x=>x.name).join(", ") || tr(lang,"No branches yet")}</small></div>
+          <div className="issue-create"><b>{tr(lang,"Add a product")}</b><div className="key-form"><input value={productName} onChange={e=>setProductName(e.target.value)} placeholder={tr(lang,tr(lang,"Product name"))}/><input value={productCategory} onChange={e=>setProductCategory(e.target.value)} placeholder={tr(lang,tr(lang,"Category (optional)"))}/><button onClick={createProduct} disabled={!apiKey||productName.trim().length<2}>{tr(lang,"Add product")}</button></div>
+          <small className="disclaimer">{products.length} {tr(lang,"active products")} · {products.map(x=>x.name).join(", ") || tr(lang,"No products yet")}</small></div>
         </section>
         <section className="panel">
           <div className="panel-head"><div><span className="eyebrow">{tr(lang,"DATA CONTROL")}</span><h2>{tr(lang,"Export workspace data")}</h2></div><ShieldCheck size={18}/></div>
@@ -446,7 +446,7 @@ export default function App() {
         <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"CONNECTORS")}</span><h2>{tr(lang,"Other data sources")}</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>{tr(lang,"Official connector catalog")}</b><p>{tr(lang,"POS, social, messaging, app-store, CRM and Drive connectors require official provider access. No unauthorized scraping or access is performed. See docs/integrations/CONNECTOR_CATALOG.md.")}</p></div></section>
       </>}
 
-      {tab==="assistant" && <section className="panel assistant-panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"READ-ONLY BUSINESS ASSISTANT")}</span><h2>{tr(lang,"Ask questions about your feedback")}</h2></div><Sparkles size={18}/></div><p className="assistant-note">{tr(lang,"Questions are answered using a limited, tenant-scoped set of recent feedback, issues and the latest analysis. The assistant cannot change records.")}</p><textarea className="assistant-input" value={assistantQuestion} onChange={e=>setAssistantQuestion(e.target.value)} placeholder="What are the most common problems customers are reporting?"/><label className="consent"><input type="checkbox" checked={confirmExternal} onChange={e=>setConfirmExternal(e.target.checked)}/> I understand selected business feedback and issue data will be sent to the configured OpenAI service to answer this question.</label><button className="refresh" onClick={askAssistant} disabled={assistantLoading||!apiKey||!assistantQuestion.trim()||!confirmExternal}>{assistantLoading?"Thinking…":"Ask CFI"}</button>{assistantAnswer&&<div className="assistant-answer"><b>{tr(lang,"Answer")}</b><p>{assistantAnswer}</p><small>Available evidence IDs: {assistantEvidence.length?assistantEvidence.join(", "):"No evidence IDs returned"}</small></div>}</section>}
+      {tab==="assistant" && <section className="panel assistant-panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"READ-ONLY BUSINESS ASSISTANT")}</span><h2>{tr(lang,"Ask questions about your feedback")}</h2></div><Sparkles size={18}/></div><p className="assistant-note">{tr(lang,"Questions are answered using a limited, tenant-scoped set of recent feedback, issues and the latest analysis. The assistant cannot change records.")}</p><textarea className="assistant-input" value={assistantQuestion} onChange={e=>setAssistantQuestion(e.target.value)} placeholder={tr(lang,tr(lang,"What are the most common problems customers are reporting?"))}/><label className="consent"><input type="checkbox" checked={confirmExternal} onChange={e=>setConfirmExternal(e.target.checked)}/> {tr(lang,"I understand selected business feedback and issue data will be sent to the configured OpenAI service to answer this question.")}</label><button className="refresh" onClick={askAssistant} disabled={assistantLoading||!apiKey||!assistantQuestion.trim()||!confirmExternal}>{assistantLoading?"Thinking…":"Ask CFI"}</button>{assistantAnswer&&<div className="assistant-answer"><b>{tr(lang,"Answer")}</b><p>{assistantAnswer}</p><small>Available evidence IDs: {assistantEvidence.length?assistantEvidence.join(", "):tr(lang,"No evidence IDs returned")}</small></div>}</section>}
 
       <footer>Powered by Coffee Feedback Intelligence <span>Initiated and led by Talal Ibrahim</span></footer>
     </main>

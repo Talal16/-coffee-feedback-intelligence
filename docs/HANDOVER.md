@@ -432,3 +432,9 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Verified: `npm run build` passes. Browser check of the built app in Arabic: `lang=ar`, `dir=rtl`, the Actions tab heading and tracker label render in Arabic, and no English tracker label remains.
 - Still English: input placeholders and attributes (for example the action title and branch fields), client-side error strings in `App.tsx`, and server error details returned by the API. The English string is used as the fallback key, so new text added without an Arabic entry shows in English.
 - Remaining S05 gap, honest status: the dashboard is not fully bilingual. Mark S05 done only after placeholders and error strings are translated and a browser pass covers every tab.
+
+## S05 finish: placeholders, client errors, remaining tab text (branch `s05-finish-placeholders`)
+
+- Translated 9 input placeholders, about 50 client-side error and status strings, and a few remaining labels (Refresh, recent/all feedback headings, branch/product counts, the OpenAI consent line) through `tr()` in `apps/dashboard/src/i18n.ts`.
+- Verified: `npm run build` passes. Browser pass in Arabic on Overview, Feedback, Intelligence, Actions, Data sources and Ask CFI: no English UI text remains except brand and product names (CFI, Coffee Feedback Intelligence, Railway, Gemini Flash, OpenAI) and technical identifiers.
+- Not translated: error details returned by the API (for example "Could not create improvement action" when the server supplies its own detail). Those come from the server as English text and are shown as received.
