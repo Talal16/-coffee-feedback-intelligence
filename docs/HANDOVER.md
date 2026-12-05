@@ -410,3 +410,10 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Documented in `docs/demo/SYNTHETIC_DEMO.md`.
 - Local verification: the E2E test passes; full pytest and ruff run as recorded in the PR.
 - Still open in S05: dashboard UI checks (evidence display per finding, Arabic/English, responsive and empty/loading/error states). The E2E test covers the API the dashboard reads, not the browser UI.
+
+## S05 dashboard UI checks (branch `s05-dashboard-ui-checks`)
+
+- Added an evidence block to the Intelligence panel: count of cited validated feedback IDs, first 10 IDs, and the analysis limitations list. Styles added in `apps/dashboard/src/styles.css`.
+- Verified: `npm run build` (tsc + vite) passes; `npm audit --audit-level=high` reports 0 vulnerabilities.
+- Browser check (built app served on localhost, mobile 375px): no horizontal overflow, sidebar nav scrolls, empty states render ("No feedback imported yet", "Analysis not available"). Desktop was not re-screenshotted in this pass.
+- Not done: Arabic/English UI (`index.html` is `lang="en"`, no i18n layer or `dir` switching). Loading state for the Intelligence panel is not added beyond disabled buttons. Both remain open in S05.
