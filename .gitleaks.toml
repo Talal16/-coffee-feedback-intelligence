@@ -1,0 +1,13 @@
+# Gitleaks configuration. Allowlists are limited to synthetic test fixtures.
+# Real secrets must never be committed, including under tests/.
+title = "CFI gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic test fixtures and placeholder examples"
+paths = [
+  '''tests/.*\.py$''',
+  '''\.env\.example$''',
+]
