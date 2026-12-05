@@ -1,0 +1,3 @@
+# Reviewed false positives (prose in security docs describing API key handling; no key material).
+ce3c0e438955963fa88c7074c9f1536d3ee816cb:docs/security/TENANT_ISOLATION_REVIEW.md:generic-api-key:15
+42143d6cefbd68c2bd6473942cac911d934f6bf5:docs/HANDOVER.md:generic-api-key:58
