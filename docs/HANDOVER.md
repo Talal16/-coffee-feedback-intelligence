@@ -403,3 +403,10 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Added `tests/test_backup_retention_monitoring.py` (synthetic, Linux CI only, same skip rule as `tests/test_backup_scripts.py`).
 - Local verification: both scripts were exercised manually in Git Bash with synthetic files (OK, stale, prune dry-run and delete all behaved as specified). The pytest file skips on Windows and runs in CI.
 - Still open in S03: off-site storage, scheduling, alert channel, and RPO/RTO. These need owner decisions on provider, alert channel, schedule and targets.
+
+## S05 partial: synthetic end-to-end pipeline (branch `s05-synthetic-e2e`)
+
+- Added `tests/fixtures/synthetic_demo_feedback.csv` (all rows labeled `[SYNTHETIC DEMO]`) and `tests/test_synthetic_e2e_pipeline.py` covering import → quality → worker → insights → issue with evidence → resolution.
+- Documented in `docs/demo/SYNTHETIC_DEMO.md`.
+- Local verification: the E2E test passes; full pytest and ruff run as recorded in the PR.
+- Still open in S05: dashboard UI checks (evidence display per finding, Arabic/English, responsive and empty/loading/error states). The E2E test covers the API the dashboard reads, not the browser UI.
