@@ -11,3 +11,14 @@ paths = [
   '''tests/.*\.py$''',
   '''\.env\.example$''',
 ]
+
+# Reviewed false positives: prose in security docs that describes API key handling
+# (no key material). Fingerprints are in commit history and cannot be removed without
+# rewriting published history.
+[[allowlists]]
+description = "Reviewed prose false positives in security docs"
+commits = [
+  "ce3c0e438955963fa88c7074c9f1536d3ee816cb",
+  "42143d6cefbd68c2bd6473942cac911d934f6bf5",
+]
+

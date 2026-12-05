@@ -55,7 +55,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]" pip-audit
       - name: Audit installed Python dependencies
-        run: python -m pip_audit --progress-spinner off --desc
+        run: python -m pip_audit --progress-spinner off --desc --skip-editable
         # Report-only: see docs/security/SECURITY_SCANNING.md for the accepted-risk triage.
 
   container-config:
@@ -65,9 +65,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Misconfiguration scan of Dockerfiles and Compose files
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: config
-          scan-ref: .
-          severity: HIGH,CRITICAL
-          exit-code: "0"
+        run: |
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.58.1             config --severity HIGH,CRITICAL --exit-code 0 /src
