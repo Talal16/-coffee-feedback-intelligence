@@ -13,9 +13,9 @@ Ranks: `viewer` 0 < `analyst` 1 < `admin` 2 < `owner` 3. Managed API keys carry 
 | Request | Minimum role | Paths |
 |---|---|---|
 | Any `GET`/`HEAD`/`OPTIONS` | viewer | Default for tenant data |
-| `GET` | admin | `/api/v1/privacy/export`, `/api/v1/api-keys*`, `/api/v1/governance/ai*`, `/api/v1/webhooks/endpoints*` |
+| `GET` | admin | `/api/v1/privacy/export`, `/api/v1/api-keys*`, `/api/v1/governance/ai*`, `/api/v1/webhooks/endpoints*`, `/api/v1/connectors*` |
 | Any write (`POST`/`PUT`/`PATCH`/`DELETE`) | analyst | Default for tenant writes |
-| Any write | admin | `/api/v1/api-keys*`, `/api/v1/governance/ai*`, `/api/v1/webhooks/endpoints*`, `/api/v1/webhooks/deliveries*`, and `/api/v1/catalog` writes |
+| Any write | admin | `/api/v1/api-keys*`, `/api/v1/governance/ai*`, `/api/v1/webhooks/endpoints*`, `/api/v1/webhooks/deliveries*`, `/api/v1/connectors*`, and `/api/v1/catalog` writes |
 | `DELETE /api/v1/privacy/data` | owner | Tenant deletion |
 
 ## Route matrix (tenant principal required)
@@ -72,3 +72,13 @@ These are reachable without a managed API key. Their protection is something oth
 - The role matrix is enforced by path prefix in the central gate. A new route under a prefix inherits that rule automatically, but a route outside the listed prefixes defaults to analyst for writes and viewer for reads. Review new admin-sensitive routes against this table.
 - Role checks do not replace the tenant-scoped query checks; both apply.
 - Browser/dashboard authorization, PostgreSQL row-level security, and proxy trust are not covered here. See `docs/security/TENANT_ISOLATION_REVIEW.md`.
+
+## Owner integration centre (added with the connector screen)
+
+| Route | Method | Minimum role | Notes |
+|---|---|---|---|
+| `/connectors` | GET | M | Lists connectors, settings and connection state. Never returns client secrets or tokens. |
+| `/connectors/{provider}/config` | PUT | M | Sets enabled, client ID, encrypted client secret, and settings. Audited without secret or client ID values. |
+
+Tested by `tests/test_role_matrix.py` (viewer and analyst denied) and `tests/test_connectors_api.py`.
+
