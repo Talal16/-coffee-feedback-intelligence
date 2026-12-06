@@ -12,6 +12,7 @@ Used by the Business Analyst skill (`.agents/skills/cfi-business-analyst/SKILL.m
 5. Who handles customer follow-up today, and what happens after a complaint?
 6. Where do customer comments come from now (in person, QR, phone, messages, reviews, POS, other)?
 7. How often do you want a review of results (weekly, monthly)?
+7a. Which POS or sales system do you use, how many devices, and is it cloud-based or on-device? (If known, follow `docs/integrations/POS_INTEGRATION_KIT.md`; never guess a vendor's API.)
 
 ## Round 3: Sources and permissions
 8. For each source you named: who owns the account, and can you grant access yourself?
