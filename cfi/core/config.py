@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     cfi_webhook_secrets: str = ""
     cfi_outbound_webhook_master_key: str = ""
     cfi_connector_encryption_key: str = ""
+    # Comma-separated connector keys this deployment is eligible to use, e.g. "google_business_profile".
+    cfi_connectors_enabled: str = ""
+    cfi_gbp_client_id: str = ""
     cfi_rate_limit_secret: str = ""
     cfi_api_rate_limit_per_minute: int = 300
     cfi_metrics_enabled: bool = False

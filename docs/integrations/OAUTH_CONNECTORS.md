@@ -57,3 +57,14 @@ The platform is distributed as code that each owner or operator clones and runs 
 - Connectors are enabled per deployment through configuration. Nothing is hard-coded to one business, owner, or tenant.
 - Operators can choose which platforms to enable and which scopes to request, within the same rules (official APIs only, no scraping, approved source plan).
 - Each deployment is responsible for its own compliance with the platforms' terms and for the data it collects.
+
+## Per-deployment eligibility gate
+
+Eligibility is a deployment setting, not code. `cfi/services/connector_registry.py` decides which connectors are ready:
+
+- `CFI_CONNECTORS_ENABLED`: comma-separated connector keys this deployment may use, for example `google_business_profile`. Empty by default.
+- `CFI_GBP_CLIENT_ID`: the deployment's own Google OAuth client id. Its secret is never read by this gate.
+
+A connector is ready only when it is enabled and its client id is set. Otherwise it is skipped with a reason code (`not_enabled_for_deployment` or `missing_client_id`) and the rest of the platform keeps working. The status view returns booleans and reason codes only, never secrets.
+
+Scopes in `CONNECTOR_SPECS` are the proposed set and must still be approved by the owner before any deployment enables that connector. The authorization route and callback token exchange are not built yet.
