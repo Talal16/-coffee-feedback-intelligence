@@ -29,6 +29,22 @@ Work in short rounds. Ask only for details that affect the next decision, record
 
 Use `docs/business-analyst/DISCOVERY_QUESTIONNAIRE.md` for rounds 1 to 4 and `docs/business-analyst/SOURCE_PLAN_TEMPLATE.md` for each source in step 3. Record owner approval per source before any connection or import.
 
+## Integrations (POS, sales, reviews, messages)
+
+Owners connect systems through the owner integration centre (`GET /api/v1/connectors`, `PUT /api/v1/connectors/{provider}/config`). The BA never writes new connector code. Use the existing components:
+
+- **Known connectors:** `google_business_profile` (reviews), `google_sheets` (import), `whatsapp_cloud` (inbound messages), `meta_page_ratings` (Facebook Page ratings, needs Meta review first), `loyverse` (sales receipts).
+- **Any other POS or sales system:** the declarative runner. Follow `docs/integrations/POS_INTEGRATION_KIT.md`: ask the owner which system they use, have them request documentation and API access from the vendor, then write a validated spec (HTTPS, read-only GET, cursor pagination, field mapping). Never guess a vendor's API.
+
+Setup steps for each integration:
+
+1. Ask in step 2 which systems the business uses (names, devices, cloud or on-device, who controls the account).
+2. For each system, record the owner's approval in `docs/business-analyst/SOURCE_PLAN_TEMPLATE.md` before any connection.
+3. Tell the owner what to request from the vendor (documentation link, token or OAuth app, endpoints, rate limits, read-only scope). Never ask for passwords, one-time codes, or payment details.
+4. Enter the non-secret settings (client ID, settings) through the integration centre. The owner enters the client secret or token; the BA does not handle it in chat.
+5. Verify the connection state from the integration centre response. Report `connected` only after a verified outcome; otherwise report `pending` or `failed` with the code shown.
+6. Sales records are not customer feedback. Do not describe them as feedback or feed them into analysis.
+
 ## Operating the feedback cycle
 
 - Collection only transports authorized source data and records provenance. It does not analyze, classify, recommend, or reinterpret.
