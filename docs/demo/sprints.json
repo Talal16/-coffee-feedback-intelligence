@@ -158,8 +158,8 @@
           "done": false
         },
         {
-          "text": "PostgreSQL webhook lease recovery/retry/concurrent claims — PR #20، CI 6/6; receiver idempotency متبقية",
-          "done": false
+          "text": "PostgreSQL webhook lease recovery/retry/concurrent claims — PR #20، CI 6/6; receiver idempotency — PR #38، CI green",
+          "done": true
         },
         {
           "text": "مراجعة proxy trust وDNS/egress وحدود الحذف",
