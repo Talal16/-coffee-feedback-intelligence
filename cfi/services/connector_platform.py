@@ -63,10 +63,11 @@ def record_sync_result(
     db: Session, *, tenant_id: str, provider: str, ok: bool, error_code: str | None = None
 ) -> ConnectorAccount:
     account = get_account(db, tenant_id, provider)
-    if account is None or account.status != "connected":
+    if account is None or account.status not in ("connected", "failed"):
         raise ValueError("connector_not_connected")
     account.last_sync_at = _now()
     if ok:
+        account.status = "connected"  # a failed source that syncs again is connected
         account.last_error_code = None
     else:
         account.status = "failed"
