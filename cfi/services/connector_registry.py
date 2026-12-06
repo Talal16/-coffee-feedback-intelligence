@@ -25,6 +25,12 @@ CONNECTOR_SPECS: dict[str, ConnectorSpec] = {
         scopes=("https://www.googleapis.com/auth/business.manage",),
         client_id_setting="cfi_gbp_client_id",
     ),
+    "google_sheets": ConnectorSpec(
+        key="google_sheets",
+        authorize_url="https://accounts.google.com/o/oauth2/v2/auth",
+        scopes=("https://www.googleapis.com/auth/spreadsheets.readonly",),
+        client_id_setting="cfi_google_sheets_client_id",
+    ),
 }
 
 

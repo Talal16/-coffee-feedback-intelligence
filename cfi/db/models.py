@@ -312,3 +312,19 @@ class ConnectorAccount(Base):
     last_error_code: Mapped[str | None] = mapped_column(String(60), nullable=True)
     __table_args__ = (UniqueConstraint("tenant_id", "provider", name="uq_connector_tenant_provider"),)
 
+
+class ConnectorConfig(Base):
+    """Per-tenant connector settings, stored in the database. Each owner configures their own."""
+
+    __tablename__ = "connector_configs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    provider: Mapped[str] = mapped_column(String(60))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    client_id: Mapped[str] = mapped_column(String(200), default="")
+    encrypted_client_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    settings_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    __table_args__ = (UniqueConstraint("tenant_id", "provider", name="uq_connector_config_tenant_provider"),)
+

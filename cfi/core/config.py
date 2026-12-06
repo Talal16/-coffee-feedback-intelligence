@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     # Comma-separated connector keys this deployment is eligible to use, e.g. "google_business_profile".
     cfi_connectors_enabled: str = ""
     cfi_gbp_client_id: str = ""
+    cfi_google_sheets_client_id: str = ""
     cfi_rate_limit_secret: str = ""
     cfi_api_rate_limit_per_minute: int = 300
     cfi_metrics_enabled: bool = False
