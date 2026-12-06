@@ -30,3 +30,30 @@
 - Tests: `tests/test_connector_tokens.py` (round trip, no plaintext in ciphertext, fail-closed keys, tenant-scoped rows).
 
 Still open: callback token exchange and the first real provider (needs the owner's developer app and approval of its scopes).
+
+## Target: Multi-Source Connector Platform
+
+The goal is a reusable connector platform, not a single Google or Meta integration. Each connector is added through the shared core, so the second and later connectors reuse the same design rather than repeating its mistakes.
+
+| Phase | Scope | Result |
+|---|---|---|
+| A | Connector Platform Core | One model for adding and managing sources |
+| B | Google Business Profile | First complete connector |
+| C | Meta and WhatsApp | Social channel sources |
+| D | Sheets/Drive and POS | Operational and order data |
+| E | Owner Integration Center | Setup and management UI for every platform |
+| F | Sync reliability | Realtime where offered, tuned polling otherwise |
+| G | Security and release | Security review, E2E tests, controlled rollout |
+
+**Before expanding connectors**, the existing P0 items must be complete: tenant isolation, operational backup and restore, security scanning and alerts, and a full E2E test.
+
+**First connector: Google Business Profile.** Proceed only when the owner's account is eligible for the Business Profile API and the locations are verified. Until then, Phase A design work may proceed; no connector code, Google Cloud project, or OAuth client is created without owner approval.
+
+## Deployment model
+
+The platform is distributed as code that each owner or operator clones and runs as their own deployment:
+
+- Each deployment has its own database, secrets (including `CFI_CONNECTOR_ENCRYPTION_KEY`), and provider developer apps. No shared credentials between deployments.
+- Connectors are enabled per deployment through configuration. Nothing is hard-coded to one business, owner, or tenant.
+- Operators can choose which platforms to enable and which scopes to request, within the same rules (official APIs only, no scraping, approved source plan).
+- Each deployment is responsible for its own compliance with the platforms' terms and for the data it collects.
