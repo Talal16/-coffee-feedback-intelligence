@@ -7,6 +7,7 @@ type Branch = { id: string; name: string; address: string | null; active: boolea
 type Product = { id: string; name: string; category: string | null; active: boolean };
 type Insight = { records_covered?: number; summary?: string; frequent_terms?: {term:string;count:number}[]; limitations?: string[]; evidence_ids?: string[] };
 import { t, tr, initialLang, type Lang } from "./i18n";
+import { IntegrationsPanel } from "./IntegrationsPanel";
 const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
 const RAILWAY_REFERRAL_URL = import.meta.env.VITE_RAILWAY_REFERRAL_URL || "https://railway.com?referralCode=CSli_G";
 
@@ -365,7 +366,7 @@ export default function App() {
 
   const rated = feedback.filter(x => x.rating !== null);
   const mean = rated.length ? (rated.reduce((n,x)=>n+(x.rating || 0),0)/rated.length).toFixed(1) : "—";
-  const nav = [["overview","nav_overview",Activity],["feedback","nav_feedback",MessageSquare],["insights","nav_insights",Sparkles],["actions","nav_actions",CheckCircle2],["sources","nav_sources",Database],["assistant","nav_assistant",Sparkles]] as const;
+  const nav = [["overview","nav_overview",Activity],["feedback","nav_feedback",MessageSquare],["insights","nav_insights",Sparkles],["actions","nav_actions",CheckCircle2],["sources","nav_sources",Database],["integrations","nav_integrations",ShieldCheck],["assistant","nav_assistant",Sparkles]] as const;
   const setLanguage = (next: Lang) => { setLang(next); try { window.localStorage.setItem("cfi-lang", next); } catch { /* ignore */ } };
 
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; }, [lang]);
@@ -380,7 +381,7 @@ export default function App() {
       <a className="railway-referral" href={RAILWAY_REFERRAL_URL} target="_blank" rel="noopener noreferrer"><span><b>{tr(lang,"Deploy on Railway")}</b><small>{tr(lang,"Eligible new accounts may get $20 credits")}</small></span><ArrowUpRight size={16}/></a>
     </aside>
     <main>
-      <header><div><span className="eyebrow">{tr(lang,"FEEDBACK INTELLIGENCE / WORKSPACE")}</span><h1>{tab==="overview"?t(lang,"title_overview"):tab==="feedback"?t(lang,"title_feedback"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?t(lang,"title_assistant"):t(lang,"title_sources")}</h1><p>{t(lang,"subtitle")}</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> {tr(lang,"Refresh")}</button></header>
+      <header><div><span className="eyebrow">{tr(lang,"FEEDBACK INTELLIGENCE / WORKSPACE")}</span><h1>{tab==="overview"?t(lang,"title_overview"):tab==="feedback"?t(lang,"title_feedback"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?t(lang,"title_assistant"):tab==="integrations"?t(lang,"title_integrations"):t(lang,"title_sources")}</h1><p>{t(lang,"subtitle")}</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> {tr(lang,"Refresh")}</button></header>
       <section className="connect"><div><b>{t(lang,"connect_title")}</b><p>{t(lang,"connect_help")}</p></div><div className="key-form"><input type="password" value={apiKey} onChange={e=>changeApiKey(e.target.value)} placeholder={t(lang,"api_key_placeholder")}/><button onClick={load} disabled={loading}>{t(lang,"connect_button")}</button></div></section>
       {error && <div className="error"><AlertCircle size={17}/>{error}</div>}
 
@@ -446,6 +447,7 @@ export default function App() {
         <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"CONNECTORS")}</span><h2>{tr(lang,"Other data sources")}</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>{tr(lang,"Official connector catalog")}</b><p>{tr(lang,"POS, social, messaging, app-store, CRM and Drive connectors require official provider access. No unauthorized scraping or access is performed. See docs/integrations/CONNECTOR_CATALOG.md.")}</p></div></section>
       </>}
 
+      {tab==="integrations" && <IntegrationsPanel api={API} apiKey={apiKey} lang={lang} />}
       {tab==="assistant" && <section className="panel assistant-panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"READ-ONLY BUSINESS ASSISTANT")}</span><h2>{tr(lang,"Ask questions about your feedback")}</h2></div><Sparkles size={18}/></div><p className="assistant-note">{tr(lang,"Questions are answered using a limited, tenant-scoped set of recent feedback, issues and the latest analysis. The assistant cannot change records.")}</p><textarea className="assistant-input" value={assistantQuestion} onChange={e=>setAssistantQuestion(e.target.value)} placeholder={tr(lang,tr(lang,"What are the most common problems customers are reporting?"))}/><label className="consent"><input type="checkbox" checked={confirmExternal} onChange={e=>setConfirmExternal(e.target.checked)}/> {tr(lang,"I understand selected business feedback and issue data will be sent to the configured OpenAI service to answer this question.")}</label><button className="refresh" onClick={askAssistant} disabled={assistantLoading||!apiKey||!assistantQuestion.trim()||!confirmExternal}>{assistantLoading?"Thinking…":"Ask CFI"}</button>{assistantAnswer&&<div className="assistant-answer"><b>{tr(lang,"Answer")}</b><p>{assistantAnswer}</p><small>Available evidence IDs: {assistantEvidence.length?assistantEvidence.join(", "):tr(lang,"No evidence IDs returned")}</small></div>}</section>}
 
       <footer>Powered by Coffee Feedback Intelligence <span>Initiated and led by Talal Ibrahim</span></footer>
