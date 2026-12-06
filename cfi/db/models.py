@@ -302,10 +302,13 @@ class ConnectorAccount(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
     provider: Mapped[str] = mapped_column(String(60))
-    status: Mapped[str] = mapped_column(String(20), default="connected")
+    # Only a verified connection becomes "connected"; new rows start "pending".
+    status: Mapped[str] = mapped_column(String(20), default="pending")
     scopes: Mapped[list] = mapped_column(JSON, default=list)
     encrypted_tokens: Mapped[str] = mapped_column(Text)
     connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error_code: Mapped[str | None] = mapped_column(String(60), nullable=True)
     __table_args__ = (UniqueConstraint("tenant_id", "provider", name="uq_connector_tenant_provider"),)
 

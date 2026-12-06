@@ -68,3 +68,15 @@ Eligibility is a deployment setting, not code. `cfi/services/connector_registry.
 A connector is ready only when it is enabled and its client id is set. Otherwise it is skipped with a reason code (`not_enabled_for_deployment` or `missing_client_id`) and the rest of the platform keeps working. The status view returns booleans and reason codes only, never secrets.
 
 Scopes in `CONNECTOR_SPECS` are the proposed set and must still be approved by the owner before any deployment enables that connector. The authorization route and callback token exchange are not built yet.
+
+## Connector platform state (Phase A core)
+
+`cfi/services/connector_platform.py` holds provider-neutral state for each tenant and provider:
+
+- New sources start `pending`. Only `record_verified_connection` sets `connected`, and it refuses unless the connector is enabled for the deployment and the connection was verified.
+- `record_sync_result` records `last_sync_at` and `last_error_code`, and marks `failed` on errors.
+- `revoke` sets `revoked`, records `revoked_at`, and replaces the stored tokens with an empty encrypted value.
+
+Migration `0012_connector_sync_state` adds `last_sync_at` and `last_error_code`. It was verified up, down, and up on a scratch SQLite database.
+
+Not built yet: the provider token exchange that produces the `verified` result, and any sync worker that calls a provider.
