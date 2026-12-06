@@ -43,6 +43,19 @@ def postgres_factory():
     engine.dispose()
 
 
+def _delete_tenant_rows(factory, tenant_id: str) -> None:
+    """Remove every row for this synthetic tenant, children before parents, so the
+    tenants row can be deleted regardless of which tables the receiver wrote to."""
+    with factory() as db:
+        for table in reversed(Base.metadata.sorted_tables):
+            if table.name == "tenants":
+                continue
+            if "tenant_id" in table.c:
+                db.execute(table.delete().where(table.c.tenant_id == tenant_id))
+        db.execute(Tenant.__table__.delete().where(Tenant.__table__.c.id == tenant_id))
+        db.commit()
+
+
 def _sign(timestamp: int, body: bytes) -> str:
     payload = str(timestamp).encode() + b"." + body
     return hmac.new(SECRET.encode(), payload, hashlib.sha256).hexdigest()
@@ -86,7 +99,4 @@ def test_replayed_signed_batch_creates_no_duplicate_rows(postgres_factory, monke
         with postgres_factory() as db:
             assert db.query(Feedback).filter_by(tenant_id=tenant_id).count() == 2
     finally:
-        with postgres_factory() as db:
-            db.query(Feedback).filter_by(tenant_id=tenant_id).delete()
-            db.query(Tenant).filter_by(id=tenant_id).delete()
-            db.commit()
+        _delete_tenant_rows(postgres_factory, tenant_id)
