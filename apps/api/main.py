@@ -8,6 +8,7 @@ from cfi.api.routes.api_keys import router as api_keys_router
 from cfi.api.routes.audit import router as audit_router
 from cfi.api.routes.catalog import router as catalog_router
 from cfi.api.routes.connectors import router as connectors_router
+from cfi.api.routes.owner_controls import features_router, monitoring_router, setup_router
 from cfi.api.routes.feedback import router as feedback_router
 from cfi.api.routes.health import router as health_router
 from cfi.api.routes.governance import router as governance_router
@@ -62,6 +63,9 @@ app.include_router(audit_router, prefix="/api/v1")
 app.include_router(api_keys_router, prefix="/api/v1")
 app.include_router(governance_router, prefix="/api/v1")
 app.include_router(connectors_router, prefix="/api/v1")
+app.include_router(features_router, prefix="/api/v1")
+app.include_router(monitoring_router, prefix="/api/v1")
+app.include_router(setup_router, prefix="/api/v1")
 app.include_router(feedback_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
 app.include_router(catalog_router, prefix="/api/v1")

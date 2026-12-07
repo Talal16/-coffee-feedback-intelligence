@@ -17,6 +17,7 @@ from cfi.db.models import ConnectorAccount, Feedback, Tenant
 from cfi.services.connector_config import client_secret, public_view, ready_providers, set_config
 from cfi.services.connector_platform import record_verified_connection
 from cfi.services.connector_scheduler import run_due_syncs
+from cfi.services.features import set_feature
 from cfi.services.connectors import google_business_profile as gbp
 from cfi.services.oauth_exchange import TokenExchangeError, exchange_code
 
@@ -107,6 +108,7 @@ def test_scheduler_syncs_due_configured_source_and_respects_interval(db, monkeyp
     set_config(db, tenant_id="cfg-a", provider=GBP, enabled=True, client_id="client-a",
                client_secret=SECRET, settings={"location_parent": PARENT})
     _connect_gbp(db)
+    set_feature(db, "cfg-a", "connectors_sync", True)  # owner turned sync on
     calls = []
 
     def fake_fetch(parent, token):
@@ -127,6 +129,7 @@ def test_scheduler_syncs_due_configured_source_and_respects_interval(db, monkeyp
 
 def test_scheduler_skips_sources_whose_tenant_has_not_enabled_or_configured(db, monkeypatch):
     _connect_gbp(db)
+    set_feature(db, "cfg-a", "connectors_sync", True)  # owner turned sync on
     monkeypatch.setattr(gbp, "fetch_reviews", lambda p, t: (_ for _ in ()).throw(AssertionError("no call")))
     results = run_due_syncs(db)
     assert results == [{"tenant_id": "cfg-a", "provider": GBP,
@@ -138,6 +141,7 @@ def test_scheduler_skips_when_required_setting_missing(db, monkeypatch):
     set_config(db, tenant_id="cfg-a", provider=GBP, enabled=True, client_id="client-a",
                client_secret=SECRET, settings={})
     _connect_gbp(db)
+    set_feature(db, "cfg-a", "connectors_sync", True)  # owner turned sync on
     monkeypatch.setattr(gbp, "fetch_reviews", lambda p, t: (_ for _ in ()).throw(AssertionError("no call")))
     results = run_due_syncs(db)
     assert results[0]["reason"] == "missing_settings"
@@ -147,6 +151,7 @@ def test_scheduler_failure_is_recorded_with_code(db, monkeypatch):
     set_config(db, tenant_id="cfg-a", provider=GBP, enabled=True, client_id="client-a",
                client_secret=SECRET, settings={"location_parent": PARENT})
     _connect_gbp(db)
+    set_feature(db, "cfg-a", "connectors_sync", True)  # owner turned sync on
 
     def down(parent, token):
         raise gbp.ConnectorAPIError("provider_http_503")

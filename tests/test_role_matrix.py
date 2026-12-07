@@ -34,6 +34,9 @@ MATRIX = [
     ("GET", "/api/v1/connectors", "admin"),
     ("PUT", "/api/v1/connectors/google_sheets/config", "admin"),
     ("POST", "/api/v1/connectors/google_business_profile/authorize", "admin"),
+    ("GET", "/api/v1/settings/features", "admin"),
+    ("PUT", "/api/v1/settings/features/connectors_sync", "admin"),
+    ("GET", "/api/v1/monitoring/summary", "admin"),
 ]
 
 RANK = {"viewer": 0, "analyst": 1, "admin": 2, "owner": 3}
