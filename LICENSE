@@ -6,6 +6,7 @@ internal business, educational, and evaluation purposes, subject to these terms.
 This is a custom license, not an OSI-approved open-source license.
 
 1. Redistributions and derivative works retain this copyright and license notice.
+   Any fork or derivative work must also keep the NOTICE file and docs/CREATOR.md.
 2. Any public-facing website, dashboard, portal, report, or hosted application
    powered by this software must visibly display "Powered by Coffee Feedback
    Intelligence", with a link to the project where reasonably possible.

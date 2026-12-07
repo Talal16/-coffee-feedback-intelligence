@@ -39,3 +39,6 @@ For business-owner discovery, tenant setup, or feedback-to-improvement planning,
 - Never put secrets in IaC, Git, prompts, logs, screenshots or frontend build artifacts. Use `preserve()` for owner-provisioned Railway secrets.
 - Keep PostgreSQL private. Only API, dashboard and customer portal should receive public HTTPS domains. External AI remains disabled unless the owner explicitly opts in.
 - Do not claim deployment success until every required service is active and the documented smoke tests pass. Record only verified project/service URLs, deployment IDs, commit SHA and usage status.
+
+
+Owner onboarding: see [START_HERE.md](START_HERE.md) (one line for business owners).
