@@ -388,3 +388,61 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Verified locally: `pytest tests/test_tenant_isolation_idors_remaining.py tests/test_tenant_isolation_idors.py` 2 passed; full `pytest -q` 72 passed, 10 skipped; `ruff check .` passed.
 - Not yet done in S02: full role matrix doc, assistant/cache tests for remaining routes, PostgreSQL webhook receiver idempotency tests, and proxy trust / DNS egress / deletion boundary review (owner decision required before changing trust boundaries).
 - CI and PR link: not yet opened at time of writing.
+
+## S02 follow-up: receiver idempotency and no-store coverage (branch `s02-assistant-cache-idempotency`)
+
+- Added `test_retried_delivery_reuses_delivery_id_event_id_and_body_for_receiver_dedupe`: a 503 then 200 delivery keeps the same `X-CFI-Delivery`, `X-CFI-Event`, body and event `id` across attempts, so receivers can deduplicate.
+- Added `test_no_store_cache_header_is_set_on_tenant_api_responses` for webhook, job and catalog GETs.
+- Verified locally: the two new tests pass; full `pytest -q` and `ruff check .` as recorded in the PR.
+- The PostgreSQL race tests run in CI (`CFI_TEST_POSTGRES_URL` set in `.github/workflows`), not on this laptop.
+- Still open in S02: full written role matrix document, PostgreSQL-level receiver lease tests beyond PR #20, and the proxy/DNS/deletion review that needs an owner decision.
+
+## S03 partial: freshness check and retention (branch `s03-backup-retention`)
+
+- Added `scripts/check_backup_freshness.sh` (stale/unverified/corrupt exit codes) and `scripts/prune_backups.sh` (dry run by default, keeps newest `KEEP_MIN`).
+- Added `tests/test_backup_retention_monitoring.py` (synthetic, Linux CI only, same skip rule as `tests/test_backup_scripts.py`).
+- Local verification: both scripts were exercised manually in Git Bash with synthetic files (OK, stale, prune dry-run and delete all behaved as specified). The pytest file skips on Windows and runs in CI.
+- Still open in S03: off-site storage, scheduling, alert channel, and RPO/RTO. These need owner decisions on provider, alert channel, schedule and targets.
+
+## S05 partial: synthetic end-to-end pipeline (branch `s05-synthetic-e2e`)
+
+- Added `tests/fixtures/synthetic_demo_feedback.csv` (all rows labeled `[SYNTHETIC DEMO]`) and `tests/test_synthetic_e2e_pipeline.py` covering import → quality → worker → insights → issue with evidence → resolution.
+- Documented in `docs/demo/SYNTHETIC_DEMO.md`.
+- Local verification: the E2E test passes; full pytest and ruff run as recorded in the PR.
+- Still open in S05: dashboard UI checks (evidence display per finding, Arabic/English, responsive and empty/loading/error states). The E2E test covers the API the dashboard reads, not the browser UI.
+
+## S05 dashboard UI checks (branch `s05-dashboard-ui-checks`)
+
+- Added an evidence block to the Intelligence panel: count of cited validated feedback IDs, first 10 IDs, and the analysis limitations list. Styles added in `apps/dashboard/src/styles.css`.
+- Verified: `npm run build` (tsc + vite) passes; `npm audit --audit-level=high` reports 0 vulnerabilities.
+- Browser check (built app served on localhost, mobile 375px): no horizontal overflow, sidebar nav scrolls, empty states render ("No feedback imported yet", "Analysis not available"). Desktop was not re-screenshotted in this pass.
+- Not done: Arabic/English UI (`index.html` is `lang="en"`, no i18n layer or `dir` switching). Loading state for the Intelligence panel is not added beyond disabled buttons. Both remain open in S05.
+
+## S05 remaining: Arabic/English shell, Intelligence panel loading (branch `s05-i18n-loading`)
+
+- Added `apps/dashboard/src/i18n.ts` (English and Arabic strings) and a language switch in the sidebar. The choice is stored in `localStorage` key `cfi-lang`; `<html lang>` and `dir` follow it, and the sidebar moves to the right in RTL.
+- Translated: navigation, header titles and subtitle, connect panel, Intelligence panel (buttons, empty state, evidence heading, records label, disclaimer, Gemini consent and button).
+- Added a loading state to the Intelligence panel (`role="status"`, "Loading analysis…") while analysis runs and no insight is loaded.
+- Verified: `npm run build` passes. Browser check on the built app: switching to Arabic set `lang=ar`, `dir=rtl`, the sidebar moved to the right edge, and the preference persisted across reload.
+- Not translated yet: metric card labels, the feedback list, the Actions, Data sources and Ask CFI tab bodies, and error messages. S05 is not fully bilingual.
+
+## S05 finish: dashboard strings (branch `s05-finish-i18n`)
+
+- Translated 53 visible JSX text nodes (overview cards, feedback, improvement tracker, import, QR, catalog, data control, connectors, assistant) through `tr(lang, text)` in `apps/dashboard/src/i18n.ts`.
+- Verified: `npm run build` passes. Browser check of the built app in Arabic: `lang=ar`, `dir=rtl`, the Actions tab heading and tracker label render in Arabic, and no English tracker label remains.
+- Still English: input placeholders and attributes (for example the action title and branch fields), client-side error strings in `App.tsx`, and server error details returned by the API. The English string is used as the fallback key, so new text added without an Arabic entry shows in English.
+- Remaining S05 gap, honest status: the dashboard is not fully bilingual. Mark S05 done only after placeholders and error strings are translated and a browser pass covers every tab.
+
+## S05 finish: placeholders, client errors, remaining tab text (branch `s05-finish-placeholders`)
+
+- Translated 9 input placeholders, about 50 client-side error and status strings, and a few remaining labels (Refresh, recent/all feedback headings, branch/product counts, the OpenAI consent line) through `tr()` in `apps/dashboard/src/i18n.ts`.
+- Verified: `npm run build` passes. Browser pass in Arabic on Overview, Feedback, Intelligence, Actions, Data sources and Ask CFI: no English UI text remains except brand and product names (CFI, Coffee Feedback Intelligence, Railway, Gemini Flash, OpenAI) and technical identifiers.
+- Not translated: error details returned by the API (for example "Could not create improvement action" when the server supplies its own detail). Those come from the server as English text and are shown as received.
+
+## S07 partial: measurable actions (branch `s07-actions-measurement`)
+
+- Issues (actions) now carry `metric_name`, `metric_direction` (increase/decrease), `baseline_value`, `target_value`, `outcome_value`, `outcome_note`, and `outcome_recorded_at`. Migration `0010_issue_measurement`.
+- Validation: metric fields must be set together, and the target must lie in the stated direction from baseline. An outcome cannot be recorded without a baseline and target (422).
+- Tests: `tests/test_actions_measurement.py` (two tenants; foreign action denied; outcome timestamp set server-side).
+- Verified: ruff clean; full pytest 76 passed, 16 skipped (PostgreSQL tests run in CI); migration upgrade → downgrade → upgrade on a scratch SQLite database succeeded.
+- Still open in S07: human approval before any external message (outbound webhooks already exist and are not gated per message; owner decision needed), recurrence tracking by branch/product with linked evidence, and a structured causality statement beyond the free-text note.

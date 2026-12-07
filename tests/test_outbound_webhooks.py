@@ -409,3 +409,84 @@ def test_tenant_deletion_waits_for_active_delivery_then_removes_webhook_data(mon
         client.close()
         db.close()
         engine.dispose()
+
+
+def test_retried_delivery_reuses_delivery_id_event_id_and_body_for_receiver_dedupe(monkeypatch):
+    client, db, engine = make_client(monkeypatch)
+    try:
+        response = client.post("/api/v1/webhooks/endpoints", json={
+            "url": "https://hooks.example.com/cfi", "event_types": ["*"],
+        })
+        assert response.status_code == 201
+        record_audit_event(db, "hooks-a", "customer.created", "customer", "cust-1", {})
+        db.commit()
+        delivery = db.query(WebhookDelivery).one()
+        sent = []
+
+        class SequenceClient:
+            responses = [503, 200]
+
+            def __init__(self, **_kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def send(self, request):
+                sent.append(request)
+                return Mock(status_code=self.responses.pop(0))
+
+        monkeypatch.setattr("cfi.services.outbound_webhooks.httpx.Client", SequenceClient)
+        monkeypatch.setattr(
+            "cfi.services.outbound_webhooks.resolve_destination",
+            lambda _url: ResolvedDestination(
+                host="hooks.example.com",
+                address="93.184.216.34",
+                pinned_url="https://93.184.216.34/cfi",
+            ),
+        )
+        assert deliver_one(db, "test-worker") is True
+        db.refresh(delivery)
+        assert delivery.status == "retrying"
+        # Make the retry immediately claimable without waiting for backoff.
+        delivery.available_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        db.commit()
+        assert deliver_one(db, "test-worker") is True
+        db.refresh(delivery)
+        assert delivery.attempts == 2
+        assert delivery.status != "retrying"
+
+        assert len(sent) == 2
+        first, second = sent
+        # Same delivery identifier, event type and body across attempts lets a receiver
+        # deduplicate retried deliveries. Only the timestamp and signature may differ.
+        assert first.headers["X-CFI-Delivery"] == second.headers["X-CFI-Delivery"] == delivery.id
+        assert first.headers["X-CFI-Event"] == second.headers["X-CFI-Event"] == delivery.event_type
+        assert first.content == second.content
+        body = json.loads(second.content)
+        assert body["id"] == delivery.event_id
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+        engine.dispose()
+
+
+def test_no_store_cache_header_is_set_on_tenant_api_responses(monkeypatch):
+    client, db, engine = make_client(monkeypatch)
+    try:
+        for path in (
+            "/api/v1/webhooks/endpoints",
+            "/api/v1/analysis/jobs/missing-job",
+            "/api/v1/catalog/branches",
+        ):
+            response = client.get(path)
+            assert response.headers.get("cache-control") == "no-store", path
+    finally:
+        app.dependency_overrides.clear()
+        client.close()
+        db.close()
+        engine.dispose()

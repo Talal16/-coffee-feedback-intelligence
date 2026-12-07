@@ -31,6 +31,8 @@ MATRIX = [
     ("PUT", "/api/v1/governance/ai", "admin"),
     ("POST", "/api/v1/api-keys", "admin"),
     ("DELETE", "/api/v1/privacy/data", "owner"),
+    ("GET", "/api/v1/connectors", "admin"),
+    ("PUT", "/api/v1/connectors/google_sheets/config", "admin"),
 ]
 
 RANK = {"viewer": 0, "analyst": 1, "admin": 2, "owner": 3}

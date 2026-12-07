@@ -158,8 +158,8 @@
           "done": false
         },
         {
-          "text": "PostgreSQL webhook lease recovery/retry/concurrent claims — PR #20، CI 6/6; receiver idempotency متبقية",
-          "done": false
+          "text": "PostgreSQL webhook lease recovery/retry/concurrent claims — PR #20، CI 6/6; receiver idempotency — PR #38، CI green",
+          "done": true
         },
         {
           "text": "مراجعة proxy trust وDNS/egress وحدود الحذف",
@@ -237,17 +237,39 @@
     {
       "id": "S05",
       "name": "ديمو متكامل ببيانات صناعية",
-      "status": "next",
+      "status": "progress",
       "phase": "Demo — رحلة القيمة",
-      "window": "بعد إغلاق P0 الأساسي",
+      "window": "قيد التنفيذ — بيانات demo وE2E على مستوى API وواجهة عربية/إنجليزية مُدمجة؛ المصدر لكل finding ودورة Issue وواجهة الحالات متبقية",
       "summary": "رحلة مرئية من استيراد feedback إلى الأدلة والتحليل والإجراء وقياس التحسن، دون بيانات عملاء حقيقية.",
-      "progress": 0,
+      "progress": 20,
       "owner": "Product + UX + Engineering",
-      "evidence": [],
+      "evidence": [
+        {
+          "label": "PR #27 — بيانات demo موسومة [SYNTHETIC DEMO] واختبار E2E على مستوى API، مدمجة؛ CI الكتلة الحرجة أخضر",
+          "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/27"
+        },
+        {
+          "label": "PR #28 — بلوك الأدلة وحدود التحليل في لوحة Intelligence، مدمج",
+          "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/28"
+        },
+        {
+          "label": "PR #29 — تبديل العربية/الإنجليزية وRTL وحالة التحميل، مدمج",
+          "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/29"
+        },
+        {
+          "label": "PR #30 — ترجمة نصوص الواجهة المرئية، مدمج",
+          "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/30"
+        },
+        {
+          "label": "PR #31 — ترجمة placeholders ورسائل الخطأ والنصوص المتبقية، مدمج",
+          "url": "https://github.com/Talal16/-coffee-feedback-intelligence/pull/31"
+        }
+      ],
       "items": [
         {
           "text": "بيانات demo صناعية وموسومة بوضوح وليست reviews حقيقية",
-          "done": false
+          "done": true,
+          "evidence": "tests/fixtures/synthetic_demo_feedback.csv و tests/test_synthetic_e2e_pipeline.py — PR #27"
         },
         {
           "text": "E2E: import → quality → worker → analysis → dashboard",

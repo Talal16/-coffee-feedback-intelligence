@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import (
-    Boolean, DateTime, ForeignKey, Index, Integer, JSON, Numeric, String, Text, UniqueConstraint,
+    Boolean, DateTime, Float, ForeignKey, Index, Integer, JSON, Numeric, String, Text, UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -111,6 +111,13 @@ class Issue(Base):
     owner: Mapped[str | None] = mapped_column(String(160), nullable=True)
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     evidence_ids: Mapped[list] = mapped_column(JSON, default=list)
+    metric_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    metric_direction: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    baseline_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    target_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    outcome_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    outcome_note: Mapped[str] = mapped_column(Text, default="")
+    outcome_recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
@@ -287,3 +294,37 @@ class QRTarget(Base):
     product_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class ConnectorAccount(Base):
+    __tablename__ = "connector_accounts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    provider: Mapped[str] = mapped_column(String(60))
+    # Only a verified connection becomes "connected"; new rows start "pending".
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    scopes: Mapped[list] = mapped_column(JSON, default=list)
+    encrypted_tokens: Mapped[str] = mapped_column(Text)
+    connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error_code: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    __table_args__ = (UniqueConstraint("tenant_id", "provider", name="uq_connector_tenant_provider"),)
+
+
+class ConnectorConfig(Base):
+    """Per-tenant connector settings, stored in the database. Each owner configures their own."""
+
+    __tablename__ = "connector_configs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    provider: Mapped[str] = mapped_column(String(60))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    client_id: Mapped[str] = mapped_column(String(200), default="")
+    encrypted_client_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    settings_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    __table_args__ = (UniqueConstraint("tenant_id", "provider", name="uq_connector_config_tenant_provider"),)
+
