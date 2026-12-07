@@ -464,3 +464,14 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - `cfi/services/connector_worker.py`: one-shot `python -m cfi.services.connector_worker` runs `run_due_syncs` and prints counts only. Schedule (recommended 60 minutes) still needs setup on the host or Railway.
 - Tests: `tests/test_connector_oauth_callback.py` (7 scenarios including worker output); `POST .../authorize` added to `tests/test_role_matrix.py`.
 - Verified locally: full `pytest` 157 passed, 17 skipped (PostgreSQL skipped locally); `ruff check cfi tests migrations` passes.
+
+## S04 monitoring/security + owner controls (branch `owner-controls-monitoring`)
+
+- Migration `0015_tenant_features` (`tenant_features`): per-owner switches. Verified upgrade, downgrade, upgrade on scratch SQLite.
+- Switches: `connectors_sync` (default off, enforced in `run_due_syncs`), `monitoring_alerts` (default on). Admin-only API: `GET/PUT /api/v1/settings/features`.
+- `GET /api/v1/monitoring/summary` (admin): counts by status for deliveries, connectors and analysis jobs, plus alerts (switchable).
+- `GET /api/v1/setup/status`: setup checklist and owner actions.
+- `docs/operations/RUNBOOK.md`: monitoring, security checks already in CI, incident, restore, escalation.
+- Scheduler tests now turn `connectors_sync` on explicitly (owner setup step).
+- Verified locally: full `pytest` 161 passed, 17 skipped; `ruff check` passes.
+- NOT done in this change: S05 full Arabic/English translation, S06 setup UI, S07 actions, S08 identity/MFA/launch gates.

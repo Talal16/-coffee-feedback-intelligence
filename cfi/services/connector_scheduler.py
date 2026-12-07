@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from cfi.db.models import ConnectorAccount, ConnectorConfig
 from cfi.services.connector_config import ready_providers
+from cfi.services.features import feature_enabled
 from cfi.services.connector_sync import sync_connected_source
 from cfi.services.connectors import google_business_profile, google_sheets
 
@@ -51,6 +52,9 @@ def run_due_syncs(db: Session, *, now: datetime | None = None, min_interval_minu
     results = []
     for account in due_accounts(db, now, min_interval_minutes, limit):
         base = {"tenant_id": account.tenant_id, "provider": account.provider}
+        if not feature_enabled(db, account.tenant_id, "connectors_sync"):
+            results.append({**base, "status": "skipped", "reason": "feature_disabled"})
+            continue
         if account.provider not in ready_providers(db, account.tenant_id):
             results.append({**base, "status": "skipped", "reason": "not_enabled_or_not_configured"})
             continue

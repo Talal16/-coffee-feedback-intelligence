@@ -331,3 +331,16 @@ class ConnectorConfig(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     __table_args__ = (UniqueConstraint("tenant_id", "provider", name="uq_connector_config_tenant_provider"),)
 
+
+
+class TenantFeature(Base):
+    """Per-owner feature switch. Defaults live in cfi/services/features.py; a row overrides them."""
+
+    __tablename__ = "tenant_features"
+    __table_args__ = (UniqueConstraint("tenant_id", "key", name="uq_tenant_feature_key"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    key: Mapped[str] = mapped_column(String(60))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
