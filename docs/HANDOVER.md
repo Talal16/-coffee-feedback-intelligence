@@ -446,3 +446,10 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Tests: `tests/test_actions_measurement.py` (two tenants; foreign action denied; outcome timestamp set server-side).
 - Verified: ruff clean; full pytest 76 passed, 16 skipped (PostgreSQL tests run in CI); migration upgrade → downgrade → upgrade on a scratch SQLite database succeeded.
 - Still open in S07: human approval before any external message (outbound webhooks already exist and are not gated per message; owner decision needed), recurrence tracking by branch/product with linked evidence, and a structured causality statement beyond the free-text note.
+
+## S02 remaining reads: cross-tenant tests (branch `s02-remaining-reads`)
+
+- Added `tests/test_tenant_isolation_reads_remaining.py`: tenant B gets 404 and no mutation for foreign customer consent PATCH, issue PATCH, endpoint deliveries GET and delivery retry POST. List routes for orders, customers, issues and audit exclude tenant A rows.
+- Verified locally: the new test passes; full `pytest` = 151 passed, 17 skipped (PostgreSQL tests skip locally, run in CI); `ruff check` on the new file passes.
+- Connector OAuth callback is NOT in this PR. Open decision: where the PKCE verifier is stored between authorize and callback (see `docs/integrations/OAUTH_CONNECTORS.md`).
+- Scheduler: `run_due_syncs` already maps each provider to its fetcher (`FETCHERS`). Still missing: a worker or trigger that calls it, which needs an owner decision on schedule.
