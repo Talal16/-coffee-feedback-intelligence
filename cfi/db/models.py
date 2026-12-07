@@ -310,6 +310,9 @@ class ConnectorAccount(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_error_code: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    # PKCE verifier between authorize and callback. Encrypted; cleared once the callback uses it.
+    pending_verifier_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    pending_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     __table_args__ = (UniqueConstraint("tenant_id", "provider", name="uq_connector_tenant_provider"),)
 
 

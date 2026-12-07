@@ -453,3 +453,14 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Verified locally: the new test passes; full `pytest` = 151 passed, 17 skipped (PostgreSQL tests skip locally, run in CI); `ruff check` on the new file passes.
 - Connector OAuth callback is NOT in this PR. Open decision: where the PKCE verifier is stored between authorize and callback (see `docs/integrations/OAUTH_CONNECTORS.md`).
 - Scheduler: `run_due_syncs` already maps each provider to its fetcher (`FETCHERS`). Still missing: a worker or trigger that calls it, which needs an owner decision on schedule.
+
+## Connector OAuth callback and worker (branch `connector-oauth-callback`)
+
+- Migration `0014_connector_pkce_pending`: adds `pending_verifier_encrypted` and `pending_started_at` to `connector_accounts`. Verified upgrade, downgrade and upgrade on scratch SQLite.
+- `POST /api/v1/connectors/{provider}/authorize` (admin, central gate): returns the provider sign-in URL with PKCE S256. The verifier is stored encrypted on the account.
+- `GET /api/v1/connectors/{provider}/callback`: no API key. Authenticated by the signed, tenant- and provider-bound, 10-minute state. The verifier is cleared before the token exchange, so replays fail. Connected only after a successful exchange; failed exchanges record `last_error_code`.
+- Decision recorded: the successful token exchange counts as verification of the grant. No extra provider probe.
+- New setting: `CFI_OAUTH_STATE_SECRET` (required before any connector can start; fails closed).
+- `cfi/services/connector_worker.py`: one-shot `python -m cfi.services.connector_worker` runs `run_due_syncs` and prints counts only. Schedule (recommended 60 minutes) still needs setup on the host or Railway.
+- Tests: `tests/test_connector_oauth_callback.py` (7 scenarios including worker output); `POST .../authorize` added to `tests/test_role_matrix.py`.
+- Verified locally: full `pytest` 157 passed, 17 skipped (PostgreSQL skipped locally); `ruff check cfi tests migrations` passes.
