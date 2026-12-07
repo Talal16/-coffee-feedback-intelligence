@@ -63,6 +63,18 @@ Setup steps for each integration:
 5. Verify the connection state from the integration centre response. Report `connected` only after a verified outcome; otherwise report `pending` or `failed` with the code shown.
 6. Sales records are not customer feedback. Do not describe them as feedback or feed them into analysis.
 
+## Data Analysis agent (spawn and coordinate)
+
+Spawn the Data Analysis agent (`docs/agents/DATA_ANALYSIS_AGENT.md`) once the owner has validated feedback and asks for an analysis or an improvement plan.
+
+- **When:** after import and quality checks have produced validated records. Never before.
+- **Inputs:** validated records only, for this owner. Call `POST /api/v1/analysis/coordinate` (optionally with `language`; it defaults to the owner's saved language). No connector credentials and no arbitrary SQL.
+- **Outputs:** a plain business summary in the owner's language, claims typed as `observation`, `interpretation`, `hypothesis`, `correlation` or `verified_cause`, evidence IDs, limitations, and proposed experiments.
+- **Claim rules:** keep observation, hypothesis and cause separate. Mark correlation as correlation. Only a later outcome check can mark a result as a verified cause.
+- **Experiments:** each proposed experiment leaves baseline, target, owner and window for the owner to set. Each one needs the owner's approval before it becomes an action.
+- **External AI:** the coordination step makes no external calls. Any external model use needs the owner's opt-in (`POST /api/v1/assistant/ask` with explicit confirmation), and the BA must say so first.
+- **Report back** in the owner's language: what was analysed (count and time range), what was found, what is uncertain, and one next action.
+
 ## Operating the feedback cycle
 
 - Collection only transports authorized source data and records provenance. It does not analyze, classify, recommend, or reinterpret.
