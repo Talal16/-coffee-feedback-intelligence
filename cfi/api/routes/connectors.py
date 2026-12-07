@@ -12,6 +12,12 @@ from cfi.services.audit import record_audit_event
 from cfi.services.collection import ensure_tenant
 from cfi.services.connector_config import public_view, set_config
 from cfi.services.connector_platform import get_account
+from cfi.core.config import get_settings
+from cfi.services.connector_oauth import (
+    ConnectorOAuthError,
+    complete_authorization,
+    start_authorization,
+)
 from cfi.services.connector_registry import CONNECTOR_SPECS
 
 router = APIRouter(prefix="/connectors", tags=["connectors"])
@@ -45,6 +51,51 @@ def list_connectors(principal: TenantPrincipal = Depends(get_tenant_principal),
         view["connection"] = _connection(db, principal.tenant_id, key)
         items.append(view)
     return {"connectors": items}
+
+
+_OAUTH_ERROR_STATUS = {
+    "unknown_connector": 404,
+    "invalid_state": 400,
+    "no_pending_authorization": 400,
+    "authorization_denied": 400,
+}
+
+
+def _oauth_http_error(exc: ConnectorOAuthError) -> HTTPException:
+    return HTTPException(status_code=_OAUTH_ERROR_STATUS.get(str(exc), 409), detail=str(exc))
+
+
+@router.post("/{provider}/authorize")
+def start_connector_authorization(provider: str,
+                                  principal: TenantPrincipal = Depends(get_tenant_principal),
+                                  db: Session = Depends(get_db)):
+    """Admin only (write gate). Returns the provider's sign-in URL for this tenant."""
+    ensure_tenant(db, principal.tenant_id)
+    try:
+        url = start_authorization(db, tenant_id=principal.tenant_id, provider=provider,
+                                  settings=get_settings())
+    except ConnectorOAuthError as exc:
+        raise _oauth_http_error(exc) from exc
+    record_audit_event(db, principal.tenant_id, "connector.authorization_started", "connector_account",
+                       provider, {})
+    db.commit()
+    return {"authorization_url": url}
+
+
+@router.get("/{provider}/callback")
+def connector_authorization_callback(provider: str, code: str | None = None, state: str | None = None,
+                                     error: str | None = None, db: Session = Depends(get_db)):
+    """Reached by the owner's browser after the provider's sign-in. No API key: the signed,
+    tenant-bound, expiring state and the one-time PKCE verifier are what authenticate it."""
+    if error:
+        raise HTTPException(status_code=400, detail="authorization_denied")
+    if not code or not state:
+        raise HTTPException(status_code=400, detail="invalid_callback")
+    try:
+        return complete_authorization(db, provider=provider, code=code, state=state,
+                                      settings=get_settings())
+    except ConnectorOAuthError as exc:
+        raise _oauth_http_error(exc) from exc
 
 
 @router.put("/{provider}/config")

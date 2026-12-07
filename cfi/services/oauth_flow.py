@@ -70,6 +70,21 @@ def verify_state(secret: str, state: str, tenant_id: str, provider: str, now: fl
     return payload
 
 
+def peek_state_tenant(state: str) -> str:
+    """Read the tenant id from state WITHOUT verifying it. Use only to pick the tenant to verify
+    against with verify_state, which still checks the signature, provider and expiry."""
+    try:
+        body = state.split(".", 1)[0]
+        padded = body + "=" * (-len(body) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")))
+        tenant_id = payload["tenant_id"]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise ValueError("Invalid OAuth state") from exc
+    if not isinstance(tenant_id, str) or not tenant_id:
+        raise ValueError("Invalid OAuth state")
+    return tenant_id
+
+
 def build_authorization(config: ProviderConfig, tenant_id: str, state_secret: str,
                         now: float | None = None) -> tuple[str, str]:
     """Return (authorization_url, pkce_verifier). Store the verifier server-side only."""

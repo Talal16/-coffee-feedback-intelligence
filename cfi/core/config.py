@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     cfi_gbp_client_id: str = ""
     cfi_google_sheets_client_id: str = ""
     cfi_rate_limit_secret: str = ""
+    # Signs OAuth state for connector authorization. Required before any connector can start.
+    cfi_oauth_state_secret: str = ""
     cfi_api_rate_limit_per_minute: int = 300
     cfi_metrics_enabled: bool = False
     ai_provider: str = "none"
