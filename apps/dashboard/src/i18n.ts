@@ -6,7 +6,7 @@ export type Lang = "en" | "ar";
 export const DICT = {
   en: {
     nav_overview: "Overview", nav_feedback: "Feedback", nav_insights: "Intelligence",
-    nav_actions: "Actions", nav_sources: "Data sources", nav_integrations: "Integrations", title_integrations: "Owner integrations", nav_assistant: "Ask CFI",
+    nav_actions: "Actions", nav_sources: "Data sources", nav_integrations: "Integrations", nav_setup: "Owner setup", title_integrations: "Owner integrations", nav_assistant: "Ask CFI",
     tenant_scoped: "Tenant-scoped workspace", workspace: "Workspace",
     title_overview: "Good morning.", title_feedback: "Customer feedback",
     title_insights: "Business intelligence", title_actions: "Improvement actions",
@@ -26,7 +26,7 @@ export const DICT = {
   },
   ar: {
     nav_overview: "نظرة عامة", nav_feedback: "الملاحظات", nav_insights: "التحليل",
-    nav_actions: "الإجراءات", nav_sources: "مصادر البيانات", nav_integrations: "التكاملات", title_integrations: "تكاملات النشاط", nav_assistant: "اسأل CFI",
+    nav_actions: "الإجراءات", nav_sources: "مصادر البيانات", nav_integrations: "التكاملات", nav_setup: "إعداد النشاط", title_integrations: "تكاملات النشاط", nav_assistant: "اسأل CFI",
     tenant_scoped: "مساحة عمل معزولة للعميل", workspace: "مساحة العمل",
     title_overview: "صباح الخير.", title_feedback: "ملاحظات العملاء",
     title_insights: "ذكاء الأعمال", title_actions: "إجراءات التحسين",
