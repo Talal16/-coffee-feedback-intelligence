@@ -11,10 +11,20 @@ type SetupStatus = {
 
 // Plain labels for each setup step key returned by GET /api/v1/setup/status.
 const LABELS: Record<string, { en: string; ar: string; hint: { en: string; ar: string } }> = {
+  language: {
+    en: "Choose your language",
+    ar: "اختر لغتك",
+    hint: { en: "Arabic or English. The dashboard opens in this language.", ar: "عربي أو English. تفتح لوحة التحكم بهذه اللغة." },
+  },
   branches: {
     en: "Add your branches",
     ar: "أضف فروع نشاطك",
     hint: { en: "Tell CFI where customers give feedback.", ar: "حدّد الأماكن التي يقدّم منها العملاء ملاحظاتهم." },
+  },
+  products: {
+    en: "Add your products or services",
+    ar: "أضف منتجاتك أو خدماتك",
+    hint: { en: "What customers can give feedback about.", ar: "ما الذي يمكن للعملاء تقييمه." },
   },
   feedback_imported: {
     en: "Import first feedback",
@@ -30,6 +40,16 @@ const LABELS: Record<string, { en: string; ar: string; hint: { en: string; ar: s
     en: "Connect a source",
     ar: "اربط مصدرًا",
     hint: { en: "You sign in to the source yourself. CFI never sees your password.", ar: "تسجّل الدخول إلى المصدر بنفسك. لا يرى CFI كلمة المرور أبدًا." },
+  },
+  ai_consent: {
+    en: "Decide on AI analysis",
+    ar: "قرّر بشأن تحليل الذكاء الاصطناعي",
+    hint: { en: "Off by default. Turn it on only if you agree to AI processing of your data.", ar: "مغلق افتراضياً. فعّله فقط إذا وافقت على معالجة بياناتك بالذكاء الاصطناعي." },
+  },
+  first_experiment: {
+    en: "Start your first improvement experiment",
+    ar: "ابدأ أول تجربة تحسين",
+    hint: { en: "Create one issue with a baseline and a target.", ar: "أنشئ مشكلة واحدة مع خط أساس وهدف." },
   },
   sync_enabled: {
     en: "Turn on automatic sync",
@@ -84,6 +104,8 @@ export function SetupPanel({ api, apiKey, lang }: { api: string; apiKey: string;
   if (!status) return <section className="panel"><p>{L.loading}</p></section>;
 
   const remaining = status.owner_actions.length;
+  // Guided flow: the first step not yet done is the one to do next.
+  const nextKey = status.steps.find((step) => !step.done)?.key;
   return (
     <section className="panel" aria-labelledby="setup-title">
       <div className="panel-head">
@@ -98,10 +120,11 @@ export function SetupPanel({ api, apiKey, lang }: { api: string; apiKey: string;
         {status.steps.map((step) => {
           const label = LABELS[step.key];
           if (!label) return null;
+          const isNext = step.key === nextKey;
           return (
-            <li key={step.key} style={{ padding: "12px 0", borderBottom: "1px solid #e5e0d8" }}>
+            <li key={step.key} aria-current={isNext ? "step" : undefined} style={{ padding: "12px 0", borderBottom: "1px solid #e5e0d8", opacity: step.done ? 0.7 : 1 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                <strong>{isAr ? label.ar : label.en}</strong>
+                <strong>{isNext ? (isAr ? "التالي: " : "Next: ") : ""}{isAr ? label.ar : label.en}</strong>
                 <span className={step.done ? "pill good" : "pill"}>{step.done ? L.done : L.todo}</span>
               </div>
               <small className="muted">{isAr ? label.hint.ar : label.hint.en}</small>
