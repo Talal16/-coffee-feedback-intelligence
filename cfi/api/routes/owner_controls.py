@@ -10,8 +10,11 @@ from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.db.models import (
     AnalysisJob,
     BusinessBranch,
+    BusinessProduct,
     ConnectorAccount,
     Feedback,
+    Issue,
+    TenantAISettings,
     WebhookDelivery,
 )
 from cfi.db.session import get_db
@@ -19,6 +22,7 @@ from cfi.services.audit import record_audit_event
 from cfi.services.collection import ensure_tenant
 from cfi.services.connector_config import ready_providers
 from cfi.services.features import FEATURE_DEFAULTS, get_features, set_feature
+from cfi.db.models import TenantSetting
 from cfi.services.tenant_settings import UnsupportedLanguage, get_language, set_language
 
 features_router = APIRouter(prefix="/settings", tags=["settings"])
@@ -115,12 +119,20 @@ def setup_status(principal: TenantPrincipal = Depends(get_tenant_principal),
     connected = [row.provider for row in db.query(ConnectorAccount).filter_by(tenant_id=tenant, status="connected").all()]
     ready = sorted(ready_providers(db, tenant))
     features = get_features(db, tenant)
+    has_products = db.query(BusinessProduct.id).filter_by(tenant_id=tenant).first() is not None
+    has_language = db.query(TenantSetting.id).filter_by(tenant_id=tenant, key="language").first() is not None
+    ai_decided = db.query(TenantAISettings.tenant_id).filter_by(tenant_id=tenant).first() is not None
+    has_experiment = db.query(Issue.id).filter_by(tenant_id=tenant).first() is not None
     steps = [
+        {"key": "language", "done": has_language},
         {"key": "branches", "done": has_branches},
+        {"key": "products", "done": has_products},
         {"key": "feedback_imported", "done": has_feedback},
         {"key": "connector_ready", "done": bool(ready)},
         {"key": "connector_connected", "done": bool(connected)},
         {"key": "sync_enabled", "done": features["connectors_sync"]},
+        {"key": "ai_consent", "done": ai_decided},
+        {"key": "first_experiment", "done": has_experiment},
     ]
     owner_actions = [step["key"] for step in steps if not step["done"]]
     return {"steps": steps, "connected_connectors": sorted(connected),
