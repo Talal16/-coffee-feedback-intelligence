@@ -40,7 +40,7 @@ Tokens, app secrets and verify tokens must never appear in chat, Git, logs or th
 | `WHATSAPP_VERIFY_TOKEN` | yes | Answers the webhook verification handshake |
 | `WHATSAPP_GRAPH_VERSION` | no | Graph API version, default `v21.0` |
 | `WHATSAPP_SEND_PER_HOUR_LIMIT` | no | Per-tenant outbound send limit per hour, default 200 |
-| `ASSISTANT_NAME` | no | Display name of the assistant, default `CFI Assistant` |
+| `ASSISTANT_NAME` | no | Display name of the assistant, default `Rafiq` (Arabic «رفيق») |
 
 ## Pricing
 

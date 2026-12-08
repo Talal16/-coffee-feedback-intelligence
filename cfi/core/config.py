@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     whatsapp_verify_token: str = ""
     whatsapp_graph_version: str = "v21.0"
     whatsapp_send_per_hour_limit: int = 200
-    assistant_name: str = "CFI Assistant"
+    assistant_name: str = "Rafiq"
     openai_model: str = "gpt-4o-mini"
 
 

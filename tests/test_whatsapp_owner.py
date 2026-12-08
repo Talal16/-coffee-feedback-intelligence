@@ -128,7 +128,7 @@ def test_settings_never_expose_secrets_and_owner_sets_ids(db_and_client):
     c = db_and_client
     body = c.get("/api/v1/whatsapp/settings").json()
     assert body["token_configured"] is True and "unit-test-token" not in json.dumps(body)
-    assert body["assistant_name"] == "CFI Assistant"
+    assert body["assistant_name"] == "Rafiq"
     assert c.put("/api/v1/whatsapp/settings", json={"phone_number_id": "111111111", "waba_id": "222222222"}).status_code == 200
     c.as_role("admin")
     assert c.put("/api/v1/whatsapp/settings", json={"phone_number_id": "333333333", "waba_id": "444444444"}).status_code == 403
