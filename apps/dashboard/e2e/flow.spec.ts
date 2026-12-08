@@ -1,7 +1,7 @@
 import { expect, test, type Page, type APIRequestContext } from "@playwright/test";
 
 // Fixed test values. The API key is a test key for a test tenant started by scripts/run_e2e.py.
-const API = "http://127.0.0.1:8000/api/v1";
+const API = "http://localhost:8000/api/v1";
 const KEY = process.env.CFI_E2E_KEY || "e2e-test-key";
 
 const CSV = [

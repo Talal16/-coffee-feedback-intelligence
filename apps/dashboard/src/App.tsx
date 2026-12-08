@@ -56,6 +56,29 @@ export default function App() {
   const [privacyMessage, setPrivacyMessage] = useState("");
   const tenantSession = useRef(0);
   const apiKeyRef = useRef("");
+  // Mirrors `session` for callbacks that run outside React render (fetch helpers, load()).
+  const sessionRef = useRef<null | { email: string; role: string; csrf: string }>(null);
+
+  function hasAccess() {
+    return apiKeyRef.current.trim().length > 0 || sessionRef.current !== null;
+  }
+
+  // One place for every API call. API-key mode sends Bearer (unchanged). Session mode sends
+  // cookies and, on writes, the CSRF token from the /auth/session body.
+  function authFetch(url: string, init: RequestInit = {}) {
+    const key = apiKeyRef.current.trim();
+    const headers = new Headers(init.headers);
+    if (key) {
+      headers.set("Authorization", `Bearer ${key}`);
+      return fetch(url, { ...init, headers });
+    }
+    headers.delete("Authorization");
+    const method = (init.method ?? "GET").toUpperCase();
+    if (method !== "GET" && method !== "HEAD" && sessionRef.current) {
+      headers.set("X-CSRF-Token", sessionRef.current.csrf);
+    }
+    return fetch(url, { ...init, headers, credentials: "include" });
+  }
   const loadController = useRef<AbortController | null>(null);
 
   function resetTenantWorkspace() {
@@ -94,16 +117,28 @@ export default function App() {
   useEffect(() => {
     fetch(`${API}/auth/session`, { credentials: "include" })
       .then(r => (r.ok ? r.json() : null))
-      .then(data => { if (data) setSession({ email: data.email, role: data.role, csrf: data.csrf_token }); })
+      .then(data => {
+        if (!data) return;
+        const next = { email: data.email, role: data.role, csrf: data.csrf_token };
+        sessionRef.current = next;
+        setSession(next);
+      })
       .catch(() => undefined);
   }, []);
+
+  // Session mode has no API key, so load workspace data as soon as the session is known.
+  useEffect(() => {
+    if (session && !apiKeyRef.current.trim()) void load();
+  }, [session]);
 
   async function signOut() {
     if (!session) return;
     try {
       await fetch(`${API}/auth/logout`, { method: "POST", credentials: "include", headers: { "X-CSRF-Token": session.csrf } });
     } finally {
+      sessionRef.current = null;
       setSession(null);
+      resetTenantWorkspace();
     }
   }
 
@@ -119,20 +154,19 @@ export default function App() {
   async function load() {
     const key = apiKeyRef.current.trim();
     const session = tenantSession.current;
-    if (!key) { setError(tr(lang,"Add your tenant API key to connect this dashboard.")); return; }
+    if (!hasAccess()) { setError(tr(lang,"Add your tenant API key to connect this dashboard.")); return; }
     loadController.current?.abort();
     const controller = new AbortController();
     loadController.current = controller;
     setLoading(true); setError("");
     try {
-      const headers = { Authorization: `Bearer ${key}` };
-      const requestOptions = { headers, signal: controller.signal };
+      const requestOptions = { signal: controller.signal };
       const [f, i, a, b, p] = await Promise.all([
-        fetch(`${API}/feedback?limit=50`, requestOptions),
-        fetch(`${API}/insights/latest`, requestOptions),
-        fetch(`${API}/issues`, requestOptions),
-        fetch(`${API}/catalog/branches`, requestOptions),
-        fetch(`${API}/catalog/products`, requestOptions)
+        authFetch(`${API}/feedback?limit=50`, requestOptions),
+        authFetch(`${API}/insights/latest`, requestOptions),
+        authFetch(`${API}/issues`, requestOptions),
+        authFetch(`${API}/catalog/branches`, requestOptions),
+        authFetch(`${API}/catalog/products`, requestOptions)
       ]);
       if (session !== tenantSession.current) return;
       if (!f.ok || !i.ok || !a.ok || !b.ok || !p.ok) throw new Error(tr(lang,"API connection failed. Check the API URL and tenant key."));
@@ -157,23 +191,23 @@ export default function App() {
   }
 
   async function runQuality() {
-    if (!apiKey.trim()) return;
+    if (!hasAccess()) return;
     setAnalysisLoading(true); setAnalysisStatus(""); setError("");
-    try { const response = await fetch(`${API}/quality/validate`, {method:"POST", headers:{Authorization:`Bearer ${apiKey}`}}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||tr(lang,"Quality validation failed.")); if(result.analysis_job){setAnalysisJobId(result.analysis_job.job_id);setAnalysisJobStatus(result.analysis_job.status);} setAnalysisStatus(`${result.accepted_count} ${tr(lang,"accepted")} · ${result.quarantined_count} ${tr(lang,"quarantined")}${result.analysis_job?" · "+tr(lang,"baseline analysis queued"):""}`); await load(); }
+    try { const response = await authFetch(`${API}/quality/validate`, {method:"POST", headers:{Authorization:`Bearer ${apiKey}`}}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||tr(lang,"Quality validation failed.")); if(result.analysis_job){setAnalysisJobId(result.analysis_job.job_id);setAnalysisJobStatus(result.analysis_job.status);} setAnalysisStatus(`${result.accepted_count} ${tr(lang,"accepted")} · ${result.quarantined_count} ${tr(lang,"quarantined")}${result.analysis_job?" · "+tr(lang,"baseline analysis queued"):""}`); await load(); }
     catch(e){setError(e instanceof Error?e.message:tr(lang,"Quality validation failed."));} finally{setAnalysisLoading(false);}
   }
   async function runAnalysis(useGemini:boolean) {
-    if (!apiKey.trim() || (useGemini && !analysisConsent)) return;
+    if (!hasAccess() || (useGemini && !analysisConsent)) return;
     setAnalysisLoading(true); setAnalysisStatus(""); setError("");
-    try { const response=await fetch(`${API}/analysis/run`,{method:"POST",headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({confirm_external_processing:useGemini})}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||tr(lang,"Analysis failed.")); setAnalysisStatus(`${tr(lang,"Analysis completed using")} ${result.provider} · ${result.records_covered} ${tr(lang,"records")}`); await load(); }
+    try { const response=await authFetch(`${API}/analysis/run`,{method:"POST",headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({confirm_external_processing:useGemini})}); const result=await response.json(); if(!response.ok) throw new Error(result.detail||tr(lang,"Analysis failed.")); setAnalysisStatus(`${tr(lang,"Analysis completed using")} ${result.provider} · ${result.records_covered} ${tr(lang,"records")}`); await load(); }
     catch(e){setError(e instanceof Error?e.message:tr(lang,"Analysis failed."));} finally{setAnalysisLoading(false);}
   }
 
   async function queueBaselineAnalysis() {
-    if (!apiKey.trim()) return;
+    if (!hasAccess()) return;
     setAnalysisLoading(true); setAnalysisStatus(""); setError("");
     try {
-      const response = await fetch(`${API}/analysis/jobs`, {
+      const response = await authFetch(`${API}/analysis/jobs`, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}` }
       });
@@ -190,9 +224,9 @@ export default function App() {
   }
 
   async function refreshAnalysisJob() {
-    if (!apiKey.trim() || !analysisJobId) return;
+    if (!hasAccess() || !analysisJobId) return;
     try {
-      const response = await fetch(`${API}/analysis/jobs/${encodeURIComponent(analysisJobId)}`, {
+      const response = await authFetch(`${API}/analysis/jobs/${encodeURIComponent(analysisJobId)}`, {
         headers: { Authorization: `Bearer ${apiKey}` }
       });
       const result = await response.json();
@@ -207,13 +241,13 @@ export default function App() {
   }
 
   async function importCsv() {
-    if (!apiKey.trim() || !csvFile || !importAuthorized) return;
+    if (!hasAccess() || !csvFile || !importAuthorized) return;
     setSourceMessage(tr(lang,"Importing CSV…"));
     setError("");
     try {
       const form = new FormData();
       form.append("file", csvFile);
-      const response = await fetch(`${API}/imports/${csvFile.name.toLowerCase().endsWith(".xlsx") ? "xlsx" : "csv"}?permissions_verified=true`, {
+      const response = await authFetch(`${API}/imports/${csvFile.name.toLowerCase().endsWith(".xlsx") ? "xlsx" : "csv"}?permissions_verified=true`, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}` },
         body: form
@@ -230,9 +264,9 @@ export default function App() {
   }
 
   async function createBranch() {
-    if (!apiKey.trim() || branchName.trim().length < 2) return;
+    if (!hasAccess() || branchName.trim().length < 2) return;
     try {
-      const response = await fetch(`${API}/catalog/branches`, {
+      const response = await authFetch(`${API}/catalog/branches`, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ name: branchName.trim(), address: branchAddress.trim() || null })
@@ -245,9 +279,9 @@ export default function App() {
   }
 
   async function createProduct() {
-    if (!apiKey.trim() || productName.trim().length < 2) return;
+    if (!hasAccess() || productName.trim().length < 2) return;
     try {
-      const response = await fetch(`${API}/catalog/products`, {
+      const response = await authFetch(`${API}/catalog/products`, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ name: productName.trim(), category: productCategory.trim() || null })
@@ -262,18 +296,18 @@ export default function App() {
   async function createQrTarget() {
     const key = apiKeyRef.current.trim();
     const session = tenantSession.current;
-    if (!key || qrLabel.trim().length < 2) return;
+    if (!hasAccess() || qrLabel.trim().length < 2) return;
     setQrMessage(tr(lang,"Creating feedback QR…"));
     setError("");
     try {
-      const response = await fetch(`${API}/qr/targets`, {
+      const response = await authFetch(`${API}/qr/targets`, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({ label: qrLabel.trim(), branch_id: qrBranch.trim() || null })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || tr(lang,"QR creation failed."));
-      const imageResponse = await fetch(`${API}${result.qr_image_url}`, {
+      const imageResponse = await authFetch(`${API}${result.qr_image_url}`, {
         headers: { Authorization: `Bearer ${key}` }
       });
       if (!imageResponse.ok) throw new Error(tr(lang,"QR was created, but its image could not be loaded."));
@@ -291,11 +325,11 @@ export default function App() {
   }
 
   async function createIssue() {
-    if (!apiKey.trim() || issueTitle.trim().length < 3) return;
+    if (!hasAccess() || issueTitle.trim().length < 3) return;
     setIssueMessage(tr(lang,"Saving action…"));
     setError("");
     try {
-      const response = await fetch(`${API}/issues`, {
+      const response = await authFetch(`${API}/issues`, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -320,10 +354,10 @@ export default function App() {
   }
 
   async function updateIssueStatus(issue: Issue) {
-    if (!apiKey.trim()) return;
+    if (!hasAccess()) return;
     const status = issue.status === "resolved" ? "open" : "resolved";
     try {
-      const response = await fetch(`${API}/issues/${encodeURIComponent(issue.id)}`, {
+      const response = await authFetch(`${API}/issues/${encodeURIComponent(issue.id)}`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ status })
@@ -339,10 +373,10 @@ export default function App() {
   async function exportTenantData() {
     const key = apiKeyRef.current.trim();
     const session = tenantSession.current;
-    if (!key) return;
+    if (!hasAccess()) return;
     setPrivacyMessage(tr(lang,"Preparing tenant data export…"));
     try {
-      const response = await fetch(`${API}/privacy/export`, {
+      const response = await authFetch(`${API}/privacy/export`, {
         headers: { Authorization: `Bearer ${key}` }
       });
       if (!response.ok) throw new Error(tr(lang,"Could not export tenant data."));
@@ -364,10 +398,10 @@ export default function App() {
   async function askAssistant() {
     const key = apiKeyRef.current.trim();
     const session = tenantSession.current;
-    if (!key || !assistantQuestion.trim() || !confirmExternal) return;
+    if (!hasAccess() || !assistantQuestion.trim() || !confirmExternal) return;
     setAssistantLoading(true); setAssistantAnswer(""); setError("");
     try {
-      const response = await fetch(`${API}/assistant/ask`, {
+      const response = await authFetch(`${API}/assistant/ask`, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({question: assistantQuestion, confirm_external_processing: true})
@@ -387,6 +421,11 @@ export default function App() {
 
   const rated = feedback.filter(x => x.rating !== null);
   const mean = rated.length ? (rated.reduce((n,x)=>n+(x.rating || 0),0)/rated.length).toFixed(1) : "—";
+  // Admin-only areas, matching the API: connectors, API keys, settings and governance are admin-gated.
+  const ROLE_RANK: Record<string, number> = { viewer: 0, analyst: 1, admin: 2, owner: 3 };
+  const ADMIN_TABS = new Set(["sources", "setup", "integrations"]);
+  const role = session ? session.role : "owner";
+  const visibleTabs = (id: string) => !ADMIN_TABS.has(id) || (ROLE_RANK[role] ?? 0) >= ROLE_RANK.admin;
   const nav = [["overview","nav_overview",Activity],["feedback","nav_feedback",MessageSquare],["insights","nav_insights",Sparkles],["actions","nav_actions",CheckCircle2],["sources","nav_sources",Database],["setup","nav_setup",ShieldCheck],["integrations","nav_integrations",ShieldCheck],["assistant","nav_assistant",Sparkles]] as const;
   const setLanguage = (next: Lang) => { setLang(next); try { window.localStorage.setItem("cfi-lang", next); } catch { /* ignore */ } };
 
@@ -395,7 +434,7 @@ export default function App() {
   // Arabic analyst summary from the Data Analysis step (validated records only, no external calls).
   useEffect(() => {
     if (!apiKey || !insight || lang !== "ar") { setCoordinated(null); return; }
-    fetch(`${API}/analysis/coordinate`, { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ language: "ar" }) })
+    authFetch(`${API}/analysis/coordinate`, { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ language: "ar" }) })
       .then((response) => (response.ok ? response.json() : null))
       .then((result) => setCoordinated(result))
       .catch(() => setCoordinated(null));
@@ -404,7 +443,7 @@ export default function App() {
   // Open in the owner's saved language once an API key is entered. Falls back silently on error.
   useEffect(() => {
     if (!apiKey) return;
-    fetch(`${API}/settings/language`, { headers: { Authorization: `Bearer ${apiKey}` } })
+    authFetch(`${API}/settings/language`, { headers: { Authorization: `Bearer ${apiKey}` } })
       .then((response) => (response.ok ? response.json() : null))
       .then((result) => { if (result && (result.language === "ar" || result.language === "en")) setLang(result.language); })
       .catch(() => { /* keep the local choice */ });
@@ -415,7 +454,7 @@ export default function App() {
       <div className="brand"><span className="brand-mark"><Coffee size={21}/></span><div><b>coffee intelligence</b><small>FEEDBACK PLATFORM</small></div></div>
       <div className="workspace"><span className="dot"/> {t(lang,"workspace")} <span className="muted">{tr(lang,"DEVELOPMENT")}</span></div>
       <button className="lang-switch" onClick={()=>setLanguage(lang==="en"?"ar":"en")}>{t(lang,"lang_switch")}</button>
-      <nav>{nav.map(([id,key,Icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={17}/>{t(lang,key)}</button>)}</nav>
+      <nav>{nav.filter(([id])=>visibleTabs(id)).map(([id,key,Icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={17}/>{t(lang,key)}</button>)}</nav>
       <div className="sidebar-bottom"><ShieldCheck size={16}/> {t(lang,"tenant_scoped")}</div>
       <a className="railway-referral" href={RAILWAY_REFERRAL_URL} target="_blank" rel="noopener noreferrer"><span><b>{tr(lang,"Deploy on Railway")}</b><small>{tr(lang,"Eligible new accounts may get $20 credits")}</small></span><ArrowUpRight size={16}/></a>
     </aside>
