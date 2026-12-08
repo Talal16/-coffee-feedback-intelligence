@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { tr, type Lang } from "./i18n";
+import { RafiqMark } from "./brand";
 
 // Owner WhatsApp channel (Meta Cloud API). Every send goes through the approval gate on the server;
 // this panel only shows state and forwards the owner's or admin's explicit actions.
@@ -95,6 +96,7 @@ export function WhatsAppPanel({ api, lang, request, role }: Props) {
           <span className="eyebrow">{tr(lang, "WHATSAPP CHANNEL")}</span>
           <h2>{tr(lang, "WhatsApp Business (Cloud API)")}</h2>
         </div>
+        <RafiqMark size={32} expression={messages.some(m => m.status === "pending_approval") ? "alert" : "default"} />
       </div>
       <p className="assistant-note">{tr(lang, "Messages are sent only to contacts who opted in, and every outgoing message needs owner or admin approval unless the owner enabled a standing rule. Customer messages are stored as data and are never treated as instructions.")}</p>
 
