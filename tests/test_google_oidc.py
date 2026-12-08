@@ -23,7 +23,7 @@ from cfi.services import google_auth
 
 CLIENT_ID = "test-client.apps.googleusercontent.com"
 REDIRECT = "http://testserver/api/v1/auth/google/callback"
-DASHBOARD = "http://dashboard.test"
+DASHBOARD = "http://localhost:5173"  # must be in the default CFI_CORS_ORIGINS
 
 
 @pytest.fixture
@@ -33,6 +33,7 @@ def env(monkeypatch):
     monkeypatch.setenv("CFI_GOOGLE_OIDC_REDIRECT_URI", REDIRECT)
     monkeypatch.setenv("CFI_DASHBOARD_BASE_URL", DASHBOARD)
     monkeypatch.setenv("CFI_TENANT_API_KEYS", "acme=static-api-key")
+    monkeypatch.setenv("CFI_SESSION_SECRET", "test-session-secret-for-csrf")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -76,6 +77,8 @@ def client(env, signing, monkeypatch):
     db.add(Tenant(id="acme", name="Acme"))
     db.add(GoogleIdentity(id="id-admin", tenant_id="acme", email="owner@example.com", role="admin", created_by="test"))
     db.add(GoogleIdentity(id="id-viewer", tenant_id="acme", email="viewer@example.com", role="viewer", created_by="test"))
+    db.add(Tenant(id="globex", name="Globex"))
+    db.add(GoogleIdentity(id="id-globex-guest", tenant_id="globex", email="guest@example.com", role="viewer", created_by="test"))
     db.commit()
 
     def override_db():
@@ -173,8 +176,9 @@ def test_session_endpoint_reports_identity_without_secrets(client, signing):
     client.cookies.clear()
     client.cookies.set("cfi_session", cookie)
     body = client.get("/api/v1/auth/session").json()
-    assert body == {**body, "tenant_id": "acme", "role": "admin", "email": "owner@example.com"}
-    assert "token" not in str(body).lower()
+    assert body["tenant_id"] == "acme" and body["role"] == "admin" and body["email"] == "owner@example.com"
+    assert body["csrf_token"]
+    assert cookie not in str(body), "the session cookie value must never appear in the JSON body"
 
 
 # --- token verification -------------------------------------------------------------
@@ -261,7 +265,7 @@ def _signed_in_client(client, signing, email="owner@example.com"):
     response = _sign_in(client, signing, email=email)
     client.cookies.clear()
     client.cookies.set("cfi_session", response.cookies.get("cfi_session"))
-    client.cookies.set("cfi_csrf", response.cookies.get("cfi_csrf"))
+    client.csrf = client.get("/api/v1/auth/session").json()["csrf_token"]  # from JSON, not a cookie
     return client
 
 
@@ -270,7 +274,7 @@ def test_state_changing_request_needs_matching_csrf_header(client, signing):
     body = {"email": "new@example.com", "role": "analyst"}
     assert client.post("/api/v1/auth/identities", json=body).status_code == 403
     assert client.post("/api/v1/auth/identities", json=body, headers={"X-CSRF-Token": "guess"}).status_code == 403
-    token = client.cookies.get("cfi_csrf")
+    token = client.csrf
     ok = client.post("/api/v1/auth/identities", json=body, headers={"X-CSRF-Token": token})
     assert ok.status_code == 201
 
@@ -278,7 +282,7 @@ def test_state_changing_request_needs_matching_csrf_header(client, signing):
 def test_logout_requires_csrf_and_revokes_the_session(client, signing):
     _signed_in_client(client, signing)
     assert client.post("/api/v1/auth/logout").status_code == 403
-    token = client.cookies.get("cfi_csrf")
+    token = client.csrf
     assert client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": token}).status_code == 200
     assert client.db.query(AuthSession).one().revoked_at is not None
     # The old cookie no longer works even if a copy was kept.
@@ -298,7 +302,7 @@ def test_expired_session_is_rejected(client, signing):
 def test_revoking_identity_ends_its_sessions_and_blocks_sign_in(client, signing):
     viewer_cookie = _sign_in(client, signing, email="viewer@example.com").cookies.get("cfi_session")
     admin = _signed_in_client(client, signing)  # admin signs in and manages identities
-    token = admin.cookies.get("cfi_csrf")
+    token = admin.csrf
     response = admin.delete("/api/v1/auth/identities/id-viewer", headers={"X-CSRF-Token": token})
     assert response.status_code == 200
     client.cookies.clear()
@@ -310,7 +314,7 @@ def test_revoking_identity_ends_its_sessions_and_blocks_sign_in(client, signing)
 def test_viewer_cannot_manage_identities(client, signing):
     _signed_in_client(client, signing, email="viewer@example.com")
     assert client.get("/api/v1/auth/identities").status_code == 403
-    token = client.cookies.get("cfi_csrf")
+    token = client.csrf
     assert client.post("/api/v1/auth/identities", json={"email": "x@example.com", "role": "viewer"},
                        headers={"X-CSRF-Token": token}).status_code == 403
 
@@ -318,7 +322,7 @@ def test_viewer_cannot_manage_identities(client, signing):
 def test_admin_cannot_grant_admin_role(client, signing):
     # owner@example.com is an admin identity in this fixture, and only the owner role may grant admin.
     _signed_in_client(client, signing, email="owner@example.com")
-    token = client.cookies.get("cfi_csrf")
+    token = client.csrf
     response = client.post("/api/v1/auth/identities", json={"email": "b@example.com", "role": "admin"},
                            headers={"X-CSRF-Token": token})
     assert response.status_code == 403
@@ -336,3 +340,72 @@ def test_bad_api_key_is_still_rejected_even_with_a_valid_session_cookie(client, 
     _signed_in_client(client, signing)
     response = client.get("/api/v1/auth/identities", headers={"Authorization": "Bearer not-a-key"})
     assert response.status_code == 401
+
+
+# --- cross-site deployment (dashboard and API on different sites) --------------------
+
+def test_session_cookie_is_none_secure_httponly_so_cross_site_fetch_sends_it(client, signing):
+    response = _sign_in(client, signing)
+    set_cookie = response.headers["set-cookie"]
+    session_cookie = [c for c in set_cookie.split(", ") if c.startswith("cfi_session=")] or [set_cookie]
+    joined = " ".join(session_cookie)
+    assert "SameSite=none" in joined.lower() or "samesite=none" in joined.lower()
+    assert "Secure" in joined and "HttpOnly" in joined
+    assert "cfi_csrf" not in response.headers["set-cookie"]
+
+
+def test_cors_allows_only_the_dashboard_origin_with_credentials(client):
+    allowed = client.options("/api/v1/auth/session", headers={
+        "Origin": DASHBOARD, "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "x-csrf-token",
+    })
+    assert allowed.headers.get("access-control-allow-origin") == DASHBOARD
+    assert allowed.headers.get("access-control-allow-credentials") == "true"
+    assert "x-csrf-token" in allowed.headers.get("access-control-allow-headers", "").lower()
+
+    other = client.options("/api/v1/auth/session", headers={
+        "Origin": "https://evil.example", "Access-Control-Request-Method": "POST",
+    })
+    assert other.headers.get("access-control-allow-origin") is None
+
+
+def test_cross_site_write_with_session_cookie_but_no_csrf_header_is_refused(client, signing):
+    _signed_in_client(client, signing)
+    response = client.post(
+        "/api/v1/auth/identities",
+        json={"email": "evil@example.com", "role": "viewer"},
+        headers={"Origin": "https://evil.example"},
+    )
+    assert response.status_code == 403
+
+
+# --- one email, several workspaces --------------------------------------------------
+
+def test_admin_cannot_learn_that_an_email_exists_in_another_workspace(client, signing):
+    _signed_in_client(client, signing)  # acme admin
+    response = client.post("/api/v1/auth/identities", json={"email": "guest@example.com", "role": "viewer"},
+                           headers={"X-CSRF-Token": client.csrf})
+    # guest@ is allow-listed in globex, but the response is the same as for a fresh email.
+    assert response.status_code == 201
+
+
+def test_duplicate_within_the_same_workspace_is_still_a_conflict(client, signing):
+    _signed_in_client(client, signing)
+    response = client.post("/api/v1/auth/identities", json={"email": "viewer@example.com", "role": "analyst"},
+                           headers={"X-CSRF-Token": client.csrf})
+    assert response.status_code == 409
+
+
+def test_email_allow_listed_in_two_workspaces_fails_closed(client, signing):
+    _signed_in_client(client, signing)
+    client.post("/api/v1/auth/identities", json={"email": "guest@example.com", "role": "viewer"},
+                headers={"X-CSRF-Token": client.csrf})  # now in acme and globex
+    result = _sign_in(client, signing, email="guest@example.com")
+    assert "auth=failed" in result.headers["location"]
+    assert "cfi_session" not in result.cookies
+
+
+def test_admin_list_only_shows_own_workspace(client, signing):
+    _signed_in_client(client, signing)
+    emails = {item["email"] for item in client.get("/api/v1/auth/identities").json()["items"]}
+    assert "guest@example.com" not in emails

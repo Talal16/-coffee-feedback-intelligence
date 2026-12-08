@@ -18,7 +18,7 @@ def upgrade():
         sa.Column("created_by", sa.String(160), nullable=False),
         sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.UniqueConstraint("email", name="uq_google_identities_email"),
+        sa.UniqueConstraint("tenant_id", "email", name="uq_google_identities_tenant_email"),
     )
     op.create_index("ix_google_identities_tenant_id", "google_identities", ["tenant_id"])
     op.create_table(

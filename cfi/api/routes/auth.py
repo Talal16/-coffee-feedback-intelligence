@@ -1,8 +1,12 @@
 """Google sign-in routes and admin-managed identity allow-list.
 
-Browser sessions use an httpOnly, Secure, SameSite=Lax cookie (cfi_session). State-changing
-requests made with that cookie must also send X-CSRF-Token equal to the cfi_csrf cookie,
-whose hash is stored server-side. API keys are unaffected and keep their own path.
+Browser sessions use an httpOnly, Secure cookie (cfi_session). The dashboard and API may be
+on different sites (for example two *.up.railway.app hosts, which are separate sites on the
+Public Suffix List), so the session cookie is SameSite=None; Secure and the dashboard origin is
+allow-listed in CORS with credentials. CSRF defence for state-changing requests does not rely on
+SameSite: the caller must send X-CSRF-Token, which is an HMAC of the session token and is
+returned only in the /auth/session JSON body. API keys are unaffected and keep their own path.
+See docs/operations/GOOGLE_SIGN_IN.md for the deployment setup.
 """
 import re
 import secrets
@@ -22,14 +26,13 @@ from cfi.services import google_auth
 from cfi.services.audit import record_audit_event
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-CSRF_COOKIE = "cfi_csrf"
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s]{2,}$")
 GRANTABLE_ROLES = ("viewer", "analyst", "admin")
 
 
-def _set_cookie(response, name: str, value: str, max_age: int, path: str = "/", httponly: bool = True):
+def _set_cookie(response, name: str, value: str, max_age: int, path: str = "/", samesite: str = "lax"):
     response.set_cookie(
-        name, value, max_age=max_age, path=path, httponly=httponly, secure=True, samesite="lax",
+        name, value, max_age=max_age, path=path, httponly=True, secure=True, samesite=samesite,
     )
 
 
@@ -78,12 +81,14 @@ def google_callback(
     except google_auth.GoogleAuthError:
         return failure
 
-    identity = google_auth.find_active_identity(db, claims["email"])
-    if identity is None:
-        # Same response for unknown and revoked emails: do not reveal the allow-list.
+    matches = google_auth.find_active_identities(db, claims["email"])
+    if len(matches) != 1:
+        # Unknown, revoked, or allow-listed in several workspaces (ambiguous: fail closed).
+        # The same redirect is used for every case so the allow-list is not revealed.
         return failure
+    identity = matches[0]
 
-    token, csrf, expires_at = google_auth.create_session(db, identity)
+    token, _csrf, expires_at = google_auth.create_session(db, identity)
     record_audit_event(db, identity.tenant_id, "auth.google_sign_in", "google_identity", identity.id, {
         "role": identity.role,
     })
@@ -91,9 +96,7 @@ def google_callback(
 
     response = RedirectResponse(f"{settings.cfi_dashboard_base_url}/", status_code=302)
     max_age = int((expires_at - datetime.now(timezone.utc)).total_seconds())
-    _set_cookie(response, google_auth.SESSION_COOKIE, token, max_age=max_age, path="/")
-    # Readable by the dashboard so it can echo it back in X-CSRF-Token (double-submit).
-    _set_cookie(response, CSRF_COOKIE, csrf, max_age=max_age, path="/", httponly=False)
+    _set_cookie(response, google_auth.SESSION_COOKIE, token, max_age=max_age, path="/", samesite="none")
     response.delete_cookie(google_auth.TX_COOKIE, path="/api/v1/auth/google")
     return response
 
@@ -103,12 +106,15 @@ def session_info(request: Request, db: Session = Depends(get_db)):
     row = google_auth.load_session(db, request.cookies.get(google_auth.SESSION_COOKIE, ""))
     if row is None:
         raise HTTPException(status_code=401, detail="No active sign-in session")
-    return {"tenant_id": row.tenant_id, "role": row.role, "email": row.email, "expires_at": row.expires_at}
+    cookie_token = request.cookies.get(google_auth.SESSION_COOKIE, "")
+    return {
+        "tenant_id": row.tenant_id, "role": row.role, "email": row.email,
+        "expires_at": row.expires_at, "csrf_token": google_auth.csrf_for(cookie_token),
+    }
 
 
 def _clear_session_cookies(response) -> None:
-    response.delete_cookie(google_auth.SESSION_COOKIE, path="/")
-    response.delete_cookie(CSRF_COOKIE, path="/")
+    response.delete_cookie(google_auth.SESSION_COOKIE, path="/", secure=True, samesite="none")
 
 
 @router.post("/logout")
@@ -118,8 +124,8 @@ def logout(request: Request, db: Session = Depends(get_db)):
         response = JSONResponse({"signed_out": True})
         _clear_session_cookies(response)
         return response
-    header = request.headers.get("x-csrf-token")
-    if not header or header != request.cookies.get(CSRF_COOKIE) or not google_auth.csrf_matches(row, header):
+    cookie_token = request.cookies.get(google_auth.SESSION_COOKIE, "")
+    if not google_auth.csrf_matches(cookie_token, request.headers.get("x-csrf-token")):
         raise HTTPException(status_code=403, detail="CSRF check failed")
     google_auth.revoke_session(db, row)
     record_audit_event(db, row.tenant_id, "auth.session_revoked", "auth_session", row.id, {})
@@ -171,7 +177,8 @@ def create_identity(
         raise HTTPException(status_code=422, detail="Unsupported role")
     if payload.role == "admin" and principal.role != "owner":
         raise HTTPException(status_code=403, detail="Only the owner may grant the admin role")
-    if google_auth.find_active_identity(db, email) is not None:
+    # Only this tenant's rows are checked, so the response never reveals another workspace.
+    if google_auth.find_active_identity_in_tenant(db, principal.tenant_id, email) is not None:
         raise HTTPException(status_code=409, detail="Identity already allowed")
     row = GoogleIdentity(
         id=str(uuid4()), tenant_id=principal.tenant_id, email=email,

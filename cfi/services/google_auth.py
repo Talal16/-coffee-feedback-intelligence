@@ -14,6 +14,7 @@ Security notes (see the PR description for the full threat model):
 """
 import base64
 import hashlib
+import hmac
 import secrets
 import time
 from datetime import datetime, timedelta, timezone
@@ -46,7 +47,10 @@ class GoogleAuthError(Exception):
 
 def is_configured() -> bool:
     s = get_settings()
-    return bool(s.cfi_google_oidc_client_id and s.cfi_google_oidc_client_secret and s.cfi_google_oidc_redirect_uri)
+    return bool(
+        s.cfi_google_oidc_client_id and s.cfi_google_oidc_client_secret
+        and s.cfi_google_oidc_redirect_uri and s.cfi_session_secret
+    )
 
 
 def _b64url_sha256(value: str) -> str:
@@ -160,10 +164,19 @@ def exchange_code(code: str, verifier: str) -> str:
     return id_token
 
 
-def find_active_identity(db: Session, email: str) -> GoogleIdentity | None:
+def find_active_identities(db: Session, email: str) -> list[GoogleIdentity]:
+    """All live allow-list rows for this email, across tenants. Sign-in requires exactly one."""
     return (
         db.query(GoogleIdentity)
         .filter_by(email=email.strip().lower(), revoked_at=None)
+        .all()
+    )
+
+
+def find_active_identity_in_tenant(db: Session, tenant_id: str, email: str) -> GoogleIdentity | None:
+    return (
+        db.query(GoogleIdentity)
+        .filter_by(tenant_id=tenant_id, email=email.strip().lower(), revoked_at=None)
         .one_or_none()
     )
 
@@ -172,11 +185,22 @@ def _hash(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
+def csrf_for(token: str) -> str:
+    """CSRF token bound to one session: HMAC of the session token under the server secret.
+
+    Nothing extra is stored and the value is returned in the /auth/session JSON body, so the
+    dashboard never needs to read a cookie. Cross-site pages cannot read the JSON (CORS) and
+    cannot set custom headers without a preflight that only the configured origin passes.
+    """
+    key = get_settings().cfi_session_secret.encode()
+    return hmac.new(key, token.encode(), hashlib.sha256).hexdigest()
+
+
 def create_session(db: Session, identity: GoogleIdentity) -> tuple[str, str, datetime]:
     """Return (cookie_token, csrf_token, expires_at). Raw tokens leave the server only here."""
     ttl = get_settings().cfi_session_ttl_hours
     token = secrets.token_urlsafe(32)
-    csrf = secrets.token_urlsafe(32)
+    csrf = csrf_for(token)
     expires_at = datetime.now(timezone.utc) + timedelta(hours=ttl)
     db.add(AuthSession(
         id=str(uuid4()),
@@ -209,8 +233,8 @@ def load_session(db: Session, token: str) -> AuthSession | None:
     return row
 
 
-def csrf_matches(row: AuthSession, csrf_token: str | None) -> bool:
-    return bool(csrf_token) and secrets.compare_digest(_hash(csrf_token), row.csrf_hash)
+def csrf_matches(session_token: str, csrf_header: str | None) -> bool:
+    return bool(csrf_header) and secrets.compare_digest(csrf_for(session_token), csrf_header)
 
 
 def revoke_session(db: Session, row: AuthSession) -> None:

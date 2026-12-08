@@ -14,6 +14,9 @@ const RAILWAY_REFERRAL_URL = import.meta.env.VITE_RAILWAY_REFERRAL_URL || "https
 
 export default function App() {
   const [apiKey, setApiKey] = useState("");
+  // Google sign-in session. csrf is returned in the JSON body (not a cookie) because the dashboard and API may be cross-site.
+  const [session, setSession] = useState<null | { email: string; role: string; csrf: string }>(null);
+  const [signInFailed] = useState(() => new URLSearchParams(window.location.search).get("auth") === "failed");
   const [feedback, setFeedback] = useState<Feedback[]>([]);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -86,6 +89,22 @@ export default function App() {
     setPrivacyMessage("");
     setAssistantLoading(false);
     setAnalysisLoading(false);
+  }
+
+  useEffect(() => {
+    fetch(`${API}/auth/session`, { credentials: "include" })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => { if (data) setSession({ email: data.email, role: data.role, csrf: data.csrf_token }); })
+      .catch(() => undefined);
+  }, []);
+
+  async function signOut() {
+    if (!session) return;
+    try {
+      await fetch(`${API}/auth/logout`, { method: "POST", credentials: "include", headers: { "X-CSRF-Token": session.csrf } });
+    } finally {
+      setSession(null);
+    }
   }
 
   function changeApiKey(value: string) {
@@ -402,6 +421,12 @@ export default function App() {
     </aside>
     <main>
       <header><div><span className="eyebrow">{tr(lang,"FEEDBACK INTELLIGENCE / WORKSPACE")}</span><h1>{tab==="overview"?t(lang,"title_overview"):tab==="feedback"?t(lang,"title_feedback"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?t(lang,"title_assistant"):tab==="integrations"?t(lang,"title_integrations"):tab==="setup"?t(lang,"nav_setup"):t(lang,"title_sources")}</h1><p>{t(lang,"subtitle")}</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> {tr(lang,"Refresh")}</button></header>
+      <div className="session-bar">
+        {session
+          ? <><span>{t(lang,"signed_in_as")} {session.email} · {session.role}</span><button onClick={signOut}>{t(lang,"sign_out")}</button></>
+          : <a className="google-sign-in" href={`${API}/auth/google/start`}>{t(lang,"sign_in_google")}</a>}
+        {signInFailed && !session && <span className="session-error">{t(lang,"sign_in_failed")}</span>}
+      </div>
       <section className="connect"><div><b>{t(lang,"connect_title")}</b><p>{t(lang,"connect_help")}</p></div><div className="key-form"><input type="password" value={apiKey} onChange={e=>changeApiKey(e.target.value)} placeholder={t(lang,"api_key_placeholder")}/><button onClick={load} disabled={loading}>{t(lang,"connect_button")}</button></div></section>
       {error && <div className="error"><AlertCircle size={17}/>{error}</div>}
 

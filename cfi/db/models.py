@@ -380,7 +380,8 @@ class GoogleIdentity(Base):
     """An email allowed to sign in with Google for one tenant at one role. Admin-managed."""
 
     __tablename__ = "google_identities"
-    __table_args__ = (UniqueConstraint("email", name="uq_google_identities_email"),)
+    # Uniqueness is per tenant: the same email may be allow-listed in another tenant without either side learning it.
+    __table_args__ = (UniqueConstraint("tenant_id", "email", name="uq_google_identities_tenant_email"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)

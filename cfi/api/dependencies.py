@@ -74,7 +74,7 @@ def _principal_from_session_cookie(request: Request, db: Session, cookie: str, s
         raise HTTPException(status_code=401, detail="Sign-in session expired or revoked")
     if request.method.upper() not in SAFE_METHODS:
         header = request.headers.get("x-csrf-token")
-        if not header or header != request.cookies.get("cfi_csrf") or not google_auth.csrf_matches(row, header):
+        if not google_auth.csrf_matches(cookie, header):
             raise HTTPException(status_code=403, detail="CSRF check failed")
     principal = TenantPrincipal(tenant_id=row.tenant_id, role=row.role, auth_session_id=row.id)
     _authorize_request(principal, request)
