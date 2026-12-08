@@ -9,6 +9,7 @@ type Insight = { records_covered?: number; summary?: string; frequent_terms?: {t
 import { t, tr, initialLang, type Lang } from "./i18n";
 import { IntegrationsPanel } from "./IntegrationsPanel";
 import { SetupPanel } from "./SetupPanel";
+import { AcceptInvite, InvitesPanel } from "./InvitesPanel";
 const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
 const RAILWAY_REFERRAL_URL = import.meta.env.VITE_RAILWAY_REFERRAL_URL || "https://railway.com?referralCode=CSli_G";
 
@@ -17,6 +18,7 @@ export default function App() {
   // Google sign-in session. csrf is returned in the JSON body (not a cookie) because the dashboard and API may be cross-site.
   const [session, setSession] = useState<null | { email: string; role: string; csrf: string }>(null);
   const [signInFailed] = useState(() => new URLSearchParams(window.location.search).get("auth") === "failed");
+  const [inviteToken] = useState(() => new URLSearchParams(window.location.search).get("invite") || "");
   const [feedback, setFeedback] = useState<Feedback[]>([]);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -58,6 +60,8 @@ export default function App() {
   const apiKeyRef = useRef("");
   // Mirrors `session` for callbacks that run outside React render (fetch helpers, load()).
   const sessionRef = useRef<null | { email: string; role: string; csrf: string }>(null);
+  // Resolves once the /auth/session check has finished, so no request can leave before the CSRF token is known.
+  const sessionReady = useRef<Promise<void>>(Promise.resolve());
 
   function hasAccess() {
     return apiKeyRef.current.trim().length > 0 || sessionRef.current !== null;
@@ -65,7 +69,8 @@ export default function App() {
 
   // One place for every API call. API-key mode sends Bearer (unchanged). Session mode sends
   // cookies and, on writes, the CSRF token from the /auth/session body.
-  function authFetch(url: string, init: RequestInit = {}) {
+  async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
+    await sessionReady.current;
     const key = apiKeyRef.current.trim();
     const headers = new Headers(init.headers);
     if (key) {
@@ -115,7 +120,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    fetch(`${API}/auth/session`, { credentials: "include" })
+    sessionReady.current = fetch(`${API}/auth/session`, { credentials: "include" })
       .then(r => (r.ok ? r.json() : null))
       .then(data => {
         if (!data) return;
@@ -123,7 +128,8 @@ export default function App() {
         sessionRef.current = next;
         setSession(next);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .then(() => undefined);
   }, []);
 
   // Session mode has no API key, so load workspace data as soon as the session is known.
@@ -460,6 +466,7 @@ export default function App() {
     </aside>
     <main>
       <header><div><span className="eyebrow">{tr(lang,"FEEDBACK INTELLIGENCE / WORKSPACE")}</span><h1>{tab==="overview"?t(lang,"title_overview"):tab==="feedback"?t(lang,"title_feedback"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?t(lang,"title_assistant"):tab==="integrations"?t(lang,"title_integrations"):tab==="setup"?t(lang,"nav_setup"):t(lang,"title_sources")}</h1><p>{t(lang,"subtitle")}</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> {tr(lang,"Refresh")}</button></header>
+      {inviteToken && !session && <AcceptInvite api={API} lang={lang} token={inviteToken} />}
       <div className="session-bar">
         {session
           ? <><span>{t(lang,"signed_in_as")} {session.email} · {session.role}</span><button onClick={signOut}>{t(lang,"sign_out")}</button></>
@@ -531,8 +538,9 @@ export default function App() {
         <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"CONNECTORS")}</span><h2>{tr(lang,"Other data sources")}</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>{tr(lang,"Official connector catalog")}</b><p>{tr(lang,"POS, social, messaging, app-store, CRM and Drive connectors require official provider access. No unauthorized scraping or access is performed. See docs/integrations/CONNECTOR_CATALOG.md.")}</p></div></section>
       </>}
 
-      {tab==="setup" && <SetupPanel api={API} apiKey={apiKey} lang={lang} />}
-      {tab==="integrations" && <IntegrationsPanel api={API} apiKey={apiKey} lang={lang} />}
+      {tab==="setup" && <SetupPanel api={API} apiKey={apiKey} lang={lang} request={authFetch} />}
+      {tab==="setup" && <InvitesPanel api={API} lang={lang} request={authFetch} />}
+      {tab==="integrations" && <IntegrationsPanel api={API} apiKey={apiKey} lang={lang} request={authFetch} />}
       {tab==="assistant" && <section className="panel assistant-panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"READ-ONLY BUSINESS ASSISTANT")}</span><h2>{tr(lang,"Ask questions about your feedback")}</h2></div><Sparkles size={18}/></div><p className="assistant-note">{tr(lang,"Questions are answered using a limited, tenant-scoped set of recent feedback, issues and the latest analysis. The assistant cannot change records.")}</p><textarea className="assistant-input" value={assistantQuestion} onChange={e=>setAssistantQuestion(e.target.value)} placeholder={tr(lang,tr(lang,"What are the most common problems customers are reporting?"))}/><label className="consent"><input type="checkbox" checked={confirmExternal} onChange={e=>setConfirmExternal(e.target.checked)}/> {tr(lang,"I understand selected business feedback and issue data will be sent to the configured OpenAI service to answer this question.")}</label><button className="refresh" onClick={askAssistant} disabled={assistantLoading||!apiKey||!assistantQuestion.trim()||!confirmExternal}>{assistantLoading?tr(lang,"Thinking…"):tr(lang,"Ask CFI")}</button>{assistantAnswer&&<div className="assistant-answer"><b>{tr(lang,"Answer")}</b><p>{assistantAnswer}</p><small>{tr(lang,"Available evidence IDs")}: {assistantEvidence.length?assistantEvidence.join(", "):tr(lang,"No evidence IDs returned")}</small></div>}</section>}
 
       <footer>{tr(lang,"Powered by Coffee Feedback Intelligence")} <span>{tr(lang,"Initiated and led by Talal Ibrahim")}</span></footer>

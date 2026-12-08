@@ -7,6 +7,7 @@ import json
 import sys
 from uuid import uuid4
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from cfi.db.models import GoogleIdentity
@@ -26,11 +27,16 @@ def main() -> int:
         ensure_tenant(db, TENANT)
         identity = db.query(GoogleIdentity).filter_by(tenant_id=TENANT, email=email).one_or_none()
         if identity is None:
-            identity = GoogleIdentity(
-                id=str(uuid4()), tenant_id=TENANT, email=email, role=role, created_by="e2e-seed",
-            )
-            db.add(identity)
-            db.flush()
+            # Parallel E2E specs seed the same identity; a losing insert reads the winner's row.
+            try:
+                with db.begin_nested():
+                    identity = GoogleIdentity(
+                        id=str(uuid4()), tenant_id=TENANT, email=email, role=role, created_by="e2e-seed",
+                    )
+                    db.add(identity)
+                    db.flush()
+            except IntegrityError:
+                identity = db.query(GoogleIdentity).filter_by(tenant_id=TENANT, email=email).one()
         token, csrf, _ = google_auth.create_session(db, identity)
         db.commit()
         print(json.dumps({"cookie": token, "csrf": csrf}))

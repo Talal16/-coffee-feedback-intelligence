@@ -41,3 +41,29 @@ Consequences:
 - The dashboard's data screens still send the API key as a Bearer token. Using the session cookie for data calls is a follow-up.
 - No refresh tokens are stored. A session ends at its expiry or on logout or revocation.
 - MFA is delegated to the Google account.
+
+## Invitations
+
+Owners and admins create invitations under **Owner setup → Team invitations** (or `POST /api/v1/auth/invitations`).
+
+- Each invitation is bound to **one email and one role** (`viewer`, `analyst`, or `admin`). Only the owner can invite or revoke an `admin`.
+- The link is `<dashboard>/?invite=<token>`. It is shown **once**, at creation. Only the SHA-256 hash of the token is stored, so a database leak does not expose working links.
+- Links expire (default 72 hours, at most 168) and are **single-use**. Acceptance consumes the link with a conditional update, so two concurrent accepts cannot both succeed.
+- Revocation is immediate (`DELETE /api/v1/auth/invitations/{id}`). Pending invitations are listed with their status (pending, used, revoked, expired).
+- Acceptance requires Google sign-in with the **verified** email the invitation was sent to. A mismatch fails and does **not** use up the link.
+- Invalid, expired, revoked, used and mismatched links all return the same redirect (`?auth=failed`). Creating an invitation for someone who is already a member returns 409, which is visible only inside the inviter's own workspace.
+- Every create, accept and revoke is written to the audit log. Tokens are never logged.
+
+Invitations and Google sign-in share the workspace isolation rules above: an invitation is only visible to, and only revocable by, its own workspace.
+
+## MFA
+
+CFI does not implement its own multi-factor authentication. Two-step verification is handled by the Google account the user signs in with. CFI never sees, stores, or asks for passwords or one-time codes. Owners should enable two-step verification on the Google accounts they invite as admins.
+
+## Operator checklist before enabling
+
+1. Create the OAuth client and add the callback URL as an authorised redirect URI.
+2. Set the required variables above. Set `CFI_SESSION_SECRET` from a secret store.
+3. Confirm `CFI_CORS_ORIGINS` contains only the real dashboard origin.
+4. Sign in once as the owner, then invite staff. Revoke any invitation you did not expect.
+5. Choose the same-site or cross-site layout (see above), and test sign-in from the dashboard host.

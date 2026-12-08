@@ -81,7 +81,7 @@ const UI = {
   },
 } as const;
 
-export function SetupPanel({ api, apiKey, lang }: { api: string; apiKey: string; lang: Lang }) {
+export function SetupPanel({ api, apiKey, lang, request }: { api: string; apiKey: string; lang: Lang; request?: (url: string, init?: RequestInit) => Promise<Response> }) {
   const [status, setStatus] = useState<SetupStatus | null>(null);
   const [error, setError] = useState("");
   const L = lang === "ar" ? UI.ar : UI.en;
@@ -89,7 +89,7 @@ export function SetupPanel({ api, apiKey, lang }: { api: string; apiKey: string;
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${api}/setup/status`, { headers: { Authorization: `Bearer ${apiKey}` } })
+    (request ?? ((url: string, init?: RequestInit) => fetch(url, { ...init, headers: { ...(init?.headers as Record<string, string>), Authorization: `Bearer ${apiKey}` } })))(`${api}/setup/status`)
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.detail || "failed");

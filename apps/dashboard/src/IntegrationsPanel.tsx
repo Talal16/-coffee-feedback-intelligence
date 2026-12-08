@@ -25,13 +25,14 @@ const FIELDS: Record<string, { key: string; label: string }[]> = {
   ],
 };
 
-export function IntegrationsPanel({ api, apiKey, lang }: { api: string; apiKey: string; lang: Lang }) {
+export function IntegrationsPanel({ api, apiKey, lang, request }: { api: string; apiKey: string; lang: Lang; request?: (url: string, init?: RequestInit) => Promise<Response> }) {
+  const send = request ?? ((url: string, init?: RequestInit) => fetch(url, { ...init, headers: { ...(init?.headers as Record<string, string>), Authorization: `Bearer ${apiKey}` } }));
   const [items, setItems] = useState<Connector[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [message, setMessage] = useState("");
 
   async function load() {
-    const response = await fetch(`${api}/connectors`, { headers: { Authorization: `Bearer ${apiKey}` } });
+    const response = await send(`${api}/connectors`);
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || "Could not load connectors.");
     setItems(result.connectors);
@@ -61,7 +62,7 @@ export function IntegrationsPanel({ api, apiKey, lang }: { api: string; apiKey: 
       settings: draft.settings,
     };
     if (draft.secret) body.client_secret = draft.secret;
-    const response = await fetch(`${api}/connectors/${c.provider}/config`, {
+    const response = await send(`${api}/connectors/${c.provider}/config`, {
       method: "PUT",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),

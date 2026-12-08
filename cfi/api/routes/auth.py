@@ -20,9 +20,9 @@ from sqlalchemy.orm import Session
 
 from cfi.api.dependencies import ROLE_RANK, TenantPrincipal, get_tenant_principal
 from cfi.core.config import get_settings
-from cfi.db.models import GoogleIdentity
+from cfi.db.models import GoogleIdentity, Invitation
 from cfi.db.session import get_db
-from cfi.services import google_auth
+from cfi.services import google_auth, invitations as invite_service
 from cfi.services.audit import record_audit_event
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -42,16 +42,16 @@ def _require_configured() -> None:
 
 
 @router.get("/google/start")
-def google_start():
+def google_start(invite: str = ""):
     _require_configured()
     tx = google_auth.new_transaction()
+    value = f"{tx['state']}.{tx['nonce']}.{tx['verifier']}"
+    # Invalid and valid invite tokens start the same flow: validity is checked only in the callback.
+    if invite and invite_service.TOKEN_RE.match(invite):
+        value += f".{invite}"
     response = RedirectResponse(google_auth.authorization_url(tx), status_code=302)
     # Transaction cookie lives 10 minutes and only goes to the callback path.
-    _set_cookie(
-        response, google_auth.TX_COOKIE,
-        f"{tx['state']}.{tx['nonce']}.{tx['verifier']}",
-        max_age=600, path="/api/v1/auth/google",
-    )
+    _set_cookie(response, google_auth.TX_COOKIE, value, max_age=600, path="/api/v1/auth/google")
     return response
 
 
@@ -69,9 +69,10 @@ def google_callback(
 
     tx_value = request.cookies.get(google_auth.TX_COOKIE, "")
     parts = tx_value.split(".")
-    if len(parts) != 3 or not code or not state:
+    if len(parts) not in (3, 4) or not code or not state:
         return failure
-    expected_state, nonce, verifier = parts
+    expected_state, nonce, verifier = parts[:3]
+    invite_token = parts[3] if len(parts) == 4 else ""
     if not secrets.compare_digest(state, expected_state):
         return failure  # login CSRF: state does not match this browser's transaction
 
@@ -81,12 +82,20 @@ def google_callback(
     except google_auth.GoogleAuthError:
         return failure
 
-    matches = google_auth.find_active_identities(db, claims["email"])
-    if len(matches) != 1:
-        # Unknown, revoked, or allow-listed in several workspaces (ambiguous: fail closed).
-        # The same redirect is used for every case so the allow-list is not revealed.
-        return failure
-    identity = matches[0]
+    if invite_token:
+        # Invite acceptance: the verified email must equal the invited email, and the invite is
+        # consumed atomically. Any failure returns the same redirect as every other failure.
+        identity = invite_service.accept_invitation(db, invite_token, claims["email"])
+        if identity is None:
+            db.rollback()
+            return failure
+    else:
+        matches = google_auth.find_active_identities(db, claims["email"])
+        if len(matches) != 1:
+            # Unknown, revoked, or allow-listed in several workspaces (ambiguous: fail closed).
+            # The same redirect is used for every case so the allow-list is not revealed.
+            return failure
+        identity = matches[0]
 
     token, _csrf, expires_at = google_auth.create_session(db, identity)
     record_audit_event(db, identity.tenant_id, "auth.google_sign_in", "google_identity", identity.id, {
@@ -213,3 +222,78 @@ def revoke_identity(
     })
     db.commit()
     return {"revoked": True, "sessions_revoked": sessions}
+
+
+class InvitationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(min_length=3, max_length=320)
+    role: str = Field(default="viewer", min_length=1, max_length=20)
+    expires_in_hours: int = Field(default=invite_service.DEFAULT_TTL_HOURS, ge=1, le=invite_service.MAX_TTL_HOURS)
+
+
+def _invitation_view(row: Invitation) -> dict:
+    return {
+        "id": row.id, "email": row.email, "role": row.role,
+        "status": invite_service.status_of(row),
+        "created_at": row.created_at, "expires_at": row.expires_at,
+        "used_at": row.used_at, "revoked_at": row.revoked_at,
+    }
+
+
+def _may_grant(principal: TenantPrincipal, role: str) -> bool:
+    return role != "admin" or principal.role == "owner"
+
+
+@router.get("/invitations")
+def list_invitations(
+    principal: TenantPrincipal = Depends(get_tenant_principal),
+    db: Session = Depends(get_db),
+):
+    _require_identity_admin(principal)
+    rows = db.query(Invitation).filter_by(tenant_id=principal.tenant_id).order_by(Invitation.created_at.desc()).all()
+    return {"items": [_invitation_view(r) for r in rows]}
+
+
+@router.post("/invitations", status_code=201)
+def create_invitation(
+    payload: InvitationCreate,
+    principal: TenantPrincipal = Depends(get_tenant_principal),
+    db: Session = Depends(get_db),
+):
+    _require_identity_admin(principal)
+    email = payload.email.strip().lower()
+    if not EMAIL_RE.match(email):
+        raise HTTPException(status_code=422, detail="Invalid email")
+    if payload.role not in invite_service.INVITE_ROLES:
+        raise HTTPException(status_code=422, detail="Unsupported role")
+    if not _may_grant(principal, payload.role):
+        raise HTTPException(status_code=403, detail="Only the owner may invite an admin")
+    if google_auth.find_active_identity_in_tenant(db, principal.tenant_id, email) is not None:
+        raise HTTPException(status_code=409, detail="Identity already allowed")
+    row, token = invite_service.create_invitation(
+        db, principal.tenant_id, email, payload.role, payload.expires_in_hours,
+        created_by=principal.api_key_id or principal.role,
+    )
+    db.commit()
+    settings = get_settings()
+    # The raw token appears only in this response. Store it wherever the invitee can receive it.
+    return {**_invitation_view(row), "invite_url": f"{settings.cfi_dashboard_base_url}/?invite={token}"}
+
+
+@router.delete("/invitations/{invitation_id}")
+def revoke_invitation(
+    invitation_id: str,
+    principal: TenantPrincipal = Depends(get_tenant_principal),
+    db: Session = Depends(get_db),
+):
+    _require_identity_admin(principal)
+    row = db.query(Invitation).filter_by(id=invitation_id, tenant_id=principal.tenant_id).one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    if invite_service.status_of(row) != "pending":
+        raise HTTPException(status_code=409, detail="Only pending invitations can be revoked")
+    if not _may_grant(principal, row.role):
+        raise HTTPException(status_code=403, detail="Only the owner may revoke an admin invitation")
+    invite_service.revoke_invitation(db, row)
+    db.commit()
+    return {"revoked": True}

@@ -475,3 +475,25 @@ The current implementation PRs #6–#12 were then merged into `main` as recorded
 - Scheduler tests now turn `connectors_sync` on explicitly (owner setup step).
 - Verified locally: full `pytest` 161 passed, 17 skipped; `ruff check` passes.
 - NOT done in this change: S05 full Arabic/English translation, S06 setup UI, S07 actions, S08 identity/MFA/launch gates.
+
+
+## 20. 2026-12-08 — owner setup through invitations (#54–#68 and the invitations PR)
+
+Read `docs/IMPLEMENTATION_STATUS.md` (section "Shipped 2026-12-08") for the list of PRs and their status. The essentials for the next agent:
+
+- **Merged to `main`:** #54–#68 (see the status doc). Google sign-in (#68) is the first human identity in CFI; API keys still work and are unchanged.
+- **Open:** the invitations PR (branch `feat/invitations`, draft). It adds migration `0019_invitations`, `cfi/services/invitations.py`, routes under `/api/v1/auth/invitations`, the dashboard `InvitesPanel` and `AcceptInvite` components, `apps/dashboard/e2e/invitations.spec.ts`, and updates to `docs/operations/GOOGLE_SIGN_IN.md` (invitations and MFA). Check CI before marking it ready.
+- **Decisions made in this stretch:**
+  - Session cookie is `SameSite=None; Secure; HttpOnly` because the dashboard and API are on different sites on Railway. CSRF is an HMAC of the session token, returned in the `/auth/session` JSON body and sent as `X-CSRF-Token`.
+  - An email may be allow-listed in several workspaces, but sign-in fails closed while it is. Uniqueness is per tenant.
+  - Invites are checked only in the Google callback, so an invalid, expired, used, revoked or mismatched link all get the same redirect.
+  - The dashboard routes every API call through `authFetch`: Bearer when an API key is set, cookies and `X-CSRF-Token` on writes otherwise. Requests wait for the `/auth/session` check first.
+- **E2E facts to know:** Playwright refuses `Secure` cookies injected over http, so the E2E injects the session cookie as `SameSite=Lax` on `localhost`; production attributes are asserted in pytest. The E2E API host is `localhost:8000`. Parallel specs share one SQLite database, so the seed script is idempotent.
+- **Known limits (not fixed):**
+  - Write controls are not hidden per role. Tenant boundaries and roles are enforced by the API.
+  - Real Google OAuth, invitation acceptance against Google, and the cross-site cookie on Railway are not verified live.
+  - Starlette findings in `pip-audit` need FastAPI 0.165 or later (Starlette 1.x).
+  - Human review of the `e2e-screenshots` artifacts has not been done.
+  - Ownership transfer and custom permissions are not implemented.
+- **Next steps, in order:** merge the invitations PR once CI is green; verify Google sign-in in a real Railway environment with an owner-provided OAuth client; upgrade FastAPI to the 0.165 line in its own PR; do a screenshot review; then decide whether ownership transfer is needed before the first pilot.
+
