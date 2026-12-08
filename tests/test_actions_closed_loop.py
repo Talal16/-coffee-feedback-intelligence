@@ -50,7 +50,7 @@ def test_verification_statuses_follow_direction_and_target():
             body = client.get(f"/api/v1/issues/{unmeasured.id}/verification").json()
             assert body["status"] == "not_measurable" and body["claim_type"] == "correlation"
 
-            up = _issue(db, "owner-a", baseline_value=3.0, target_value=4.0, metric_direction="higher")
+            up = _issue(db, "owner-a", baseline_value=3.0, target_value=4.0, metric_direction="increase")
             assert client.get(f"/api/v1/issues/{up.id}/verification").json()["status"] == "awaiting_outcome"
             up.outcome_value = 4.2
             db.commit()
@@ -62,7 +62,7 @@ def test_verification_statuses_follow_direction_and_target():
             db.commit()
             assert client.get(f"/api/v1/issues/{up.id}/verification").json()["status"] == "worse"
 
-            down = _issue(db, "owner-a", baseline_value=10.0, target_value=5.0, metric_direction="lower",
+            down = _issue(db, "owner-a", baseline_value=10.0, target_value=5.0, metric_direction="decrease",
                           outcome_value=4.0)
             assert client.get(f"/api/v1/issues/{down.id}/verification").json()["status"] == "target_met"
     finally:
@@ -72,7 +72,7 @@ def test_verification_statuses_follow_direction_and_target():
 def test_outreach_is_recorded_pending_and_never_sent_until_approved():
     db, engine = _db()
     try:
-        issue = _issue(db, "owner-a", baseline_value=3.0, target_value=4.0, metric_direction="higher")
+        issue = _issue(db, "owner-a", baseline_value=3.0, target_value=4.0, metric_direction="increase")
         with TestClient(app) as client:
             created = client.post(f"/api/v1/issues/{issue.id}/outreach",
                                   json={"channel": "whatsapp", "message": "We fixed the coffee."})
@@ -105,5 +105,19 @@ def test_other_tenants_cannot_see_or_request_outreach_on_an_issue():
             assert client.get(f"/api/v1/issues/{foreign.id}/verification").status_code == 404
             assert client.post(f"/api/v1/issues/{foreign.id}/outreach",
                                json={"channel": "email", "message": "hi"}).status_code == 404
+    finally:
+        _close(db, engine)
+
+
+def test_api_direction_values_are_accepted_by_verification():
+    db, engine = _db()
+    try:
+        with TestClient(app) as client:
+            created = client.post("/api/v1/issues", json={
+                "title": "Cold coffee", "baseline_value": 3.0, "target_value": 4.0,
+                "metric_name": "rating", "metric_direction": "increase"})
+            assert created.status_code == 201
+            body = client.get(f"/api/v1/issues/{created.json()['id']}/verification").json()
+            assert body["status"] == "awaiting_outcome"
     finally:
         _close(db, engine)
