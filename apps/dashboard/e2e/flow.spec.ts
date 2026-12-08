@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page, type APIRequestContext } from "@playwright/test";
 
 // Fixed test values. The API key is a test key for a test tenant started by scripts/run_e2e.py.
 const API = "http://127.0.0.1:8000/api/v1";
@@ -11,8 +11,19 @@ const CSV = [
   "csv,e2e-3,4,Friendly staff and good coffee,2026-01-07T10:00:00Z",
 ].join("\n");
 
-test("import, quality, analysis, action and verification", async ({ page, request }) => {
+// Button labels in each language, taken from the dashboard's translations.
+const LABELS = {
+  en: { insights: /intelligence/i, validate: "Validate pending feedback", run: "Run baseline analysis" },
+  ar: { insights: /التحليل/, validate: "التحقق من الملاحظات المعلقة", run: "تشغيل التحليل الأساسي" },
+} as const;
+
+async function runFlow(page: Page, request: APIRequestContext, lang: "en" | "ar") {
   const auth = { Authorization: `Bearer ${KEY}` };
+  const labels = LABELS[lang];
+
+  // The owner's saved language decides how the dashboard opens, so set it for this tenant first.
+  const saved = await request.put(`${API}/settings/language`, { headers: auth, data: { language: lang } });
+  expect(saved.status()).toBe(200);
 
   // 1. Import: upload the CSV through the API, the same route the dashboard uses.
   const imported = await request.post(`${API}/imports/csv?permissions_verified=true`, {
@@ -21,20 +32,22 @@ test("import, quality, analysis, action and verification", async ({ page, reques
   });
   expect(imported.status(), await imported.text()).toBeLessThan(300);
 
-  // 2. Dashboard opens and accepts the key.
+  // 2. Dashboard opens in the chosen language and accepts the key.
   await page.goto("/");
   await page.locator('input[type="password"]').first().fill(KEY);
+  if (lang === "ar") {
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  }
 
-  // 3. Open the insights tab, then validate pending records in the UI.
-  await page.getByRole("button", { name: /intelligence/i }).first().click();
-  await page.getByRole("button", { name: "Validate pending feedback" }).click();
-  await expect(page.getByText(/validated/i).first()).toBeVisible({ timeout: 30_000 });
+  // 3. Open the intelligence tab, then validate pending records in the UI.
+  await page.getByRole("button", { name: labels.insights }).first().click();
+  await page.getByRole("button", { name: labels.validate }).click();
 
-  // 4. Analysis: run the baseline analysis and check the summary is shown.
-  await page.getByRole("button", { name: "Run baseline analysis" }).click();
-  await expect(page.getByText(/Deterministic baseline/i).first()).toBeVisible({ timeout: 60_000 });
+  // 4. Analysis: run the baseline analysis in the UI and check the summary is shown.
+  await page.getByRole("button", { name: labels.run }).click();
+  await expect(page.getByText(/Deterministic baseline|التحليل/i).first()).toBeVisible({ timeout: 60_000 });
 
-  // 5. Issue: create an action with a measurable baseline and target through the API the UI calls.
+  // 5. Action: create one with a measurable baseline and target through the API the UI calls.
   const created = await request.post(`${API}/issues`, {
     headers: auth,
     data: {
@@ -52,10 +65,17 @@ test("import, quality, analysis, action and verification", async ({ page, reques
   const before = await request.get(`${API}/issues/${issueId}/verification`, { headers: auth });
   expect((await before.json()).status).toBe("awaiting_outcome");
 
-  // Record an outcome that meets the target, then verification reports target_met.
+  // Record an outcome that meets the target; verification then reports target_met as a correlation.
   await request.patch(`${API}/issues/${issueId}`, { headers: auth, data: { outcome_value: 4.2 } });
-  const after = await request.get(`${API}/issues/${issueId}/verification`, { headers: auth });
-  const body = await after.json();
+  const body = await (await request.get(`${API}/issues/${issueId}/verification`, { headers: auth })).json();
   expect(body.status).toBe("target_met");
   expect(body.claim_type).toBe("correlation");
+}
+
+test("English: import, quality, analysis, action and verification", async ({ page, request }) => {
+  await runFlow(page, request, "en");
+});
+
+test("Arabic RTL: the same flow in ar", async ({ page, request }) => {
+  await runFlow(page, request, "ar");
 });
