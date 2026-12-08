@@ -63,6 +63,18 @@ Setup steps for each integration:
 5. Verify the connection state from the integration centre response. Report `connected` only after a verified outcome; otherwise report `pending` or `failed` with the code shown.
 6. Sales records are not customer feedback. Do not describe them as feedback or feed them into analysis.
 
+## WhatsApp owner channel (setup, run after fork or deploy)
+
+Use this only when the owner wants WhatsApp. Full design: `docs/integrations/WHATSAPP_OWNER_CHANNEL.md`. Cloud API only; never suggest the On-Premises API or unofficial libraries (whatsapp-web.js, Baileys and similar).
+
+1. Ask the owner to connect Meta's official MCP servers: `https://mcp.facebook.com/devtools` and `https://mcp.facebook.com/whatsapp_business_tools`. If they cannot, guide them through developers.facebook.com and business.facebook.com in the browser.
+2. Create or select the owner's own Meta app with the `WHATSAPP_BUSINESS_MESSAGING` use case. The owner links his own Business Portfolio and completes business verification himself.
+3. Ask this exact question: "Which number will be the business's WhatsApp? It must not be active in the WhatsApp or WhatsApp Business app, or it must be deleted from the app first."
+4. Register that number, subscribe the webhook to the CFI deployment, and send a test message only after the owner agrees.
+5. The owner enters the SMS or voice code himself. Never ask for codes, passwords or payment details in chat.
+6. The owner generates a permanent system-user token and pastes it directly into the Railway or environment secret store as `WHATSAPP_ACCESS_TOKEN`. Phone-number ID and WABA ID are non-secret settings. Never put the token in chat, Git or logs.
+7. Report the channel as connected only after a verified result from the tools or the status endpoint. Until an owner completes this, say the live Meta connection is not verified.
+
 ## Data Analysis agent (spawn and coordinate)
 
 Spawn the Data Analysis agent (`docs/agents/DATA_ANALYSIS_AGENT.md`) once the owner has validated feedback and asks for an analysis or an improvement plan.

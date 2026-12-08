@@ -43,6 +43,10 @@ The agent forks first, pushes only to your fork, and never signs in to your acco
 
 ---
 
+## WhatsApp for your business (optional)
+
+Your own WhatsApp Business number can talk to the CFI assistant and send approved messages. You create your own Meta app and account, pay Meta directly, and enter the codes and tokens yourself. Setup steps: `docs/integrations/WHATSAPP_OWNER_CHANNEL.md`. Messages to customers are sent only to people who opted in, and you approve each one unless you enable a standing rule.
+
 ## What the agent will not do
 
 - Remove "Powered by Coffee Feedback Intelligence" or the creator credit from any site, dashboard, portal or report (see LICENSE clauses 2 and 3).

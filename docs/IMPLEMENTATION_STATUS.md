@@ -137,3 +137,13 @@ Each item is merged to `main` unless marked otherwise. CI evidence is listed whe
 - pip-audit still reports Starlette findings that need Starlette 1.x, which needs FastAPI 0.165 or later. Not done.
 - Ownership transfer, custom permissions and a human review of the screenshot artifacts remain open.
 
+## In progress — WhatsApp owner channel (branch `feat/whatsapp-owner-channel`, PR not yet merged)
+
+Built and covered by tests with a mocked Graph API. **Not merged, and the live Meta connection is NOT verified** until an owner connects their own number.
+
+- Backend: `cfi/services/whatsapp_graph.py` (Cloud API client), `cfi/services/whatsapp_owner.py` (opt-in, 24-hour window, approval gate, rate limit, idempotency, status webhook, inbound handling), `cfi/api/routes/whatsapp_owner.py` (`/api/v1/whatsapp`).
+- Data: migration `0020_whatsapp_owner_channel` (contacts, messages, templates, standing rules).
+- Dashboard: `apps/dashboard/src/WhatsAppPanel.tsx` (status, contacts and opt-in, templates, rules, message log, approve or reject), with Arabic strings in `i18n.ts`.
+- Setup flow: `.agents/skills/cfi-business-analyst/SKILL.md` and `START_HERE.md`. Design and owner steps: `docs/integrations/WHATSAPP_OWNER_CHANNEL.md`.
+- Tests: `tests/test_whatsapp_owner.py` (22 tests, no real Meta calls). Full `pytest` and `ruff` pass locally.
+- Not done: migration up/down on a scratch database (shared Postgres was not running); E2E for the new panel; any live Meta, Railway or webhook verification.
