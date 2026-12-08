@@ -19,6 +19,7 @@ from cfi.services.audit import record_audit_event
 from cfi.services.collection import ensure_tenant
 from cfi.services.connector_config import ready_providers
 from cfi.services.features import FEATURE_DEFAULTS, get_features, set_feature
+from cfi.services.tenant_settings import UnsupportedLanguage, get_language, set_language
 
 features_router = APIRouter(prefix="/settings", tags=["settings"])
 monitoring_router = APIRouter(prefix="/monitoring", tags=["monitoring"])
@@ -51,6 +52,31 @@ def update_feature(key: str, payload: FeatureUpdate,
                        {"enabled": payload.enabled})
     db.commit()
     return {"key": key, "enabled": payload.enabled}
+
+
+class LanguageUpdate(BaseModel):
+    language: str
+
+
+@features_router.get("/language")
+def read_language(principal: TenantPrincipal = Depends(get_tenant_principal),
+                  db: Session = Depends(get_db)):
+    return {"language": get_language(db, principal.tenant_id)}
+
+
+@features_router.put("/language")
+def update_language(payload: LanguageUpdate,
+                    principal: TenantPrincipal = Depends(get_tenant_principal),
+                    db: Session = Depends(get_db)):
+    ensure_tenant(db, principal.tenant_id)
+    try:
+        language = set_language(db, principal.tenant_id, payload.language)
+    except UnsupportedLanguage:
+        raise HTTPException(status_code=422, detail="Unsupported language")
+    record_audit_event(db, principal.tenant_id, "settings.language_updated", "setting", "language",
+                       {"language": language})
+    db.commit()
+    return {"language": language}
 
 
 @monitoring_router.get("/summary")

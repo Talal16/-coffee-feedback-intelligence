@@ -371,6 +371,15 @@ export default function App() {
 
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; }, [lang]);
 
+  // Open in the owner's saved language once an API key is entered. Falls back silently on error.
+  useEffect(() => {
+    if (!apiKey) return;
+    fetch(`${API}/settings/language`, { headers: { Authorization: `Bearer ${apiKey}` } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((result) => { if (result && (result.language === "ar" || result.language === "en")) setLang(result.language); })
+      .catch(() => { /* keep the local choice */ });
+  }, [apiKey]);
+
   return <div className="shell" dir={lang === "ar" ? "rtl" : "ltr"}>
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark"><Coffee size={21}/></span><div><b>coffee intelligence</b><small>FEEDBACK PLATFORM</small></div></div>
