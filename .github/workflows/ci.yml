@@ -41,6 +41,24 @@ jobs:
           set -e
           test "$status" -eq 2
 
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: pip install -e ".[dev]"
+      - run: npm ci
+        working-directory: apps/dashboard
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/dashboard
+      - name: Import, quality, analysis, action and verification (browser E2E)
+        run: python scripts/run_e2e.py
+
   attribution:
     runs-on: ubuntu-latest
     steps:

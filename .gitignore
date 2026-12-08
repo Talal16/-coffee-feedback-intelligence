@@ -24,3 +24,7 @@ output/playwright/
 data/
 uploads/
 secrets/
+
+# Playwright E2E output
+apps/dashboard/test-results/
+apps/dashboard/playwright-report/
