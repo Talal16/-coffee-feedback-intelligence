@@ -357,3 +357,20 @@ class TenantSetting(Base):
     key: Mapped[str] = mapped_column(String(60))
     value: Mapped[str] = mapped_column(String(60))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+
+
+class OutreachRequest(Base):
+    """A request to contact customers or third parties. Recorded only; CFI never sends it in this release."""
+
+    __tablename__ = "outreach_requests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    issue_id: Mapped[str] = mapped_column(ForeignKey("issues.id"), index=True)
+    channel: Mapped[str] = mapped_column(String(40))
+    message: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    requested_by: Mapped[str] = mapped_column(String(160), default="")
+    decided_by: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
