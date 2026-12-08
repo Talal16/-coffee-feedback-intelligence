@@ -29,12 +29,12 @@ PR #4 was merged to main at `5c91aaf4fc2a855dba476611d9dc0f9661b52bf2`. Its PR C
 
 ## Remaining production gaps
 - Official OAuth connectors, provider-specific webhook adapters/verification and incremental connector cursors. Generic signed inbound and tenant-configured outbound webhook transports plus a synchronous Python SDK are implemented; receiver-specific adapters and async SDK remain pending.
-- Human user identity, invitations, MFA, ownership transfer and fine-grained custom permissions; API-key-level viewer/analyst/admin/owner roles, expiry and revocation are implemented. Tenant-level external AI consent and request-count budgets are implemented.
+- Ownership transfer and fine-grained custom permissions remain open. Human identity is implemented: Google OpenID Connect sign-in for allow-listed emails, server-side sessions, CSRF on cookie writes, and single-use, expiring, role-bound invitations (see the 2026-12-08 section). MFA is delegated to the user's Google account and is not implemented by CFI. Real Google OAuth and a cross-site Railway deployment are not yet verified. API-key roles, expiry and revocation are implemented, as are tenant-level external AI consent and request-count budgets.
 - Distributed abuse detection, IP reputation controls and configurable per-route limits; egress firewall/DNS pinning and deletion audit retention.
 - Per-tenant token/currency usage metering, async external AI, provider failover and validated assistant citations.
 - Concurrency-safe insight refresh and full at-least-once/idempotency review under PostgreSQL process crashes, concurrent workers, and future external side effects remain pending; PR #7 addresses only the atomic database completion path described above.
 - POS-specific order/transaction adapters, reconciliation, and consent-aware downstream processing; pseudonymous customer and order ingestion APIs are implemented.
-- QR printable PDF templates, survey customization, accessibility and browser E2E coverage.
+- QR printable PDF templates, survey customization and an accessibility audit remain open. Browser E2E now covers import → quality → analysis → action → verify (English and Arabic), session-based data access, and invitations; a human review of the per-screen screenshots has not been done.
 - PostgreSQL custom-format backup and guarded restore scripts with checksum/archive verification are available; encryption, off-site storage, scheduling, retention and verified restore drills remain outstanding.
 - Railway Infrastructure-as-Code defines managed PostgreSQL, API with Alembic pre-deploy migration/readiness check, database-backed worker, dashboard and customer portal. Railway owner onboarding, referral handoff, secret preservation, domain/CORS configuration and cost-approval runbook are documented; the dashboard links to the supplied referral offer. No live Railway project has been provisioned or deployed because owner account authentication and project approval are required. Local Agent credential vault, support registry/Telegram and scoped sync remain pending.
 - Verified backup/restore drills, managed encrypted off-site backups, dependency/secret scanning, security testing and production observability/alerts.
@@ -109,3 +109,31 @@ Do not deploy production until current-head CI passes, backup/restore is verifie
 - Restore decrypts to a protected temporary archive, verifies it, then removes it. Plaintext legacy restore requires explicit opt-in.
 - CI run 47446688562 passed all 7 jobs, including encrypted backup and restore of a synthetic row into a separate PostgreSQL 16 database.
 - PR #19 merged to `main` on 2026-12-05. No production DB, remote storage, recovery-key ceremony, schedule, retention policy or operational RPO/RTO was configured; those remain release gaps.
+
+
+## Shipped 2026-12-08 — owner setup through invitations (#54–#68, invitations PR)
+
+Each item is merged to `main` unless marked otherwise. CI evidence is listed where it was recorded.
+
+- **#54** owner feature switches, monitoring summary, setup status and runbook.
+- **#55** owner onboarding line, attribution files (`LICENSE`, `NOTICE`, `docs/CREATOR.md`, `docs/CONTACT.md`) and a blocking CI attribution check.
+- **#56** S06 owner setup screen. **#57** owner prompts in `START_HERE.md` (Arabic and English).
+- **#58** persisted owner language (tenant setting, migration 0016, `/settings/language`, dashboard).
+- **#59** guided owner setup flow (Arabic and English). **#60** analyst coordination endpoint (`POST /analysis/coordinate`) for the Data Analysis agent; no external AI call.
+- **#61** action outcome verification (direction-aware; claims are always `correlation`) and an outreach approval gate. CFI never sends outreach; approvals are recorded only.
+- **#62** S08 release gates and rollback plan (`docs/operations/RELEASE_GATES.md`, `ROLLBACK_PLAN.md`).
+- **#63** fix: outcome verification accepts the API's `increase`/`decrease` directions.
+- **#64** G1: Playwright browser E2E for import → quality → analysis → action → verify, run in CI as the `e2e` job, with a screenshot artifact.
+- **#65** G2: Arabic and English audit fixes (customer portal in Arabic; insight text translated; Arabic analyst summary; per-screen Playwright screenshots). Both CI failures on this PR were fixed before merge.
+- **#66** tenant creation and language inserts made race-safe (savepoint, then read the winner's row); E2E back on parallel workers (2 in CI).
+- **#67** FastAPI 0.124 / Starlette 0.50 (clears PYSEC-2026-1942 from `pip-audit`).
+- **#68** Google OIDC sign-in for allow-listed emails: RS256 id_token verification against Google's JWKS (aud, iss, nonce, email_verified, exp), PKCE and state, hashed server-side session tokens, SameSite=None Secure cookie for cross-site dashboard and API, session CSRF token returned in the `/auth/session` body, per-workspace allow-list with fail-closed sign-in for ambiguous emails, dashboard sign-in and sign-out, and session-based data access with an E2E. CI: 22 checks green on `91fd004`.
+- **Invitations PR** (branch `feat/invitations`): single-use, expiring, role-bound invites bound to a verified email; token hashes only; conditional-update acceptance; identical failure response for invalid, expired, used, revoked and mismatched links; owner-only admin role; audit events; dashboard create, copy, revoke and list (Arabic and English) and an accept page; E2E for create, revoke and the accept page. Migration 0019.
+
+### Still open at the end of this section
+- Real Google sign-in and invitation acceptance are not exercised against Google. The accept callback is covered by pytest with a mocked JWKS and token exchange.
+- A cross-site Railway deployment (dashboard and API on separate `*.up.railway.app` hosts) is not verified in a browser. Browsers that block third-party cookies may refuse the session cookie; see `docs/operations/GOOGLE_SIGN_IN.md`.
+- Write controls are not hidden per role; the API returns 403 and the UI shows the error.
+- pip-audit still reports Starlette findings that need Starlette 1.x, which needs FastAPI 0.165 or later. Not done.
+- Ownership transfer, custom permissions and a human review of the screenshot artifacts remain open.
+
