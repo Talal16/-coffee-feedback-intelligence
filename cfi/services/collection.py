@@ -15,9 +15,21 @@ from cfi.db.models import CollectionRun, Feedback, Tenant
 
 
 def ensure_tenant(db: Session, tenant_id: str) -> None:
-    if db.get(Tenant, tenant_id) is None:
-        db.add(Tenant(id=tenant_id, name=tenant_id))
-        db.flush()
+    """Create the tenant row if missing. Safe under concurrent first requests.
+
+    Two requests for a new tenant can both see no row and both insert. The loser
+    gets an IntegrityError; it is caught inside a savepoint so the outer transaction
+    survives, and the row created by the winner is then used.
+    """
+    if db.get(Tenant, tenant_id) is not None:
+        return
+    try:
+        with db.begin_nested():
+            db.add(Tenant(id=tenant_id, name=tenant_id))
+            db.flush()
+    except IntegrityError:
+        if db.get(Tenant, tenant_id) is None:
+            raise
 
 
 def collect_feedback_batch(
