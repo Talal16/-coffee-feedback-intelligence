@@ -109,3 +109,19 @@ def test_sync_is_skipped_while_owner_switch_is_off():
         assert enabled[0]["reason"] == "not_enabled_or_not_configured"
     finally:
         _close(db, engine)
+
+
+def test_setup_steps_cover_language_products_consent_and_first_experiment():
+    db, engine = _db()
+    try:
+        with TestClient(app) as client:
+            keys = [step["key"] for step in client.get("/api/v1/setup/status").json()["steps"]]
+            assert keys == ["language", "branches", "products", "feedback_imported", "connector_ready",
+                            "connector_connected", "sync_enabled", "ai_consent", "first_experiment"]
+            body = client.get("/api/v1/setup/status").json()
+            assert {"language", "products", "ai_consent", "first_experiment"} <= set(body["owner_actions"])
+            client.put("/api/v1/settings/language", json={"language": "ar"})
+            done = {s["key"]: s["done"] for s in client.get("/api/v1/setup/status").json()["steps"]}
+            assert done["language"] is True
+    finally:
+        _close(db, engine)
