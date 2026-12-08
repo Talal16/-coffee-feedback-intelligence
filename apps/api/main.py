@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from cfi.api.routes.assistant import router as assistant_router
 from cfi.api.routes.api_keys import router as api_keys_router
+from cfi.api.routes.auth import router as auth_router
 from cfi.api.routes.audit import router as audit_router
 from cfi.api.routes.catalog import router as catalog_router
 from cfi.api.routes.connectors import router as connectors_router
@@ -55,14 +56,15 @@ async def disable_api_response_caching(request, call_next):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin.strip() for origin in get_settings().cfi_cors_origins.split(",") if origin.strip()],
-    allow_credentials=False,
+    allow_credentials=True,  # origins are an explicit list; cookie sign-in needs credentials
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
 )
 
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(audit_router, prefix="/api/v1")
 app.include_router(api_keys_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
 app.include_router(governance_router, prefix="/api/v1")
 app.include_router(connectors_router, prefix="/api/v1")
 app.include_router(features_router, prefix="/api/v1")
