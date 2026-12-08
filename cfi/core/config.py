@@ -37,6 +37,13 @@ class Settings(BaseSettings):
     cfi_session_ttl_hours: int = 8
     # HMAC key for the CSRF token bound to each session. Required when Google sign-in is enabled.
     cfi_session_secret: str = ""
+    # Owner WhatsApp channel (Meta Cloud API only). Each owner uses his own Meta app and WABA.
+    whatsapp_access_token: str = ""
+    whatsapp_app_secret: str = ""
+    whatsapp_verify_token: str = ""
+    whatsapp_graph_version: str = "v21.0"
+    whatsapp_send_per_hour_limit: int = 200
+    assistant_name: str = "Rafiq"
     openai_model: str = "gpt-4o-mini"
 
 

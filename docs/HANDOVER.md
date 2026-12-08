@@ -497,3 +497,13 @@ Read `docs/IMPLEMENTATION_STATUS.md` (section "Shipped 2026-12-08") for the list
   - Ownership transfer and custom permissions are not implemented.
 - **Next steps, in order:** merge the invitations PR once CI is green; verify Google sign-in in a real Railway environment with an owner-provided OAuth client; upgrade FastAPI to the 0.165 line in its own PR; do a screenshot review; then decide whether ownership transfer is needed before the first pilot.
 
+## 21. WhatsApp owner channel (branch `feat/whatsapp-owner-channel`, not merged)
+
+- **Scope:** Cloud API only, one owner per Meta app and WABA, owner pays Meta directly. Full design and owner steps: `docs/integrations/WHATSAPP_OWNER_CHANNEL.md`. Coexistence is out of scope; On-Premises API and unofficial libraries are forbidden.
+- **Changed:** migration `0020_whatsapp_owner_channel`, `cfi/services/whatsapp_graph.py`, `cfi/services/whatsapp_owner.py`, `cfi/api/routes/whatsapp_owner.py`, `apps/api/main.py` (router registration), `cfi/core/config.py` (WhatsApp settings and `assistant_name`), `apps/dashboard/src/WhatsAppPanel.tsx`, `apps/dashboard/src/App.tsx` and `i18n.ts`, `.agents/skills/cfi-business-analyst/SKILL.md`, `START_HERE.md`, `docs/integrations/WHATSAPP_OWNER_CHANNEL.md`, `docs/IMPLEMENTATION_STATUS.md`, this file.
+- **Tests run:** `tests/test_whatsapp_owner.py` 22 passed. Full `pytest` 239 passed, 17 skipped. `ruff check cfi tests apps scripts` passes. `apps/dashboard` `tsc --noEmit` passes.
+- **Not run:** migration 0020 up/down on a scratch DB. The shared Postgres (127.0.0.1:56791) refused connections because Docker Desktop was not running; I did not start a container of my own. Re-run once it is up: `pgdb.ps1 new cfi_whatsapp_mig`, `alembic upgrade head`, `downgrade -1`, `upgrade head`, then `pgdb.ps1 drop`.
+- **Not run:** dashboard E2E for the WhatsApp panel; any call to Meta; any Railway check.
+- **Not verified live:** the Meta connection, webhook delivery from Meta, template approval and real message delivery. These need an owner to complete the setup.
+- **Known limits:** the panel only shows role-appropriate actions in the UI; the API enforces roles. No Coexistence support. Pricing is linked to Meta, not hardcoded.
+- **Next exact action:** run the migration test on the shared DB when Docker is up, then open the PR to `main` and check CI.

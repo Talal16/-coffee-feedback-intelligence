@@ -426,3 +426,79 @@ class Invitation(Base):
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     identity_id: Mapped[str | None] = mapped_column(ForeignKey("google_identities.id"), nullable=True)
+
+
+class WhatsAppContact(Base):
+    """Team member or customer who may receive WhatsApp messages. Sending requires explicit opt-in."""
+
+    __tablename__ = "whatsapp_contacts"
+    __table_args__ = (UniqueConstraint("tenant_id", "phone_e164", name="uq_whatsapp_contacts_phone"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    phone_e164: Mapped[str] = mapped_column(String(20))
+    display_name: Mapped[str] = mapped_column(String(120), default="")
+    kind: Mapped[str] = mapped_column(String(20))  # team | customer
+    team_role: Mapped[str | None] = mapped_column(String(20), nullable=True)  # viewer|analyst|admin|owner
+    opt_in_status: Mapped[str] = mapped_column(String(20), default="none")  # none | opted_in | opted_out
+    opt_in_source: Mapped[str] = mapped_column(String(120), default="")
+    opt_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_inbound_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class WhatsAppMessage(Base):
+    """Outbound request/send or inbound message. Outbound status moves through the approval gate."""
+
+    __tablename__ = "whatsapp_messages"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "idempotency_key", name="uq_whatsapp_messages_idempotency"),
+        Index("ix_whatsapp_messages_wa_id", "wa_message_id"),
+        Index("ix_whatsapp_messages_tenant_created", "tenant_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    contact_id: Mapped[str | None] = mapped_column(ForeignKey("whatsapp_contacts.id"), nullable=True)
+    direction: Mapped[str] = mapped_column(String(10))  # out | in
+    kind: Mapped[str] = mapped_column(String(10), default="text")  # text | template
+    body: Mapped[str] = mapped_column(Text, default="")
+    template_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="pending_approval")
+    # pending_approval | approved | rejected | sent | delivered | read | failed | received | rule_sent
+    idempotency_key: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    wa_message_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    requested_by: Mapped[str] = mapped_column(String(160), default="")
+    decided_by: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    error: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class WhatsAppTemplate(Base):
+    __tablename__ = "whatsapp_templates"
+    __table_args__ = (UniqueConstraint("tenant_id", "name", "language", name="uq_whatsapp_templates_name"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    language: Mapped[str] = mapped_column(String(20))
+    category: Mapped[str] = mapped_column(String(20))  # utility | marketing | authentication
+    status: Mapped[str] = mapped_column(String(20))  # as reported by Meta, e.g. APPROVED
+    synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class WhatsAppRule(Base):
+    """Owner-enabled standing rule (for example a daily brief to the owner). Enabling is owner-only."""
+
+    __tablename__ = "whatsapp_rules"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    contact_id: Mapped[str] = mapped_column(ForeignKey("whatsapp_contacts.id"))
+    kind: Mapped[str] = mapped_column(String(20))  # daily_brief | reminder
+    template_name: Mapped[str] = mapped_column(String(120))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    enabled_by: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
