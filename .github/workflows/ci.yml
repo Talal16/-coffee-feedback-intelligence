@@ -54,6 +54,8 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: npm ci
         working-directory: apps/dashboard
+      - run: npm ci
+        working-directory: apps/customer-portal
       - run: npx playwright install --with-deps chromium
         working-directory: apps/dashboard
       - name: Import, quality, analysis, action and verification (browser E2E)
