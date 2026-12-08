@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DASH = ROOT / "apps" / "dashboard"
 API_PORT = 8000
 WEB_PORT = 5173
+PORTAL_PORT = 5174
 KEY = "e2e-test-key"
 
 
@@ -54,6 +55,14 @@ def main() -> int:
             cwd=DASH, env=web_env, shell=os.name == "nt")
         procs.append(web)
         wait_for(f"http://localhost:{WEB_PORT}/")
+
+        portal_dir = ROOT / "apps" / "customer-portal"
+        subprocess.run(["npm", "run", "build"], cwd=portal_dir, env=web_env, check=True, shell=os.name == "nt")
+        portal = subprocess.Popen(
+            ["npx", "vite", "preview", "--host", "localhost", "--port", str(PORTAL_PORT), "--strictPort"],
+            cwd=portal_dir, env=web_env, shell=os.name == "nt")
+        procs.append(portal)
+        wait_for(f"http://localhost:{PORTAL_PORT}/")
 
         result = subprocess.run(["npx", "playwright", "test"], cwd=DASH, env=env, shell=os.name == "nt")
         return result.returncode

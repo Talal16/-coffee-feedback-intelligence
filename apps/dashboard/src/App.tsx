@@ -23,6 +23,7 @@ export default function App() {
   const [productName, setProductName] = useState("");
   const [productCategory, setProductCategory] = useState("");
   const [insight, setInsight] = useState<Insight | null>(null);
+  const [coordinated, setCoordinated] = useState<{ summary: string } | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [lang, setLang] = useState<Lang>(initialLang);
@@ -372,6 +373,15 @@ export default function App() {
 
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; }, [lang]);
 
+  // Arabic analyst summary from the Data Analysis step (validated records only, no external calls).
+  useEffect(() => {
+    if (!apiKey || !insight || lang !== "ar") { setCoordinated(null); return; }
+    fetch(`${API}/analysis/coordinate`, { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ language: "ar" }) })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((result) => setCoordinated(result))
+      .catch(() => setCoordinated(null));
+  }, [apiKey, lang, insight]);
+
   // Open in the owner's saved language once an API key is entered. Falls back silently on error.
   useEffect(() => {
     if (!apiKey) return;
@@ -391,7 +401,7 @@ export default function App() {
       <a className="railway-referral" href={RAILWAY_REFERRAL_URL} target="_blank" rel="noopener noreferrer"><span><b>{tr(lang,"Deploy on Railway")}</b><small>{tr(lang,"Eligible new accounts may get $20 credits")}</small></span><ArrowUpRight size={16}/></a>
     </aside>
     <main>
-      <header><div><span className="eyebrow">{tr(lang,"FEEDBACK INTELLIGENCE / WORKSPACE")}</span><h1>{tab==="overview"?t(lang,"title_overview"):tab==="feedback"?t(lang,"title_feedback"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?t(lang,"title_assistant"):tab==="integrations"?t(lang,"title_integrations"):t(lang,"title_sources")}</h1><p>{t(lang,"subtitle")}</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> {tr(lang,"Refresh")}</button></header>
+      <header><div><span className="eyebrow">{tr(lang,"FEEDBACK INTELLIGENCE / WORKSPACE")}</span><h1>{tab==="overview"?t(lang,"title_overview"):tab==="feedback"?t(lang,"title_feedback"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?t(lang,"title_assistant"):tab==="integrations"?t(lang,"title_integrations"):tab==="setup"?t(lang,"nav_setup"):t(lang,"title_sources")}</h1><p>{t(lang,"subtitle")}</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> {tr(lang,"Refresh")}</button></header>
       <section className="connect"><div><b>{t(lang,"connect_title")}</b><p>{t(lang,"connect_help")}</p></div><div className="key-form"><input type="password" value={apiKey} onChange={e=>changeApiKey(e.target.value)} placeholder={t(lang,"api_key_placeholder")}/><button onClick={load} disabled={loading}>{t(lang,"connect_button")}</button></div></section>
       {error && <div className="error"><AlertCircle size={17}/>{error}</div>}
 
@@ -408,7 +418,7 @@ export default function App() {
       </>}
 
       {tab==="insights" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">{t(lang,"intel_eyebrow")}</span><h2>{t(lang,"intel_title")}</h2></div><Sparkles size={18}/></div><div className="analysis-controls"><button className="text-button" onClick={runQuality} disabled={analysisLoading||!apiKey}>{t(lang,"intel_validate")}</button><button className="text-button" onClick={()=>runAnalysis(false)} disabled={analysisLoading||!apiKey}>{t(lang,"intel_run")}</button><button className="text-button" onClick={queueBaselineAnalysis} disabled={analysisLoading||!apiKey}>{t(lang,"intel_queue")}</button>{analysisJobId&&<button className="text-button" onClick={refreshAnalysisJob} disabled={analysisLoading||analysisJobStatus==="completed"}>{t(lang,"intel_check_job")}</button>}<label className="consent"><input type="checkbox" checked={analysisConsent} onChange={e=>setAnalysisConsent(e.target.checked)}/> {t(lang,"intel_consent")}</label><button className="refresh" onClick={()=>runAnalysis(true)} disabled={analysisLoading||!apiKey||!analysisConsent}>{analysisLoading?tr(lang,"Analyzing…"):t(lang,"intel_analyze_gemini")}</button>{analysisStatus&&<small className="disclaimer">{analysisStatus}</small>}</div>
-        {!insight?(analysisLoading?<div className="empty loading" role="status" aria-live="polite"><Sparkles size={24}/><b>{t(lang,"intel_loading")}</b></div>:<div className="empty"><Sparkles size={24}/><b>{t(lang,"intel_empty_title")}</b><p>{t(lang,"intel_empty_body")}</p></div>):<><div className="insight-number">{insight.records_covered ?? 0}<small>{t(lang,"intel_records")}</small></div><p className="insight-summary">{insight.summary?tr(lang,insight.summary):""}</p>{insight.frequent_terms?.map(t=><div className="term" key={t.term}><span>{t.term}</span><b>{t.count}</b></div>)}<section className="evidence" aria-label={tr(lang,"Evidence for this analysis")}><b>{t(lang,"intel_evidence")}</b><p className="evidence-note">{insight.evidence_ids?.length ?? 0} {tr(lang,"validated feedback IDs are cited (sample up to 100). Each ID links to a source record in the feedback list.")}</p><ul className="evidence-ids">{(insight.evidence_ids ?? []).slice(0,10).map(id=><li key={id}><code>{id}</code></li>)}</ul></section>{insight.limitations?.length ? <ul className="limits">{insight.limitations.map(l=><li key={l}>{tr(lang,l)}</li>)}</ul> : null}<small className="disclaimer">{t(lang,"intel_disclaimer")}</small></>}
+        {!insight?(analysisLoading?<div className="empty loading" role="status" aria-live="polite"><Sparkles size={24}/><b>{t(lang,"intel_loading")}</b></div>:<div className="empty"><Sparkles size={24}/><b>{t(lang,"intel_empty_title")}</b><p>{t(lang,"intel_empty_body")}</p></div>):<><div className="insight-number">{insight.records_covered ?? 0}<small>{t(lang,"intel_records")}</small></div><p className="insight-summary">{insight.summary?tr(lang,insight.summary):""}</p>{lang==="ar" && coordinated?.summary && <p className="insight-summary" lang="ar" dir="rtl">{coordinated.summary}</p>}{insight.frequent_terms?.map(t=><div className="term" key={t.term}><span>{t.term}</span><b>{t.count}</b></div>)}<section className="evidence" aria-label={tr(lang,"Evidence for this analysis")}><b>{t(lang,"intel_evidence")}</b><p className="evidence-note">{insight.evidence_ids?.length ?? 0} {tr(lang,"validated feedback IDs are cited (sample up to 100). Each ID links to a source record in the feedback list.")}</p><ul className="evidence-ids">{(insight.evidence_ids ?? []).slice(0,10).map(id=><li key={id}><code>{id}</code></li>)}</ul></section>{insight.limitations?.length ? <ul className="limits">{insight.limitations.map(l=><li key={l}>{tr(lang,l)}</li>)}</ul> : null}<small className="disclaimer">{t(lang,"intel_disclaimer")}</small></>}
       </section>}
 
       {tab==="actions" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"IMPROVEMENT TRACKER")}</span><h2>{tr(lang,"Issues and assigned actions")}</h2></div><CheckCircle2 size={18}/></div>
@@ -419,7 +429,7 @@ export default function App() {
           <div className="key-form">
             <select value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}><option value="low">{tr(lang,"Low priority")}</option><option value="medium">{tr(lang,"Medium priority")}</option><option value="high">{tr(lang,"High priority")}</option><option value="critical">{tr(lang,tr(lang,"Critical priority"))}</option></select>
             <input value={issueOwner} onChange={e=>setIssueOwner(e.target.value)} placeholder={tr(lang,tr(lang,"Owner (optional)"))}/>
-            <button onClick={createIssue} disabled={!apiKey||issueTitle.trim().length<3}>{tr(lang,"Create action")}</button>
+            <button onClick={createIssue} style={{whiteSpace:"nowrap"}} disabled={!apiKey||issueTitle.trim().length<3}>{tr(lang,"Create action")}</button>
           </div>
           {issueMessage&&<small className="disclaimer">{issueMessage}</small>}
         </div>

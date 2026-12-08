@@ -46,6 +46,10 @@ async function runFlow(page: Page, request: APIRequestContext, lang: "en" | "ar"
   // 4. Analysis: run the baseline analysis in the UI and check the summary is shown.
   await page.getByRole("button", { name: labels.run }).click();
   await expect(page.getByText(/Deterministic baseline|التحليل/i).first()).toBeVisible({ timeout: 60_000 });
+  if (lang === "ar") {
+    // The Arabic analyst summary is shown alongside the baseline when the owner works in Arabic.
+    await expect(page.getByText(/تم تحليل/).first()).toBeVisible({ timeout: 60_000 });
+  }
 
   // 5. Action: create one with a measurable baseline and target through the API the UI calls.
   const created = await request.post(`${API}/issues`, {
