@@ -396,3 +396,76 @@ def test_invalid_phone_number_is_rejected(db_and_client):
     c = db_and_client
     response = c.post("/api/v1/whatsapp/contacts", json={"phone": "12-34", "kind": "customer"})
     assert response.status_code == 422
+
+
+# --- atomic approve -> send (two concurrent approvals must not double-send) ------------------------
+
+def test_stale_second_approval_is_refused_by_the_conditional_update(db_and_client, fake):
+    c = db_and_client
+    _channel(c.db)
+    contact = _contact(c.db, last_inbound=NOW)
+    msg_id = _req(c, contact.id, "key-race-decide", text="once only").json()["id"]
+    # A second request loads the row while it is still pending, in its own session.
+    stale_db = sessionmaker(bind=c.db.get_bind())()
+    stale_row = stale_db.get(WhatsAppMessage, msg_id)
+    assert stale_row.status == "pending_approval"
+    svc.decide_message(c.db, "tenant-a", c.db.get(WhatsAppMessage, msg_id), "owner", "owner-key", True)
+    c.db.commit()
+    with pytest.raises(svc.WhatsAppError) as error:
+        svc.decide_message(stale_db, "tenant-a", stale_row, "owner", "owner-key-2", True)
+    assert error.value.code == "already_decided"
+    stale_db.close()
+
+
+def test_stale_second_send_is_refused_and_never_reaches_graph_twice(db_and_client, fake):
+    c = db_and_client
+    _channel(c.db)
+    contact = _contact(c.db, last_inbound=NOW)
+    msg_id = _req(c, contact.id, "key-race-send", text="one send").json()["id"]
+    row = c.db.get(WhatsAppMessage, msg_id)
+    row.status = "approved"
+    c.db.commit()
+    stale_db = sessionmaker(bind=c.db.get_bind())()
+    stale_row = stale_db.get(WhatsAppMessage, msg_id)
+    assert stale_row.status == "approved"
+    svc.send_message(c.db, "tenant-a", c.db.get(WhatsAppMessage, msg_id), fake)
+    assert len(fake.sent) == 1
+    with pytest.raises(svc.WhatsAppError) as error:
+        svc.send_message(stale_db, "tenant-a", stale_row, fake)
+    assert error.value.code == "not_approved"
+    assert len(fake.sent) == 1
+    stale_db.close()
+
+
+def test_claim_is_visible_as_sending_while_graph_is_called(db_and_client):
+    c = db_and_client
+    _channel(c.db)
+    contact = _contact(c.db, last_inbound=NOW)
+    msg_id = _req(c, contact.id, "key-claim-visible", text="check state").json()["id"]
+    row = c.db.get(WhatsAppMessage, msg_id)
+    row.status = "approved"
+    c.db.commit()
+    seen = {}
+
+    class ProbeGraph:
+        def send_text(self, phone_number_id, to_digits, body):
+            seen["status"] = c.db.get(WhatsAppMessage, msg_id).status
+            return SendResult(wa_message_id="wamid.probe")
+
+    svc.send_message(c.db, "tenant-a", row, ProbeGraph())
+    assert seen["status"] == "sending"
+    assert row.status == "sent"
+
+
+def test_graph_failure_after_claim_ends_failed_not_stuck_sending(db_and_client, fake):
+    c = db_and_client
+    _channel(c.db)
+    contact = _contact(c.db, last_inbound=NOW)
+    msg_id = _req(c, contact.id, "key-claim-fail", text="will fail").json()["id"]
+    row = c.db.get(WhatsAppMessage, msg_id)
+    row.status = "approved"
+    c.db.commit()
+    fake.fail = True
+    svc.send_message(c.db, "tenant-a", row, fake)
+    assert row.status == "failed"
+    assert row.error == "graph_http_400"
