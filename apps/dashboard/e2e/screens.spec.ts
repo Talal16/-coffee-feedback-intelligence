@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 // Screenshots of every dashboard screen in English and Arabic, saved for visual review and as CI artifacts.
-const API = "http://127.0.0.1:8000/api/v1";
+const API = "http://localhost:8000/api/v1";
 const KEY = process.env.CFI_E2E_KEY || "e2e-test-key";
 const OUT = path.join(process.cwd(), "e2e-screenshots");
 

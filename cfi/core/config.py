@@ -29,6 +29,14 @@ class Settings(BaseSettings):
     cfi_customer_portal_base_url: str = "http://localhost:5174"
     cfi_cors_origins: str = "http://localhost:5173,http://localhost:5174"
     cfi_external_ai_enabled: bool = False
+    # Google sign-in (OIDC). All three must be set for /auth/google/* to work.
+    cfi_google_oidc_client_id: str = ""
+    cfi_google_oidc_client_secret: str = ""
+    cfi_google_oidc_redirect_uri: str = ""
+    cfi_dashboard_base_url: str = "http://localhost:5173"
+    cfi_session_ttl_hours: int = 8
+    # HMAC key for the CSRF token bound to each session. Required when Google sign-in is enabled.
+    cfi_session_secret: str = ""
     openai_model: str = "gpt-4o-mini"
 
 

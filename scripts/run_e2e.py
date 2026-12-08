@@ -38,6 +38,8 @@ def main() -> int:
         "CFI_TENANT_API_KEYS": f"e2e={KEY}",
         "CFI_CORS_ORIGINS": f"http://localhost:{WEB_PORT}",
         "CFI_E2E_KEY": KEY,
+        "CFI_SESSION_SECRET": "e2e-only-session-secret-not-used-anywhere-else",
+        "E2E_PYTHON": sys.executable,
     }
     procs = []
     try:
@@ -46,9 +48,9 @@ def main() -> int:
             [sys.executable, "-m", "uvicorn", "apps.api.main:app", "--host", "127.0.0.1", "--port", str(API_PORT)],
             cwd=ROOT, env=env)
         procs.append(api)
-        wait_for(f"http://127.0.0.1:{API_PORT}/api/v1/health")
+        wait_for(f"http://localhost:{API_PORT}/api/v1/health")
 
-        web_env = {**env, "VITE_CFI_API_URL": f"http://127.0.0.1:{API_PORT}/api/v1"}
+        web_env = {**env, "VITE_CFI_API_URL": f"http://localhost:{API_PORT}/api/v1"}
         subprocess.run(["npm", "run", "build"], cwd=DASH, env=web_env, check=True, shell=os.name == "nt")
         web = subprocess.Popen(
             ["npx", "vite", "preview", "--host", "localhost", "--port", str(WEB_PORT), "--strictPort"],

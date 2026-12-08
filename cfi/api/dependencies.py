@@ -21,6 +21,7 @@ class TenantPrincipal:
     tenant_id: str
     role: str = "owner"
     api_key_id: str | None = None
+    auth_session_id: str | None = None
 
 
 def _authorize_request(principal: TenantPrincipal, request: Request | None) -> None:
@@ -62,6 +63,27 @@ def _authorize_request(principal: TenantPrincipal, request: Request | None) -> N
         raise HTTPException(status_code=403, detail="Owner role required")
 
 
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _principal_from_session_cookie(request: Request, db: Session, cookie: str, settings) -> TenantPrincipal:
+    from cfi.services import google_auth  # local import: keeps dependency graph one-way
+
+    row = google_auth.load_session(db, cookie)
+    if row is None:
+        raise HTTPException(status_code=401, detail="Sign-in session expired or revoked")
+    if request.method.upper() not in SAFE_METHODS:
+        header = request.headers.get("x-csrf-token")
+        if not google_auth.csrf_matches(cookie, header):
+            raise HTTPException(status_code=403, detail="CSRF check failed")
+    principal = TenantPrincipal(tenant_id=row.tenant_id, role=row.role, auth_session_id=row.id)
+    _authorize_request(principal, request)
+    enforce_public_rate_limit(
+        db, row.tenant_id, "authenticated-api", settings.cfi_api_rate_limit_per_minute
+    )
+    return principal
+
+
 def get_tenant_principal(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
@@ -69,6 +91,9 @@ def get_tenant_principal(
 ) -> TenantPrincipal:
     settings = get_settings()
     if credentials is None:
+        cookie = request.cookies.get("cfi_session") if request is not None else None
+        if cookie and isinstance(db, Session):
+            return _principal_from_session_cookie(request, db, cookie, settings)
         raise HTTPException(status_code=401, detail="Bearer API key required")
     token = credentials.credentials
 
