@@ -1,0 +1,46 @@
+// Rafiq brand marks. Files live in public/brand (copies of docs/brand). Expression follows message type.
+export type RafiqExpression = "default" | "thinking" | "happy" | "celebrate" | "alert" | "away" | "wink";
+
+const FILES: Record<RafiqExpression, string> = {
+  default: "2a-ra-eyes.svg",
+  thinking: "e-thinking.svg",
+  happy: "e-happy.svg",
+  celebrate: "e-celebrate.svg",
+  alert: "e-alert.svg",
+  away: "e-away.svg",
+  wink: "2b-ra-wink.svg",
+};
+
+// Message type -> expression. Unknown types fall back to the default mark.
+export type RafiqMessageType =
+  | "analysis_running" | "good_news" | "verified_improvement" | "alert" | "approval_needed"
+  | "outside_hours" | "paused" | "tip" | "reminder";
+
+const BY_TYPE: Record<RafiqMessageType, RafiqExpression> = {
+  analysis_running: "thinking",
+  good_news: "happy",
+  verified_improvement: "celebrate",
+  alert: "alert",
+  approval_needed: "alert",
+  outside_hours: "away",
+  paused: "away",
+  tip: "wink",
+  reminder: "wink",
+};
+
+export function expressionFor(type?: RafiqMessageType | null): RafiqExpression {
+  return type ? BY_TYPE[type] ?? "default" : "default";
+}
+
+export function RafiqMark({ size = 32, expression = "default", label }: { size?: number; expression?: RafiqExpression; label?: string }) {
+  return (
+    <img
+      src={`/brand/${FILES[expression]}`}
+      width={size}
+      height={size}
+      alt={label ?? ""}
+      aria-hidden={label ? undefined : true}
+      className="rafiq-mark"
+    />
+  );
+}

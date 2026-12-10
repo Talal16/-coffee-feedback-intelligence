@@ -11,6 +11,7 @@ import { IntegrationsPanel } from "./IntegrationsPanel";
 import { SetupPanel } from "./SetupPanel";
 import { AcceptInvite, InvitesPanel } from "./InvitesPanel";
 import { WhatsAppPanel } from "./WhatsAppPanel";
+import { RafiqMark } from "./brand";
 const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
 const RAILWAY_REFERRAL_URL = import.meta.env.VITE_RAILWAY_REFERRAL_URL || "https://railway.com?referralCode=CSli_G";
 
@@ -458,7 +459,7 @@ export default function App() {
 
   return <div className="shell" dir={lang === "ar" ? "rtl" : "ltr"}>
     <aside className="sidebar">
-      <div className="brand"><span className="brand-mark"><Coffee size={21}/></span><div><b>coffee intelligence</b><small>FEEDBACK PLATFORM</small></div></div>
+      <div className="brand"><span className="brand-mark"><RafiqMark size={38} label="Rafiq" /></span><div><b>coffee intelligence</b><small>FEEDBACK PLATFORM</small></div></div>
       <div className="workspace"><span className="dot"/> {t(lang,"workspace")} <span className="muted">{tr(lang,"DEVELOPMENT")}</span></div>
       <button className="lang-switch" onClick={()=>setLanguage(lang==="en"?"ar":"en")}>{t(lang,"lang_switch")}</button>
       <nav>{nav.filter(([id])=>visibleTabs(id)).map(([id,key,Icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={17}/>{t(lang,key)}</button>)}</nav>
@@ -543,7 +544,7 @@ export default function App() {
       {tab==="setup" && <InvitesPanel api={API} lang={lang} request={authFetch} />}
       {tab==="integrations" && <IntegrationsPanel api={API} apiKey={apiKey} lang={lang} request={authFetch} />}
       {tab==="whatsapp" && <WhatsAppPanel api={API} lang={lang} request={authFetch} role={role} />}
-      {tab==="assistant" && <section className="panel assistant-panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"READ-ONLY BUSINESS ASSISTANT")}</span><h2>{tr(lang,"Ask questions about your feedback")}</h2></div><Sparkles size={18}/></div><p className="assistant-note">{tr(lang,"Questions are answered using a limited, tenant-scoped set of recent feedback, issues and the latest analysis. The assistant cannot change records.")}</p><textarea className="assistant-input" value={assistantQuestion} onChange={e=>setAssistantQuestion(e.target.value)} placeholder={tr(lang,tr(lang,"What are the most common problems customers are reporting?"))}/><label className="consent"><input type="checkbox" checked={confirmExternal} onChange={e=>setConfirmExternal(e.target.checked)}/> {tr(lang,"I understand selected business feedback and issue data will be sent to the configured OpenAI service to answer this question.")}</label><button className="refresh" onClick={askAssistant} disabled={assistantLoading||!apiKey||!assistantQuestion.trim()||!confirmExternal}>{assistantLoading?tr(lang,"Thinking…"):tr(lang,"Ask CFI")}</button>{assistantAnswer&&<div className="assistant-answer"><b>{tr(lang,"Answer")}</b><p>{assistantAnswer}</p><small>{tr(lang,"Available evidence IDs")}: {assistantEvidence.length?assistantEvidence.join(", "):tr(lang,"No evidence IDs returned")}</small></div>}</section>}
+      {tab==="assistant" && <section className="panel assistant-panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"READ-ONLY BUSINESS ASSISTANT")}</span><h2>{tr(lang,"Ask questions about your feedback")}</h2></div><RafiqMark size={32} expression={assistantLoading?"thinking":"default"} label="Rafiq" /></div><p className="assistant-note">{tr(lang,"Questions are answered using a limited, tenant-scoped set of recent feedback, issues and the latest analysis. The assistant cannot change records.")}</p><textarea className="assistant-input" value={assistantQuestion} onChange={e=>setAssistantQuestion(e.target.value)} placeholder={tr(lang,tr(lang,"What are the most common problems customers are reporting?"))}/><label className="consent"><input type="checkbox" checked={confirmExternal} onChange={e=>setConfirmExternal(e.target.checked)}/> {tr(lang,"I understand selected business feedback and issue data will be sent to the configured OpenAI service to answer this question.")}</label><button className="refresh" onClick={askAssistant} disabled={assistantLoading||!apiKey||!assistantQuestion.trim()||!confirmExternal}>{assistantLoading?tr(lang,"Thinking…"):tr(lang,"Ask CFI")}</button>{assistantAnswer&&<div className="assistant-answer"><b>{tr(lang,"Answer")}</b><p>{assistantAnswer}</p><small>{tr(lang,"Available evidence IDs")}: {assistantEvidence.length?assistantEvidence.join(", "):tr(lang,"No evidence IDs returned")}</small></div>}</section>}
 
       <footer>{tr(lang,"Powered by Coffee Feedback Intelligence")} <span>{tr(lang,"Initiated and led by Talal Ibrahim")}</span></footer>
     </main>

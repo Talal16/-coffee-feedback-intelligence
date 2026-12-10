@@ -96,7 +96,7 @@ export default function Portal() {
 
   return (
     <main className="portal" dir={lang === "ar" ? "rtl" : "ltr"}>
-      <div className="mark">CFI</div>
+      <img className="mark" src="/brand/2a-ra-eyes.svg" alt="Rafiq" width={42} height={42} />
       <button
         type="button"
         className="lang-switch"
