@@ -191,10 +191,17 @@ def decide_message(db: Session, tenant_id: str, row: WhatsAppMessage, actor_role
                    approve: bool) -> WhatsAppMessage:
     if actor_role not in APPROVER_ROLES:
         raise WhatsAppError("approver_role_required", 403)
-    if row.status != "pending_approval":
+    # Conditional UPDATE: only one decision can move pending_approval -> approved/rejected.
+    # A concurrent second decision matches zero rows and is refused.
+    moved = db.query(WhatsAppMessage).filter(
+        WhatsAppMessage.id == row.id,
+        WhatsAppMessage.tenant_id == tenant_id,
+        WhatsAppMessage.status == "pending_approval",
+    ).update({"status": "approved" if approve else "rejected", "decided_by": actor},
+             synchronize_session=False)
+    if moved != 1:
         raise WhatsAppError("already_decided", 409)
-    row.status = "approved" if approve else "rejected"
-    row.decided_by = actor
+    db.refresh(row)
     record_audit_event(db, tenant_id, "whatsapp.message_decided", "whatsapp_message", row.id,
                        {"approved": approve, "actor": actor})
     return row
@@ -213,7 +220,12 @@ def _sent_in_last_hour(db: Session, tenant_id: str, now: datetime) -> int:
 
 def send_message(db: Session, tenant_id: str, row: WhatsAppMessage, client: CloudApiClient,
                  now: datetime | None = None) -> WhatsAppMessage:
-    """Send an approved message through the Cloud API. Re-checks opt-in and the window at send time."""
+    """Send an approved message through the Cloud API.
+
+    Exactly one sender can move the row approved -> sending (conditional UPDATE). The claim is committed
+    before the network call, so a concurrent second approval or send is refused instead of sending twice.
+    A row left in `sending` after a crash is never re-sent automatically; it needs manual reconciliation.
+    """
     now = now or datetime.now(timezone.utc)
     if row.status not in ("approved", "rule_approved"):
         raise WhatsAppError("not_approved", 409)
@@ -225,14 +237,28 @@ def send_message(db: Session, tenant_id: str, row: WhatsAppMessage, client: Clou
         raise WhatsAppError("channel_not_configured", 503)
     if _sent_in_last_hour(db, tenant_id, now) >= get_settings().whatsapp_send_per_hour_limit:
         raise WhatsAppError("rate_limited", 429)
+
+    claimed = db.query(WhatsAppMessage).filter(
+        WhatsAppMessage.id == row.id,
+        WhatsAppMessage.tenant_id == tenant_id,
+        WhatsAppMessage.status.in_(("approved", "rule_approved")),
+    ).update({"status": "sending"}, synchronize_session=False)
+    if claimed != 1:
+        raise WhatsAppError("not_approved", 409)
+    db.refresh(row)
+
     if contact.opt_in_status != "opted_in":
         row.status = "failed"
         row.error = "opt_in_withdrawn"
+        db.commit()
         return row
     if row.kind == "text" and not in_window(contact, now):
         row.status = "failed"
         row.error = "window_closed"
+        db.commit()
         return row
+    db.commit()  # the claim is durable before any network call
+
     to_digits = contact.phone_e164.lstrip("+")
     try:
         if row.kind == "text":
@@ -245,12 +271,14 @@ def send_message(db: Session, tenant_id: str, row: WhatsAppMessage, client: Clou
         row.error = str(exc)[:200]
         record_audit_event(db, tenant_id, "whatsapp.message_failed", "whatsapp_message", row.id,
                            {"reason": row.error})
+        db.commit()
         return row
     row.status = "sent"
     row.wa_message_id = result.wa_message_id
     row.sent_at = now
     record_audit_event(db, tenant_id, "whatsapp.message_sent", "whatsapp_message", row.id,
                        {"kind": row.kind, "contact_id": contact.id})
+    db.commit()
     return row
 
 

@@ -62,5 +62,7 @@ Meta charges per conversation and per template message, and the rates vary by co
 - Not covered by CI: real Meta registration, webhook delivery from Meta, template approval, and actual message delivery. These need an owner to run the setup above.
 
 ## Known limits
+- Approval and send are atomic: a decision is a conditional UPDATE from `pending_approval`, and the send claims `approved` -> `sending` before the Graph call, committed first. A concurrent second approval or send is refused (409). A row left in `sending` after a crash is never re-sent automatically and needs manual reconciliation.
+- The per-hour rate limit is checked before the claim, so two simultaneous sends can both pass it. Only messages in `sending` or `sent` count toward it, not the in-flight claims.
 
 - Migration `0020_whatsapp_owner_channel` was written but its up/down run on a scratch database was not completed at the time of writing (shared Postgres was not running). Re-run before release.
