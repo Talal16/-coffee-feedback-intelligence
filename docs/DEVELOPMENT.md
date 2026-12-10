@@ -12,3 +12,11 @@ ruff check .
 ```
 
 Copy .env.example to .env and use local-only credentials. Never commit .env. Begin each task with AGENTS.md and docs/CONTEXT_INDEX.md; read only the owning agent role and directly relevant architecture. Use synthetic fixtures only. Add tenant-boundary and failure-path tests with each data feature. Update docs and open a PR for review.
+
+## Local apps
+
+Dashboard: `cd apps/dashboard && npm install && npm run dev` (port 5173). Customer portal: `cd apps/customer-portal && npm install && npm run dev` (port 5174). Configure `.env` from `.env.example`; never commit real keys.
+
+## Docker evaluation stack
+
+`docker compose -f deployment/docker/docker-compose.yml --env-file .env up --build`. See [Docker guide](operations/DOCKER.md).
