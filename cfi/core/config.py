@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     whatsapp_send_per_hour_limit: int = 200
     assistant_name: str = "Rafiq"
     openai_model: str = "gpt-4o-mini"
+    anthropic_api_key: str = ""
+    anthropic_model: str = "claude-haiku-5-5"
 
 
 @lru_cache

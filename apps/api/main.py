@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from cfi.api.routes.assistant import router as assistant_router
+from cfi.api.routes.ai_provider import router as ai_provider_router
 from cfi.api.routes.api_keys import router as api_keys_router
 from cfi.api.routes.auth import router as auth_router
 from cfi.api.routes.whatsapp_owner import router as whatsapp_owner_router
@@ -74,6 +75,7 @@ app.include_router(monitoring_router, prefix="/api/v1")
 app.include_router(setup_router, prefix="/api/v1")
 app.include_router(feedback_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
+app.include_router(ai_provider_router, prefix="/api/v1")
 app.include_router(catalog_router, prefix="/api/v1")
 app.include_router(operations_router, prefix="/api/v1")
 app.include_router(orders_router, prefix="/api/v1")
