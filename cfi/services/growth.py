@@ -124,3 +124,41 @@ def set_registry_opt_in(db: Session, tenant_id: str, opted_in: bool) -> bool:
     row.value = value
     row.updated_at = datetime.now(timezone.utc)
     return opted_in
+
+
+WIN_CARD_FOOTER = "Powered by Coffee Feedback Intelligence"
+
+
+def _verified_issues(db: Session, tenant_id: str) -> list:
+    from cfi.db.models import Issue
+    from cfi.services.outcome_verification import verify_outcome
+    rows = db.query(Issue).filter(Issue.tenant_id == tenant_id, Issue.outcome_value.isnot(None)).all()
+    return [(issue, verify_outcome(issue)) for issue in rows if verify_outcome(issue)["status"] == "target_met"]
+
+
+def list_win_cards(db: Session, tenant_id: str) -> list[dict]:
+    """Issues whose recorded outcome met the owner's own target. Options for the owner to pick from."""
+    return [{"issue_id": issue.id, "title": issue.title} for issue, _ in _verified_issues(db, tenant_id)]
+
+
+def win_card(db: Session, tenant_id: str, issue_id: str) -> dict | None:
+    """One card built only from the owner's recorded baseline, target and outcome.
+
+    The claim is always a correlation, never a proven cause. The card is shown to the owner only;
+    nothing here publishes or sends it.
+    """
+    for issue, result in _verified_issues(db, tenant_id):
+        if issue.id == issue_id:
+            return {
+                "issue_id": issue.id,
+                "title": issue.title,
+                "metric": issue.metric_name,
+                "baseline": issue.baseline_value,
+                "target": issue.target_value,
+                "outcome": issue.outcome_value,
+                "recorded_at": issue.outcome_recorded_at.isoformat() if issue.outcome_recorded_at else None,
+                "claim_type": result["claim_type"],
+                "note": result["note"],
+                "footer": WIN_CARD_FOOTER,
+            }
+    return None

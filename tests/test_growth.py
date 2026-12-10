@@ -122,3 +122,30 @@ def test_registry_opt_in_is_stored_per_owner_audited_and_sends_nothing():
             assert db.query(AuditEvent).filter_by(action="growth.registry_opt_in_updated").count() == 1
     finally:
         _close(db, engine)
+
+
+def test_win_cards_only_for_targets_met_and_tenant_scoped():
+    from cfi.db.models import Issue
+    db, engine = _db()
+    try:
+        now = datetime(2026, 12, 2, tzinfo=timezone.utc)
+        db.add_all([
+            Issue(id="win-1", tenant_id="owner-a", title="Cold coffee complaints", metric_name="complaint_rate",
+                  metric_direction="decrease", baseline_value=10.0, target_value=5.0, outcome_value=4.0,
+                  outcome_recorded_at=now),
+            Issue(id="partial-1", tenant_id="owner-a", title="Slow queue", metric_name="wait",
+                  metric_direction="decrease", baseline_value=10.0, target_value=5.0, outcome_value=7.0),
+            Issue(id="other-1", tenant_id="owner-b", title="Other owner win", metric_name="x",
+                  metric_direction="decrease", baseline_value=10.0, target_value=5.0, outcome_value=1.0),
+        ])
+        db.commit()
+        with TestClient(app) as client:
+            items = client.get("/api/v1/growth/win-cards").json()["items"]
+            assert items == [{"issue_id": "win-1", "title": "Cold coffee complaints"}]
+            card = client.get("/api/v1/growth/win-cards/win-1").json()
+            assert card["claim_type"] == "correlation"
+            assert card["footer"] == "Powered by Coffee Feedback Intelligence"
+            assert client.get("/api/v1/growth/win-cards/partial-1").status_code == 404
+            assert client.get("/api/v1/growth/win-cards/other-1").status_code == 404
+    finally:
+        _close(db, engine)

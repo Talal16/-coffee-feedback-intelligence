@@ -52,3 +52,20 @@ def update_registry(payload: RegistryOptIn,
                        "registry_opt_in", {"opted_in": value})
     db.commit()
     return {"opted_in": value, "sends_data": False}
+
+
+@router.get("/win-cards")
+def list_cards(principal: TenantPrincipal = Depends(get_tenant_principal),
+               db: Session = Depends(get_db)):
+    from cfi.services.growth import list_win_cards
+    return {"items": list_win_cards(db, principal.tenant_id)}
+
+
+@router.get("/win-cards/{issue_id}")
+def get_card(issue_id: str, principal: TenantPrincipal = Depends(get_tenant_principal),
+             db: Session = Depends(get_db)):
+    from cfi.services.growth import win_card
+    card = win_card(db, principal.tenant_id, issue_id)
+    if card is None:
+        raise HTTPException(status_code=404, detail="No verified win for this issue")
+    return card
