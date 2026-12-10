@@ -103,3 +103,22 @@ def test_monthly_summary_wraps_january_to_previous_december():
         assert summary["last_month"]["count"] == 1
     finally:
         _close(db, engine)
+
+
+def test_registry_opt_in_is_stored_per_owner_audited_and_sends_nothing():
+    from cfi.db.models import AuditEvent
+    from cfi.services.growth import get_registry_opt_in
+    db, engine = _db()
+    try:
+        with TestClient(app) as client:
+            assert client.get("/api/v1/growth/registry").json() == {"opted_in": False, "sends_data": False}
+            # viewer cannot change it
+            assert client.put("/api/v1/growth/registry", json={"opted_in": True}).status_code == 403
+            app.dependency_overrides[get_tenant_principal] = lambda: TenantPrincipal("owner-a", role="owner")
+            put = client.put("/api/v1/growth/registry", json={"opted_in": True})
+            assert put.status_code == 200 and put.json() == {"opted_in": True, "sends_data": False}
+            assert get_registry_opt_in(db, "owner-a") is True
+            assert get_registry_opt_in(db, "owner-b") is False
+            assert db.query(AuditEvent).filter_by(action="growth.registry_opt_in_updated").count() == 1
+    finally:
+        _close(db, engine)

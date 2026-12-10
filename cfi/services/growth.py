@@ -98,3 +98,29 @@ def _next_month(start: datetime) -> datetime:
     if start.month == 12:
         return start.replace(year=start.year + 1, month=1)
     return start.replace(month=start.month + 1)
+
+
+REGISTRY_KEY = "registry_opt_in"
+
+
+def get_registry_opt_in(db: Session, tenant_id: str) -> bool:
+    row = db.query(TenantSetting).filter_by(tenant_id=tenant_id, key=REGISTRY_KEY).one_or_none()
+    return row is not None and row.value == "yes"
+
+
+def set_registry_opt_in(db: Session, tenant_id: str, opted_in: bool) -> bool:
+    """Stores the owner's choice only. Nothing is sent anywhere by this setting."""
+    value = "yes" if opted_in else "no"
+    row = db.query(TenantSetting).filter_by(tenant_id=tenant_id, key=REGISTRY_KEY).one_or_none()
+    if row is None:
+        try:
+            with db.begin_nested():
+                row = TenantSetting(id=str(uuid4()), tenant_id=tenant_id, key=REGISTRY_KEY, value=value)
+                db.add(row)
+                db.flush()
+            return opted_in
+        except IntegrityError:
+            row = db.query(TenantSetting).filter_by(tenant_id=tenant_id, key=REGISTRY_KEY).one()
+    row.value = value
+    row.updated_at = datetime.now(timezone.utc)
+    return opted_in
