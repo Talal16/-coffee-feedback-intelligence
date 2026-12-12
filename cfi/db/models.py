@@ -511,3 +511,18 @@ class WhatsAppRule(Base):
     enabled_by: Mapped[str | None] = mapped_column(String(160), nullable=True)
     enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class WhatsAppTeamRequest(Base):
+    """A write request from a team member over WhatsApp. It is data only: approving it changes status and runs nothing."""
+
+    __tablename__ = "whatsapp_team_requests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    contact_id: Mapped[str] = mapped_column(String(36), index=True)
+    body: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | approved | rejected
+    decided_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
