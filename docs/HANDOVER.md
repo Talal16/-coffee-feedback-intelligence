@@ -507,3 +507,11 @@ Read `docs/IMPLEMENTATION_STATUS.md` (section "Shipped 2026-12-08") for the list
 - **Not verified live:** the Meta connection, webhook delivery from Meta, template approval and real message delivery. These need an owner to complete the setup.
 - **Known limits:** the panel only shows role-appropriate actions in the UI; the API enforces roles. No Coexistence support. Pricing is linked to Meta, not hardcoded.
 - **Next exact action:** run the migration test on the shared DB when Docker is up, then open the PR to `main` and check CI.
+
+## 22. Growth slice (branch `feat/growth-by-design`, not merged)
+
+- **Scope built:** feedback milestone prompts (10, 50, 100, 500, 1000; each reported once per owner, stored in `tenant_settings` key `growth_milestones_seen`); monthly summary from stored feedback counts and average rating (no invented numbers; empty months say `has_data: false`); public portal footer now links to the repo with the required "Powered by Coffee Feedback Intelligence" text.
+- **Not built (owner scope decision):** win cards (need owner-chosen sharing and a verified-outcome data flow), opt-in registry counts and any data sharing (item 6, privacy approval pending), dashboard UI for milestones and the monthly summary (API only for now). The "experiment verification" item does not exist in the repo.
+- **Changed:** `cfi/services/growth.py`, `cfi/api/routes/growth.py`, `apps/api/main.py` (router registration), `apps/customer-portal/src/Portal.tsx`, `tests/test_growth.py`, this file.
+- **Tests run:** `tests/test_growth.py` 4 passed. Full `pytest`: 234 passed, 17 skipped, 13 failed. The same 13 `tests/test_whatsapp_owner.py` tests fail on a clean `origin/main` checkout in this venv (fresh install: FastAPI 0.124.4, SQLAlchemy 2.1.10), so they are not caused by this branch. CI on the PR decides. `ruff check .` passes. Portal `tsc --noEmit` passes.
+- **Next exact action:** read CI on the PR. If the WhatsApp failures reproduce on CI too, pin the dependency versions that CI uses and fix them in a separate PR.

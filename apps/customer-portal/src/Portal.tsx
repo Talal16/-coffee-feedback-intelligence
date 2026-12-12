@@ -145,7 +145,9 @@ export default function Portal() {
           {error && <p className="error">{error}</p>}
         </>
       )}
-      <footer>{T.footer}</footer>
+      <footer>
+        <a href="https://github.com/Talal16/-coffee-feedback-intelligence" target="_blank" rel="noopener noreferrer">{T.footer}</a>
+      </footer>
     </main>
   );
 }
