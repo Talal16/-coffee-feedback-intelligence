@@ -515,3 +515,11 @@ Read `docs/IMPLEMENTATION_STATUS.md` (section "Shipped 2026-12-08") for the list
 - **Changed:** `cfi/services/growth.py`, `cfi/api/routes/growth.py`, `apps/api/main.py` (router registration), `apps/customer-portal/src/Portal.tsx`, `tests/test_growth.py`, this file.
 - **Tests run:** `tests/test_growth.py` 4 passed. Full `pytest`: 234 passed, 17 skipped, 13 failed. The same 13 `tests/test_whatsapp_owner.py` tests fail on a clean `origin/main` checkout in this venv (fresh install: FastAPI 0.124.4, SQLAlchemy 2.1.10), so they are not caused by this branch. CI on the PR decides. `ruff check .` passes. Portal `tsc --noEmit` passes.
 - **Next exact action:** read CI on the PR. If the WhatsApp failures reproduce on CI too, pin the dependency versions that CI uses and fix them in a separate PR.
+
+## 23. Team write requests over WhatsApp (branch `feat/team-write-approval`, not merged)
+
+- **Scope:** team members with the analyst role or higher can send `request <text>` or `طلب <text>`. The text is stored as a pending request (max 500 characters). The owner approves or rejects it through `POST /api/v1/whatsapp/team-requests/{id}/decision`. Admins list requests at `GET /api/v1/whatsapp/team-requests`. Approval changes status only. No action runs, because no team action exists yet.
+- **Changed:** `cfi/db/models.py` (`WhatsAppTeamRequest`), migration `0022_whatsapp_team_requests`, `cfi/services/team_whatsapp.py`, `cfi/api/routes/whatsapp_owner.py`, `tests/test_team_write_approval.py`, this file.
+- **Tests run:** `tests/test_team_write_approval.py` 5 passed. Full pytest 290 passed, 17 skipped. `ruff check .` passes.
+- **Not run:** migration 0022 up and down on a real Postgres. Only SQLite `create_all` ran in tests.
+- **Next exact action:** verify migrations 0021 and 0022 on a scratch database, then decide whether any team action should exist before approval rules are extended to it.
