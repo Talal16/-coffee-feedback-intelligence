@@ -119,6 +119,9 @@ class Issue(Base):
     outcome_value: Mapped[float | None] = mapped_column(Float, nullable=True)
     outcome_note: Mapped[str] = mapped_column(Text, default="")
     outcome_recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    approval_status: Mapped[str] = mapped_column(String(20), default="proposed")
+    approved_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 

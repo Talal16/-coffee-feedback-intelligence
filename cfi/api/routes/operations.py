@@ -3,6 +3,7 @@ from uuid import uuid4
 
 import httpx
 from fastapi import APIRouter, Body, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from cfi.ai.providers.gemini import analyze_feedback as gemini_analyze_feedback
@@ -11,6 +12,7 @@ from cfi.core.config import get_settings
 from cfi.db.models import AnalysisJob, AnalysisRun, CollectionRun, Feedback, Issue
 from cfi.db.session import get_db
 from cfi.schemas.operations import AnalysisOptions, CollectionStart, IssueCreate, IssueUpdate
+from cfi.services.action_approval import ApprovalError, decide_issue
 from cfi.services.analysis import analyze_validated_feedback
 from cfi.services.collection import ensure_tenant
 from cfi.services.quality import validate_pending_feedback
@@ -253,6 +255,33 @@ def list_issues(
         .order_by(Issue.created_at.desc())
         .all()
     )
+
+
+class IssueApprovalDecision(BaseModel):
+    approve: bool
+
+
+@router.post("/issues/{issue_id}/approval")
+def decide_issue_approval(
+    issue_id: str,
+    payload: IssueApprovalDecision,
+    principal: TenantPrincipal = Depends(get_tenant_principal),
+    db: Session = Depends(get_db),
+):
+    issue = db.query(Issue).filter_by(id=issue_id, tenant_id=principal.tenant_id).first()
+    if issue is None:
+        raise HTTPException(status_code=404, detail="Issue not found")
+    try:
+        decide_issue(db, issue, principal.role, principal.api_key_id or principal.role, payload.approve)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ApprovalError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    record_audit_event(db, principal.tenant_id, "issue.approval_decided", "issue", issue.id,
+                       {"approval_status": issue.approval_status})
+    db.commit()
+    db.refresh(issue)
+    return issue
 
 
 @router.patch("/issues/{issue_id}")
