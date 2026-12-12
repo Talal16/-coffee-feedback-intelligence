@@ -344,9 +344,16 @@ async def receive_webhook(request: Request, x_hub_signature_256: str | None = He
                     sender = str(message.get("from") or "")
                     team = team_svc.team_contact_for(db, tenant_id, sender)
                     if team is not None:
-                        reply = team_svc.handle_team_message(db, tenant_id, team, body, now)
-                        if reply:
-                            _send_team_reply(db, tenant_id, str(phone_number_id or ""), sender, reply)
+                        # Keep a stored row like any inbound, but never store a code-shaped text from an
+                        # unverified member. A duplicate Meta retry returns None and skips the team logic.
+                        stored_text = body
+                        if team.verified_at is None and team_svc.looks_like_code(body):
+                            stored_text = "[verification attempt]"
+                        row = svc.handle_inbound(db, tenant_id, sender, stored_text, message["id"], now)
+                        if row is not None:
+                            reply = team_svc.handle_team_message(db, tenant_id, team, body, now)
+                            if reply:
+                                _send_team_reply(db, tenant_id, str(phone_number_id or ""), sender, reply)
                     else:
                         svc.handle_inbound(db, tenant_id, sender, body, message["id"], now)
     db.commit()

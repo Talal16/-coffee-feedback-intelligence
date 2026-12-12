@@ -183,3 +183,9 @@ def test_owner_endpoints_for_codes_and_stop(monkeypatch):
         assert db.query(AuditEvent).filter_by(action="team_whatsapp.stopped").count() == 1
     finally:
         _close(db, engine)
+
+
+def test_only_six_digit_texts_count_as_codes_for_storage_redaction():
+    assert team.looks_like_code("123456") and team.looks_like_code(" 654321 ")
+    assert not team.looks_like_code("12345") and not team.looks_like_code("status?")
+    assert not team.looks_like_code("1234567")

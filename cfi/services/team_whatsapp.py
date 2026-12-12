@@ -73,6 +73,12 @@ def normalize(text: str) -> str:
     return (text or "").strip().lower()
 
 
+def looks_like_code(text: str) -> bool:
+    """True for a text that is only a 6-digit verification code, so it is not stored in plain text."""
+    value = (text or "").strip()
+    return len(value) == 6 and value.isdigit()
+
+
 def intent_for(text: str) -> str | None:
     return KEYWORDS.get(normalize(text))
 
