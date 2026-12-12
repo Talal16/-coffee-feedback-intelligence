@@ -24,7 +24,7 @@ from cfi.services.whatsapp_graph import GraphError, SendResult
 
 APP_SECRET = "test-app-secret"
 VERIFY = "test-verify-token"
-NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+NOW = datetime.now(timezone.utc)
 
 
 class FakeGraph:
