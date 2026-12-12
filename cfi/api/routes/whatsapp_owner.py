@@ -390,3 +390,39 @@ def stop_team_member(contact_id: str, principal: TenantPrincipal = Depends(get_t
     team_svc.stop_member(db, principal.tenant_id, contact, actor=principal.role)
     db.commit()
     return {"id": contact.id, "team_active": False}
+
+
+# --- Team write requests (listed by admins, decided only by the owner; nothing is executed) ---
+
+class TeamRequestDecision(BaseModel):
+    approve: bool
+
+
+def _request_view(row) -> dict:
+    return {"id": row.id, "contact_id": row.contact_id, "body": row.body, "status": row.status,
+            "decided_by": row.decided_by, "created_at": row.created_at.isoformat() if row.created_at else None}
+
+
+@router.get("/team-requests")
+def list_team_requests(principal: TenantPrincipal = Depends(get_tenant_principal),
+                       db: Session = Depends(get_db)):
+    from cfi.db.models import WhatsAppTeamRequest
+    if ROLE_RANK.get(principal.role, -1) < ROLE_RANK["admin"]:
+        raise HTTPException(status_code=403, detail="Admin role required")
+    rows = (db.query(WhatsAppTeamRequest).filter_by(tenant_id=principal.tenant_id)
+            .order_by(WhatsAppTeamRequest.created_at.desc()).limit(100).all())
+    return {"items": [_request_view(r) for r in rows]}
+
+
+@router.post("/team-requests/{request_id}/decision")
+def decide_team_request(request_id: str, payload: TeamRequestDecision,
+                        principal: TenantPrincipal = Depends(get_tenant_principal),
+                        db: Session = Depends(get_db)):
+    try:
+        row = team_svc.decide_write_request(db, principal.tenant_id, request_id, payload.approve,
+                                            actor_role=principal.role, actor=principal.role)
+    except team_svc.RequestError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.http_status, detail=exc.code) from exc
+    db.commit()
+    return _request_view(row)

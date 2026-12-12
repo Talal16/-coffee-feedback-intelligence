@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -206,7 +207,77 @@ def handle_team_message(db: Session, tenant_id: str, contact: WhatsAppContact, t
     if not within_cap(contact, now):
         record_audit_event(db, tenant_id, "team_whatsapp.rate_limited", "whatsapp_contact", contact.id, {})
         return None
+    if contact.team_active:
+        request_body = _request_body(text)
+        if request_body is not None:
+            if (contact.team_role or "viewer") not in WRITE_ROLES:
+                return DENIED_TEXT
+            if not request_body:
+                return HELP_TEXT
+            create_write_request(db, tenant_id, contact, request_body, now)
+            return REQUEST_SAVED_TEXT
     reply = reply_for(db, tenant_id, contact, text)
     record_audit_event(db, tenant_id, "team_whatsapp.answered", "whatsapp_contact", contact.id,
                        {"intent": intent_for(text) or "unknown"})
     return reply
+
+
+# --- Write requests: data only, decided by the owner, never executed here --------------
+
+REQUEST_PREFIXES = ("request ", "طلب ")
+WRITE_ROLES = {"analyst", "admin", "owner"}
+MAX_REQUEST_CHARS = 500
+REQUEST_SAVED_TEXT = (
+    "Request saved for the owner to approve. Nothing runs until then.\n"
+    "تم حفظ الطلب لموافقة المالك. لن يُنفَّذ شيء قبل ذلك."
+)
+
+
+class RequestError(Exception):
+    def __init__(self, code: str, http_status: int):
+        super().__init__(code)
+        self.code = code
+        self.http_status = http_status
+
+
+def _request_body(text: str) -> str | None:
+    """Return the request text if the message starts with a request prefix, else None."""
+    raw = (text or "").strip()
+    lowered = raw.lower()
+    for prefix in REQUEST_PREFIXES:
+        if lowered.startswith(prefix):
+            return raw[len(prefix):].strip()[:MAX_REQUEST_CHARS]
+    return None
+
+
+def create_write_request(db: Session, tenant_id: str, contact: WhatsAppContact, body: str,
+                         now: datetime | None = None):
+    from cfi.db.models import WhatsAppTeamRequest
+    now = now or datetime.now(timezone.utc)
+    row = WhatsAppTeamRequest(id=str(uuid4()), tenant_id=tenant_id, contact_id=contact.id,
+                              body=body, status="pending", created_at=now)
+    db.add(row)
+    db.flush()
+    record_audit_event(db, tenant_id, "team_whatsapp.request_created", "whatsapp_team_request", row.id,
+                       {"chars": len(body)})
+    return row
+
+
+def decide_write_request(db: Session, tenant_id: str, request_id: str, approve: bool, actor_role: str,
+                         actor: str, now: datetime | None = None):
+    """Owner decision. Conditional update so a request can be decided once. Approval runs nothing."""
+    from cfi.db.models import WhatsAppTeamRequest
+    if actor_role != "owner":
+        raise RequestError("owner_role_required", 403)
+    now = now or datetime.now(timezone.utc)
+    moved = db.query(WhatsAppTeamRequest).filter(
+        WhatsAppTeamRequest.id == request_id, WhatsAppTeamRequest.tenant_id == tenant_id,
+        WhatsAppTeamRequest.status == "pending",
+    ).update({"status": "approved" if approve else "rejected", "decided_by": actor, "decided_at": now},
+             synchronize_session=False)
+    if moved != 1:
+        exists = db.query(WhatsAppTeamRequest.id).filter_by(id=request_id, tenant_id=tenant_id).first()
+        raise RequestError("already_decided" if exists else "request_not_found", 409 if exists else 404)
+    record_audit_event(db, tenant_id, "team_whatsapp.request_decided", "whatsapp_team_request", request_id,
+                       {"approved": approve, "actor": actor})
+    return db.query(WhatsAppTeamRequest).filter_by(id=request_id, tenant_id=tenant_id).one()
