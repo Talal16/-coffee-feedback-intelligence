@@ -11,10 +11,21 @@ from cfi.api.dependencies import ROLE_RANK, TenantPrincipal, get_tenant_principa
 from cfi.core.config import get_settings
 from cfi.db.models import WhatsAppContact, WhatsAppMessage, WhatsAppRule, WhatsAppTemplate
 from cfi.db.session import get_db
-from cfi.services import whatsapp_graph, whatsapp_owner as svc
+from cfi.services import team_whatsapp as team_svc, whatsapp_graph, whatsapp_owner as svc
+from cfi.services.audit import record_audit_event
 from cfi.services.connectors.whatsapp_cloud import verify_signature
 
 router = APIRouter(prefix="/whatsapp", tags=["whatsapp-owner"])
+
+
+def _send_team_reply(db: Session, tenant_id: str, phone_number_id: str, sender: str, reply: str) -> None:
+    """Send a fixed-text answer to a verified team member. Failures are audited, never raised to Meta."""
+    import httpx
+    try:
+        whatsapp_graph.get_graph_client().send_text(phone_number_id, sender.lstrip("+"), reply)
+        record_audit_event(db, tenant_id, "team_whatsapp.reply_sent", "whatsapp_channel", tenant_id, {})
+    except (whatsapp_graph.GraphError, httpx.HTTPError):
+        record_audit_event(db, tenant_id, "team_whatsapp.reply_failed", "whatsapp_channel", tenant_id, {})
 
 
 def _admin(principal: TenantPrincipal) -> None:
@@ -330,6 +341,52 @@ async def receive_webhook(request: Request, x_hub_signature_256: str | None = He
                     continue
                 body = (message.get("text") or {}).get("body")
                 if isinstance(message.get("id"), str) and isinstance(body, str):
-                    svc.handle_inbound(db, tenant_id, str(message.get("from") or ""), body, message["id"], now)
+                    sender = str(message.get("from") or "")
+                    team = team_svc.team_contact_for(db, tenant_id, sender)
+                    if team is not None:
+                        # Keep a stored row like any inbound, but never store a code-shaped text from an
+                        # unverified member. A duplicate Meta retry returns None and skips the team logic.
+                        stored_text = body
+                        if team.verified_at is None and team_svc.looks_like_code(body):
+                            stored_text = "[verification attempt]"
+                        row = svc.handle_inbound(db, tenant_id, sender, stored_text, message["id"], now)
+                        if row is not None:
+                            reply = team_svc.handle_team_message(db, tenant_id, team, body, now)
+                            if reply:
+                                _send_team_reply(db, tenant_id, str(phone_number_id or ""), sender, reply)
+                    else:
+                        svc.handle_inbound(db, tenant_id, sender, body, message["id"], now)
     db.commit()
     return {"received": True}
+
+
+# --- Team security (owner issues codes; admins can stop a member) -----------------------
+
+def _team_contact(db: Session, tenant_id: str, contact_id: str) -> WhatsAppContact:
+    contact = db.query(WhatsAppContact).filter_by(id=contact_id, tenant_id=tenant_id, kind="team").one_or_none()
+    if contact is None:
+        raise HTTPException(status_code=404, detail="Team member not found")
+    return contact
+
+
+@router.post("/team/{contact_id}/verification-code")
+def issue_team_code(contact_id: str, principal: TenantPrincipal = Depends(get_tenant_principal),
+                    db: Session = Depends(get_db)):
+    if principal.role != "owner":
+        raise HTTPException(status_code=403, detail="Owner role required")
+    contact = _team_contact(db, principal.tenant_id, contact_id)
+    code = team_svc.issue_code(db, principal.tenant_id, contact, actor=principal.role)
+    db.commit()
+    # Shown once to the owner, who passes it to the team member. Never stored in plain text.
+    return {"code": code, "expires_in_minutes": int(team_svc.CODE_TTL.total_seconds() // 60)}
+
+
+@router.post("/team/{contact_id}/stop")
+def stop_team_member(contact_id: str, principal: TenantPrincipal = Depends(get_tenant_principal),
+                     db: Session = Depends(get_db)):
+    if ROLE_RANK.get(principal.role, -1) < ROLE_RANK["admin"]:
+        raise HTTPException(status_code=403, detail="Admin role required")
+    contact = _team_contact(db, principal.tenant_id, contact_id)
+    team_svc.stop_member(db, principal.tenant_id, contact, actor=principal.role)
+    db.commit()
+    return {"id": contact.id, "team_active": False}

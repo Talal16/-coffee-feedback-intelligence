@@ -4,6 +4,7 @@ from decimal import Decimal
 from sqlalchemy import (
     Boolean, DateTime, Float, ForeignKey, Index, Integer, JSON, Numeric, String, Text, UniqueConstraint,
 )
+from sqlalchemy import true as sa_true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from cfi.db.base import Base
@@ -440,6 +441,14 @@ class WhatsAppContact(Base):
     display_name: Mapped[str] = mapped_column(String(120), default="")
     kind: Mapped[str] = mapped_column(String(20))  # team | customer
     team_role: Mapped[str | None] = mapped_column(String(20), nullable=True)  # viewer|analyst|admin|owner
+    # Team security: first-contact verification (code stored only as an HMAC), hourly cap, one-tap stop.
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    verify_code_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    verify_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    verify_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    team_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
+    hour_window_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    hour_window_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     opt_in_status: Mapped[str] = mapped_column(String(20), default="none")  # none | opted_in | opted_out
     opt_in_source: Mapped[str] = mapped_column(String(120), default="")
     opt_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
