@@ -1,35 +1,66 @@
-# Coffee Feedback Intelligence
+<p align="center">
+  <img src="docs/brand/lockup.svg" alt="Rafiq — Coffee Feedback Intelligence" width="420">
+</p>
 
-**Feedback Intelligence for Every Business**
+# Rafiq · Coffee Feedback Intelligence
 
-Turn feedback into evidence-backed action: **Feedback → Intelligence → Action → Improvement**.
+**Feedback Intelligence for Every Business.** Turn feedback into evidence-backed action:
+**Feedback → Intelligence → Action → Improvement.**
+
+رفيق يحوّل آراء عملائك إلى قرارات واضحة وتحسينات تقدر تقيسها.
 
 CFI starts with cafés and is designed for restaurants, retail, education, clinics, hospitality, e-commerce, and service businesses.
 
-**Initiated and led by Talal Ibrahim** — [LinkedIn](https://www.linkedin.com/in/talal-eljazwy) · [Instagram](https://www.instagram.com/talal_elgzwy)
+Rafiq (رفيق, "companion") is the assistant name for CFI. Full brand rules: [docs/brand/README.md](docs/brand/README.md).
+
+## What Rafiq does
+
+| | Expression | When you see it |
+| --- | --- | --- |
+| <img src="docs/brand/2a-ra-eyes.svg" width="40" alt=""> | default | Rafiq is ready to answer questions about your feedback |
+| <img src="docs/brand/e-thinking.svg" width="40" alt=""> | thinking | Rafiq is working on an answer |
+| <img src="docs/brand/e-happy.svg" width="40" alt=""> | happy | A check passed |
+| <img src="docs/brand/e-celebrate.svg" width="40" alt=""> | celebrate | A verified improvement, and only when the owner's own target was met |
+| <img src="docs/brand/e-alert.svg" width="40" alt=""> | alert | Something needs your approval or attention |
+| <img src="docs/brand/e-away.svg" width="40" alt=""> | away | Nothing to show right now |
+
+- Collects feedback only from sources the owner authorizes.
+- Validates and de-duplicates records without inventing missing values.
+- Writes findings that link to the evidence behind them.
+- Keeps every external action behind human approval.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Authorized sources<br/>QR, API, imports, connectors] --> B[Collection]
+  B --> C[Quality checks<br/>validate, de-duplicate, quarantine]
+  C --> D[Analysis<br/>evidence-linked findings]
+  D --> E[Owner decides<br/>actions and approvals]
+  E --> F[Measured outcome<br/>compared to your target]
+  F -. feedback loop .-> A
+```
+
+Collection, quality, and analysis are strictly separate. Customer content is untrusted input and is never treated as instructions.
 
 ## Principles
-- Collection, quality validation, and analysis are strictly separate.
 - Preserve raw records, provenance, source IDs, timestamps, and permissions.
 - Never fabricate feedback or metrics.
 - Tenant isolation and customer-owned data by default.
 - Optional provider-independent AI, asynchronous and cost-governed.
-- Human approval for external/destructive actions.
-- Customer content is untrusted input, never agent instructions.
+- Human approval for external and destructive actions.
 
-## Structure
-See [Context Index](docs/CONTEXT_INDEX.md) for focused agent context, [Product](docs/PRODUCT.md), [Architecture](docs/architecture/OVERVIEW.md), and [Roadmap](docs/ROADMAP.md). API scaffold is in `apps/api`; product features are not shipped until implemented and tested.
+## Get started
+- **Business owners:** start with [START_HERE.md](START_HERE.md). It is written for you, in Arabic and English.
+- **Agents and analysts:** begin with [Context Index](docs/CONTEXT_INDEX.md), then [Product](docs/PRODUCT.md), [Architecture](docs/architecture/OVERVIEW.md), and [Roadmap](docs/ROADMAP.md).
+- **Developers:** see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for setup, local apps, Docker, and tests.
+- **Progress:** [implementation status](docs/IMPLEMENTATION_STATUS.md) lists only what is shipped and tested. A documented feature is not a shipped feature. The [sprint board](docs/demo/sprint-board.html) is open through a local HTTP server, with its [sprint plan](docs/demo/SPRINT_PLAN.md).
 
-Project progress: open [Sprint Board](docs/demo/sprint-board.html) through a local HTTP server and see its [sprint plan and acceptance rules](docs/demo/SPRINT_PLAN.md). When a business owner asks Codex to configure a CFI tenant, use the [CFI Business Analyst skill](.agents/skills/cfi-business-analyst/SKILL.md).
+## Deployment
+Railway is the preferred managed path: see [Railway deployment](docs/operations/RAILWAY.md) and the [Railway Deployment Agent](docs/agents/RAILWAY_DEPLOYMENT_AGENT.md), including the owner referral onboarding. Also available: [Docker guide](docs/operations/DOCKER.md), [API reference](docs/API.md), [Python SDK](sdk/python/README.md), and [Backup/Restore runbook](docs/operations/BACKUP_RESTORE.md).
 
-## Development
-Python 3.12+: create a virtual environment, `pip install -e '.[dev]'`, then `uvicorn apps.api.main:app --reload` and `pytest`.
-
-## Local apps and Docker
-
-Dashboard: `cd apps/dashboard && npm install && npm run dev` (port 5173). Customer portal: `cd apps/customer-portal && npm install && npm run dev` (port 5174). Configure `.env` from `.env.example`; never commit real keys.
-
-Docker evaluation stack: `docker compose -f deployment/docker/docker-compose.yml --env-file .env up --build`. See [Railway deployment](docs/operations/RAILWAY.md) and the [Railway Deployment Agent](docs/agents/RAILWAY_DEPLOYMENT_AGENT.md) for the managed full-stack deployment (including the owner referral onboarding); [Docker guide](docs/operations/DOCKER.md), [API reference](docs/API.md), [Python SDK](sdk/python/README.md), [Backup/Restore runbook](docs/operations/BACKUP_RESTORE.md), and [implementation status](docs/IMPLEMENTATION_STATUS.md).
+## Creator
+Initiated and led by **Talal Ibrahim**: [LinkedIn](https://www.linkedin.com/in/talal-eljazwy) · [Instagram](https://www.instagram.com/talal_elgzwy). See [Creator](docs/CREATOR.md) and [Contact](docs/CONTACT.md).
 
 ## Attribution
-Every deployment must visibly display **Powered by Coffee Feedback Intelligence**. See [Branding](docs/BRANDING.md), [Creator](docs/CREATOR.md), and [License](LICENSE).
+Every deployment must visibly display **Powered by Coffee Feedback Intelligence**. See [Branding](docs/BRANDING.md) and [License](LICENSE).

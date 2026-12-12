@@ -47,3 +47,13 @@ Planning baseline only; an item is shipped only after code, tests, security revi
 - E39 credential vault/broker; E40 agent approval policy; E41 backup/restore — PostgreSQL custom-format backup and guarded restore scripts with checksum/archive validation delivered; encryption, off-site retention, scheduling and restore drills pending. E42 observability/audit/cost — append-only audit and opt-in aggregate Prometheus metrics/readiness queue counts delivered; dashboards, alerting, token/currency metering and independent security review pending.
 
 Each epic requires user stories, acceptance criteria, migration/rollback plan, tenant tests, failure/retry tests, docs, proportional security review, and completion evidence.
+
+## Recommendations / Next steps
+
+- **Call analytics (Call analytics)** — Status: approved by Talal; waiting for more research on the phone systems Egyptian businesses use.
+  - Idea: a `call_recordings` connector with three intake paths: manual upload; webhook from Twilio, Telnyx or Aircall; or a folder/FTP drop for 3CX or Asterisk.
+  - Transcription through a provider the business chooses: Deepgram, Speechmatics or ElevenLabs, or Cohere Transcribe Arabic running on the business's own machine.
+  - Redact sensitive data from transcripts, delete audio after a set period, and require customer consent to recording.
+  - Analyze complaints and calls that ended abruptly.
+  - ElevenAgents through MCP as a future option.
+  - Research still needed: Egyptian phone systems such as Maqsam, and transcription accuracy on Egyptian Arabic.
