@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.db.models import ActionTask, Issue
 from cfi.db.session import get_db
+from cfi.services.action_measurement import measure_branch
 from cfi.services.action_tasks import ActionTaskError, mark_done, split_action, verify
 from cfi.services.audit import record_audit_event
 
@@ -49,6 +50,17 @@ def split_issue(issue_id: str, payload: SplitRequest,
                        {"tasks": len(rows)})
     db.commit()
     return {"created": len(rows), "tasks": [_task_out(r) for r in rows]}
+
+
+@router.get("/issues/{issue_id}/measurement")
+def measure_issue(issue_id: str, branch_id: str = Query(min_length=1, max_length=100),
+                  window_days: int = Query(default=14, ge=1, le=90),
+                  principal: TenantPrincipal = Depends(get_tenant_principal),
+                  db: Session = Depends(get_db)):
+    issue = db.query(Issue).filter_by(id=issue_id, tenant_id=principal.tenant_id).first()
+    if issue is None:
+        raise HTTPException(status_code=404, detail="Issue not found")
+    return measure_branch(db, principal.tenant_id, issue.id, branch_id, window_days)
 
 
 @router.get("/action-tasks")
