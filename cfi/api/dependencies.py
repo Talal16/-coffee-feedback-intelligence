@@ -54,6 +54,7 @@ def _authorize_request(principal: TenantPrincipal, request: Request | None) -> N
         or path.startswith("/api/v1/webhooks/deliveries")
         or path.startswith("/api/v1/connectors")
         or path.startswith("/api/v1/settings")
+        or path.startswith("/api/v1/branding")
         or (path.startswith("/api/v1/catalog") and method in {"POST", "PATCH", "PUT", "DELETE"})
     )
     if admin_only and role_rank < ROLE_RANK["admin"]:

@@ -27,6 +27,7 @@ from cfi.api.routes.actions import router as actions_router
 from cfi.api.routes.privacy import router as privacy_router
 from cfi.api.routes.webhooks import router as webhooks_router
 from cfi.api.routes.qr import router as qr_router
+from cfi.api.routes.branding import router as branding_router
 from cfi.core.bootstrap import create_schema
 from cfi.core.config import get_settings
 
@@ -87,6 +88,7 @@ app.include_router(webhooks_router, prefix="/api/v1")
 app.include_router(outbound_webhooks_router, prefix="/api/v1")
 app.include_router(jobs_router, prefix="/api/v1")
 app.include_router(qr_router, prefix="/api/v1")
+app.include_router(branding_router, prefix="/api/v1")
 app.include_router(analyst_router, prefix="/api/v1")
 app.include_router(actions_router, prefix="/api/v1")
 app.include_router(action_tasks_router, prefix="/api/v1")

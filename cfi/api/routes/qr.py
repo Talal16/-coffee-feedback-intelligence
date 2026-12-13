@@ -2,12 +2,14 @@ from io import BytesIO
 from uuid import uuid4
 import qrcode
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.core.config import get_settings
-from cfi.db.models import QRTarget, BusinessBranch, BusinessProduct
+from cfi.api.routes.branding import logo_response
+from cfi.db.models import QRTarget, BusinessBranch, BusinessProduct, Tenant
+from cfi.services import branding
 from cfi.db.session import get_db
 from cfi.services.collection import collect_feedback_batch
 from cfi.services.rate_limit import consume_public_rate_limit
@@ -48,14 +50,62 @@ def create_qr_target(payload: QRCreate, principal: TenantPrincipal = Depends(get
             "qr_image_url": f"/api/v1/qr/targets/{target.id}/image"}
 
 
+def _portal_url(target: QRTarget) -> str:
+    return get_settings().cfi_customer_portal_base_url.rstrip("/") + f"/q/{target.token}"
+
+
+@router.get("/qr/targets")
+def list_qr_targets(principal: TenantPrincipal = Depends(get_tenant_principal),
+                    db: Session = Depends(get_db)):
+    rows = (db.query(QRTarget).filter_by(tenant_id=principal.tenant_id, active=True)
+            .order_by(QRTarget.created_at.asc()).all())
+    return {"items": [{"id": t.id, "label": t.label, "branch_id": t.branch_id, "product_id": t.product_id,
+                       "feedback_url": _portal_url(t)} for t in rows]}
+
+
+@router.get("/qr/targets/{target_id}/poster")
+def qr_poster(target_id: str, format: str = "pdf", size: str = "a4",
+              principal: TenantPrincipal = Depends(get_tenant_principal), db: Session = Depends(get_db)):
+    """Printable poster (PDF, A4/A5) or a PNG for sharing online. Business logo, QR, Rafiq attribution."""
+    target = db.query(QRTarget).filter_by(id=target_id, tenant_id=principal.tenant_id).first()
+    if target is None:
+        raise HTTPException(status_code=404, detail="QR target not found")
+    if format not in ("pdf", "png") or size not in branding.SIZES:
+        raise HTTPException(status_code=422, detail="Use format pdf|png and size a4|a5|share")
+    raster = branding.get_logo(db, principal.tenant_id, branding.LOGO_RASTER)
+    data, media_type = branding.poster_bytes(_portal_url(target), raster.data if raster else None, size, format)
+    filename = f"rafiq-qr-poster-{size}.{format}"
+    return Response(content=data, media_type=media_type,
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+@router.get("/public/qr/{token}/branding")
+def public_branding(token: str, db: Session = Depends(get_db)):
+    """What the customer portal shows at the top: the business name and whether a logo exists."""
+    target = db.query(QRTarget).filter_by(token=token, active=True).first()
+    if target is None:
+        raise HTTPException(status_code=404, detail="Feedback QR is unavailable")
+    tenant = db.get(Tenant, target.tenant_id)
+    return {"business_name": tenant.name if tenant else "",
+            "has_logo": branding.get_logo(db, target.tenant_id) is not None}
+
+
+@router.get("/public/qr/{token}/logo")
+def public_logo(token: str, db: Session = Depends(get_db)):
+    target = db.query(QRTarget).filter_by(token=token, active=True).first()
+    row = branding.get_logo(db, target.tenant_id) if target else None
+    if row is None:
+        raise HTTPException(status_code=404, detail="No logo")
+    return logo_response(row)
+
+
 @router.get("/qr/targets/{target_id}/image")
 def qr_image(target_id: str, principal: TenantPrincipal = Depends(get_tenant_principal),
              db: Session = Depends(get_db)):
     target = db.query(QRTarget).filter_by(id=target_id, tenant_id=principal.tenant_id).first()
     if target is None:
         raise HTTPException(status_code=404, detail="QR target not found")
-    portal_url = get_settings().cfi_customer_portal_base_url.rstrip("/") + f"/q/{target.token}"
-    image = qrcode.make(portal_url)
+    image = qrcode.make(_portal_url(target))
     output = BytesIO(); image.save(output, format="PNG"); output.seek(0)
     return StreamingResponse(output, media_type="image/png")
 
