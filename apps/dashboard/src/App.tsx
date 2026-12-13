@@ -13,6 +13,7 @@ import { AcceptInvite, InvitesPanel } from "./InvitesPanel";
 import { WhatsAppPanel } from "./WhatsAppPanel";
 import { BrandingPanel } from "./BrandingPanel";
 import { CustomersPanel } from "./CustomersPanel";
+import { ActionLoopPanel } from "./ActionLoopPanel";
 import { RafiqMark } from "./brand";
 const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
 const RAILWAY_REFERRAL_URL = import.meta.env.VITE_RAILWAY_REFERRAL_URL || "https://railway.com?referralCode=CSli_G";
@@ -510,6 +511,8 @@ export default function App() {
         </div>
         {issues.length===0?<div className="empty"><CheckCircle2 size={24}/><b>{tr(lang,"No actions recorded")}</b><p>{tr(lang,"When an issue is identified, create an action above and assign an owner to track improvement.")}</p></div>:issues.map(x=><div className="feedback-row" key={x.id}><div className="feedback-body"><b>{x.title}</b><small>{tr(lang,`${x.priority} priority`)} · {x.owner||tr(lang,"Unassigned")} · {x.id}</small></div><span className="pill">{tr(lang,x.status)}</span><button className="text-button" onClick={()=>updateIssueStatus(x)}>{x.status==="resolved"?tr(lang,"Reopen"):tr(lang,"Mark resolved")}</button></div>)}
       </section>}
+
+      {tab==="actions" && <ActionLoopPanel api={API} lang={lang} request={authFetch} role={role} branches={branches} />}
 
       {tab==="sources" && <>
         <section className="panel">
