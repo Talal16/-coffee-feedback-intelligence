@@ -564,3 +564,56 @@ class TenantBrandAsset(Base):
     size_bytes: Mapped[int] = mapped_column(Integer)
     updated_by: Mapped[str] = mapped_column(String(160), default="")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class PortalCustomer(Base):
+    """A customer who chose to register in the portal. Stored only with explicit consent; token kept as a hash."""
+
+    __tablename__ = "portal_customers"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    display_name: Mapped[str] = mapped_column(String(120))
+    phone_e164: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    consent_store: Mapped[bool] = mapped_column(Boolean)
+    consent_contact: Mapped[bool] = mapped_column(Boolean)
+    consent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    whatsapp_contact_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class FeedbackCase(Base):
+    """Customer-followable status of one portal feedback: received -> in_progress -> resolved."""
+
+    __tablename__ = "feedback_cases"
+    __table_args__ = (
+        Index("ix_feedback_cases_tenant_created", "tenant_id", "created_at"),
+        Index("ix_feedback_cases_customer", "portal_customer_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
+    feedback_id: Mapped[str] = mapped_column(String(36), unique=True)
+    qr_target_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    portal_customer_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    receipt_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    status: Mapped[str] = mapped_column(String(20), default="received")
+    status_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class FeedbackAttachment(Base):
+    """A customer photo, re-encoded as JPEG without metadata (no EXIF location)."""
+
+    __tablename__ = "feedback_attachments"
+    __table_args__ = (Index("ix_feedback_attachments_case", "tenant_id", "case_id"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
+    case_id: Mapped[str] = mapped_column(String(36))
+    content_type: Mapped[str] = mapped_column(String(40))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

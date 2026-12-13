@@ -29,5 +29,14 @@ for (const [name, html] of Object.entries(parts)) {
   await page.setContent(`<html><body style="margin:0;background:transparent"><div id="x" style="display:inline-block">${html}</div></body></html>`);
   await page.locator("#x").screenshot({ path: join(out, name), omitBackground: true });
 }
+// PWA icons for the customer portal (plain and maskable with a safe-zone margin).
+const icons = join(root, "apps", "customer-portal", "public", "icons");
+const iconPage = await browser.newPage({ deviceScaleFactor: 1 });
+for (const [name, size, pad] of [["icon-192.png", 192, 0], ["icon-512.png", 512, 0], ["maskable-512.png", 512, 0.12]]) {
+  const inner = Math.round(size * (1 - 2 * pad));
+  await iconPage.setViewportSize({ width: size, height: size });
+  await iconPage.setContent(`<html><body style="margin:0;background:#0F5E5A;display:grid;place-items:center;width:${size}px;height:${size}px">${mark.replace("<svg ", `<svg width="${inner}" height="${inner}" `)}</body></html>`);
+  await iconPage.screenshot({ path: join(icons, name), clip: { x: 0, y: 0, width: size, height: size } });
+}
 await browser.close();
 console.log("poster assets written to", out);
