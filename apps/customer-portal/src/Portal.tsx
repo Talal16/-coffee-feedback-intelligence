@@ -134,18 +134,22 @@ export default function Portal() {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   }, [lang]);
 
-  useEffect(() => {
-    if (!token) return;
-    fetch(`${API}/public/qr/${encodeURIComponent(token)}/branding`)
-      .then(async (r) => {
-        if (r.status === 404) { setUnavailable(true); return; }
-        if (!r.ok) return;
-        const data: Branding = await r.json();
-        setBranding(data);
-        setSaved(store.get<Saved | null>(`rafiq:${data.business_key}:customer`, null));
-      })
-      .catch(() => undefined);
-  }, [token]);
+  // Branding also gives the business key that scopes this device's receipts and customer token.
+  async function loadBranding(): Promise<Branding | null> {
+    try {
+      const r = await fetch(`${API}/public/qr/${encodeURIComponent(token)}/branding`);
+      if (r.status === 404) { setUnavailable(true); return null; }
+      if (!r.ok) return null;
+      const data: Branding = await r.json();
+      setBranding(data);
+      setSaved(store.get<Saved | null>(`rafiq:${data.business_key}:customer`, null));
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  useEffect(() => { if (token) void loadBranding(); }, [token]);
 
   useEffect(() => {
     if (!photo) { setPreview(""); return; }
@@ -183,7 +187,12 @@ export default function Portal() {
       const response = await post("/feedback", { rating, text, customer_token: saved?.token });
       if (!response.ok) throw new Error(T.submitFailed);
       const result = await response.json();
-      if (key && result.receipt) store.set(`rafiq:${key}:receipts`, [{ case_id: result.case_id, receipt: result.receipt }, ...receipts()].slice(0, 100));
+      // If the customer was faster than the branding request, resolve the business key now so the receipt is kept.
+      const bizKey = key || (await loadBranding())?.business_key || "";
+      if (bizKey && result.receipt) {
+        const prior = store.get<{ case_id: string; receipt: string }[]>(`rafiq:${bizKey}:receipts`, []);
+        store.set(`rafiq:${bizKey}:receipts`, [{ case_id: result.case_id, receipt: result.receipt }, ...prior].slice(0, 100));
+      }
       if (photo && result.case_id) {
         const form = new FormData();
         form.append("file", photo);
