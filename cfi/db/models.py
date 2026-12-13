@@ -602,6 +602,26 @@ class FeedbackCase(Base):
     status: Mapped[str] = mapped_column(String(20), default="received")
     status_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    # The improvement (Issue) this complaint led to, and when the customer was told it was fixed.
+    issue_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    fixed_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class FeedbackMessage(Base):
+    """One message in a feedback thread. Customer bodies are untrusted data, shown as text only."""
+
+    __tablename__ = "feedback_messages"
+    __table_args__ = (Index("ix_feedback_messages_case", "tenant_id", "case_id", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
+    case_id: Mapped[str] = mapped_column(String(36))
+    author: Mapped[str] = mapped_column(String(20))  # customer | staff | rafiq
+    author_label: Mapped[str] = mapped_column(String(80), default="")
+    body: Mapped[str] = mapped_column(Text)
+    whatsapp_message_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    whatsapp_note: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
 class FeedbackAttachment(Base):

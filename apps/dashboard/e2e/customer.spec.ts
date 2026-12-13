@@ -87,3 +87,50 @@ test("owner sees customer cases and changes status in the dashboard", async ({ p
   const cases = (await (await request.get(`${API}/customer-care/cases`, { headers: auth })).json()).items;
   expect(cases.find((c: { text: string }) => c.text === "Owner view check").status).toBe("in_progress");
 });
+
+test("owner replies in the thread and a resolved improvement tells the customer it was fixed", async ({ browser, request }) => {
+  const qr = await (await request.post(`${API}/qr/targets`, { headers: auth, data: { label: `Loop ${Date.now()}` } })).json();
+  const complaint = `Loop check ${Date.now()}`;
+
+  // Customer sends a complaint from the PWA (anonymous; the device keeps the receipt).
+  const customer = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await customer.goto(`${PORTAL}/q/${qr.token}?lang=ar`);
+  await customer.getByRole("button", { name: /^1 —/ }).click();
+  await customer.locator("#comment").fill(complaint);
+  await customer.getByRole("button", { name: "ابعت رأيك" }).click();
+  await expect(customer.getByRole("heading", { name: "شكراً ليك." })).toBeVisible();
+
+  // Owner replies from the dashboard and proposes an improvement from the case.
+  const owner = await browser.newPage({ baseURL: "http://localhost:5173" });
+  await owner.goto("/");
+  await owner.locator('input[type="password"]').first().fill(KEY);
+  await owner.getByRole("button", { name: /^(Customers|العملاء)$/ }).first().click();
+  const row = owner.getByTestId("case-row").filter({ hasText: complaint });
+  await row.getByRole("button", { name: /Conversation|المحادثة/ }).click();
+  await row.getByRole("textbox").fill("Sorry about that, we are checking the machine.");
+  await row.getByRole("button", { name: /^(Reply|رد)$/ }).click();
+  await expect(row.getByTestId("thread")).toContainText("Sorry about that");
+  await expect(row.getByTestId("thread")).toContainText(/anonymous|مجهول/); // no WhatsApp for anonymous
+  await row.getByRole("button", { name: /Create improvement|إنشاء تحسين/ }).click();
+  await expect(row).toContainText(/Linked to an improvement|مرتبطة بتحسين/);
+
+  // The owner approves the improvement and marks it resolved: the loop closes.
+  const cases = (await (await request.get(`${API}/customer-care/cases`, { headers: auth })).json()).items;
+  const issueId = cases.find((c: { text: string }) => c.text === complaint).issue_id;
+  expect((await request.post(`${API}/issues/${issueId}/approval`, { headers: auth, data: { approve: true } })).status()).toBe(200);
+  expect((await request.patch(`${API}/issues/${issueId}`, { headers: auth, data: { status: "resolved" } })).status()).toBe(200);
+
+  await customer.getByRole("button", { name: "تابع ملاحظاتي" }).click();
+  const card = customer.getByTestId("case").filter({ hasText: complaint });
+  await expect(card.getByTestId("message")).toHaveCount(2);
+  await expect(card).toContainText("Sorry about that");
+  await expect(card).toContainText("اتصلّحت، جرّب تاني وقولنا");
+  await expect(card.locator("ol.steps")).toHaveClass(/s-resolved/);
+
+  // The customer answers in the same thread.
+  await card.getByRole("button", { name: "رد" }).click();
+  await card.getByRole("textbox").fill("تمام، شكراً");
+  await card.getByRole("button", { name: "ابعت" }).click();
+  await expect(card.getByTestId("message")).toHaveCount(3);
+  await customer.screenshot({ path: path.join(OUT, "pwa-thread-ar.png"), fullPage: true });
+});
