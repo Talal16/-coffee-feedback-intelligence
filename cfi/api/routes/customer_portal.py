@@ -8,9 +8,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
-from cfi.db.models import Feedback, FeedbackAttachment, FeedbackCase, PortalCustomer, QRTarget
+from cfi.db.models import Feedback, FeedbackAttachment, FeedbackCase, Issue, PortalCustomer, QRTarget
 from cfi.db.session import get_db
 from cfi.services import customer_portal as portal
+from cfi.services import customer_thread as thread
+from cfi.services.audit import record_audit_event
 from cfi.services.rate_limit import consume_public_rate_limit
 
 public_router = APIRouter(prefix="/public/qr/{token}", tags=["customer-portal"])
@@ -53,6 +55,18 @@ class DeviceAuth(BaseModel):
     receipts: list[str] = Field(default_factory=list, max_length=100)
 
 
+class CustomerMessage(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+    receipt: str | None = Field(default=None, max_length=200)
+    customer_token: str | None = Field(default=None, max_length=200)
+
+
+def customer_case_view(db: Session, case: FeedbackCase) -> dict:
+    view = portal.case_view(db, case)
+    view["messages"] = [thread.message_view(m) for m in thread.messages(db, case)]
+    return view
+
+
 @public_router.post("/register", status_code=201)
 def register(token: str, payload: Registration, request: Request, db: Session = Depends(get_db)):
     target = _target(db, token)
@@ -78,7 +92,7 @@ def history(token: str, payload: DeviceAuth, request: Request, db: Session = Dep
     db.commit()
     return {"customer": {"name": customer.display_name, "consent_contact": customer.consent_contact}
             if customer else None,
-            "items": [portal.case_view(db, c) for c in cases]}
+            "items": [customer_case_view(db, c) for c in cases]}
 
 
 @public_router.post("/cases/{case_id}/photo", status_code=201)
@@ -97,6 +111,22 @@ async def add_photo(token: str, case_id: str, request: Request, file: UploadFile
         _raise(exc)
     db.commit()
     return {"id": row.id, "size_bytes": row.size_bytes}
+
+
+@public_router.post("/cases/{case_id}/messages", status_code=201)
+def customer_reply(token: str, case_id: str, payload: CustomerMessage, request: Request,
+                   db: Session = Depends(get_db)):
+    target = _target(db, token)
+    _limit(db, target, request, "portal-message", 10)
+    customer = portal.customer_for_token(db, target.tenant_id, payload.customer_token)
+    try:
+        case = portal.case_for_customer(db, target.tenant_id, case_id, customer, payload.receipt)
+        message = thread.customer_message(db, case, payload.body)
+    except (portal.PortalError, thread.ThreadError) as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.http_status, detail=exc.code)
+    db.commit()
+    return thread.message_view(message)
 
 
 @public_router.post("/forget")
@@ -131,6 +161,8 @@ def owner_case_view(db: Session, case: FeedbackCase) -> dict:
                 if case.portal_customer_id else None)
     view.update({
         "feedback_id": case.feedback_id,
+        "issue_id": case.issue_id,
+        "messages": [thread.message_view(m, include_delivery=True) for m in thread.messages(db, case)],
         "branch_id": fb.branch_id if fb else None,
         "photo_ids": [r.id for r in db.query(FeedbackAttachment.id)
                       .filter_by(tenant_id=case.tenant_id, case_id=case.id).all()],
@@ -169,3 +201,48 @@ def case_photo(case_id: str, photo_id: str, principal: TenantPrincipal = Depends
         raise HTTPException(status_code=404, detail="Photo not found")
     return Response(content=row.data, media_type=row.content_type,
                     headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
+
+
+class StaffReply(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+    send_whatsapp: bool = True
+
+
+@owner_router.post("/cases/{case_id}/messages", status_code=201)
+def staff_reply(case_id: str, payload: StaffReply, principal: TenantPrincipal = Depends(get_tenant_principal),
+                db: Session = Depends(get_db)):
+    """Owner or manager reply. Shows in the customer's app; WhatsApp only via opt-in, window and approval."""
+    case = _owner_case(db, principal.tenant_id, case_id)
+    try:
+        message = thread.staff_reply(db, case, payload.body, principal.role,
+                                     principal.api_key_id or principal.role, payload.send_whatsapp)
+    except thread.ThreadError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.http_status, detail=exc.code)
+    db.commit()
+    return thread.message_view(message, include_delivery=True)
+
+
+class ImprovementFromCase(BaseModel):
+    title: str = Field(min_length=3, max_length=240)
+
+
+@owner_router.post("/cases/{case_id}/improvement", status_code=201)
+def improvement_from_case(case_id: str, payload: ImprovementFromCase,
+                          principal: TenantPrincipal = Depends(get_tenant_principal),
+                          db: Session = Depends(get_db)):
+    """Propose an improvement action with this complaint as evidence. It still needs the owner's approval."""
+    from uuid import uuid4
+
+    case = _owner_case(db, principal.tenant_id, case_id)
+    if case.issue_id:
+        raise HTTPException(status_code=409, detail="Case already linked to an improvement")
+    issue = Issue(id=str(uuid4()), tenant_id=principal.tenant_id, title=payload.title,
+                  evidence_ids=[case.feedback_id])
+    db.add(issue)
+    db.flush()
+    thread.link_issue(db, case, issue)
+    record_audit_event(db, principal.tenant_id, "issue.created", "issue", issue.id,
+                       {"priority": issue.priority, "from_case": case.id})
+    db.commit()
+    return {"issue_id": issue.id, "approval_status": issue.approval_status, "case": owner_case_view(db, case)}

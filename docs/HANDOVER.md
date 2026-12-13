@@ -7,6 +7,17 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## Customer-facing loop (2026-12-13, customer session)
+
+Stacked PRs: #84 P1 owner branding + QR posters (`feat/customer-branding-poster`, migration `0025_tenant_branding`),
+#85 P2 customer PWA (`feat/customer-pwa`, `0026_customer_portal`), P3 thread + closing the loop
+(`feat/customer-thread`, `0027_feedback_threads`). Docs: `docs/product/QR_FEEDBACK.md`, `docs/product/CUSTOMER_PORTAL.md`.
+Evidence at the P3 head (local): pytest 327 passed / 17 skipped, ruff clean, alembic upgrade/downgrade on SQLite and
+Postgres with one head, attribution check passed, Playwright 13/13 via `scripts/run_e2e.py`.
+Risks / next: a registered customer is recognised per device (token in localStorage); cross-device sign-in would
+need a verified OTP. WhatsApp to customers outside 24h needs an approved template set in `whatsapp_case_template`.
+Postgres race tests need a database literally named `cfi_test` and were left to CI.
+
 ## 1. Mission and product boundary
 
 Coffee Feedback Intelligence (CFI) follows:

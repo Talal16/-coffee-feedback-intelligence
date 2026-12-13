@@ -26,3 +26,19 @@ logo (from Owner branding) and the Rafiq mark with «رفيق بيسمعك · Po
 - The service worker caches only the app shell; API responses are never cached.
 
 Tables: `portal_customers`, `feedback_cases`, `feedback_attachments` (migration `0026_customer_portal`).
+
+## Customer ↔ owner thread and closing the loop
+- Every case has one thread (`feedback_messages`: customer, staff or Rafiq). Owners and managers (admin) reply from
+  Dashboard → Customers → Conversation (`POST /api/v1/customer-care/cases/{id}/messages`). The reply shows in the PWA
+  at once; a first reply moves a new case to "working on it". Customers answer in the same thread with their receipt
+  or customer token (`POST /public/qr/{token}/cases/{id}/messages`).
+- **WhatsApp** goes only through the existing channel (`cfi.services.whatsapp_owner.request_message`): the customer's
+  own contact consent and opt-in, the 24-hour window, and the approval gate. Nothing is sent by the thread code: it
+  creates a `pending_approval` request that an owner/admin approves in the WhatsApp tab. Outside the window, an
+  owner-chosen approved template is used if the tenant setting `whatsapp_case_template` = `name:language` exists;
+  otherwise the reason is recorded (`not_sent:…`) and shown to the owner. Anonymous customers never get WhatsApp.
+- **Closing the loop:** "Create improvement" on a case proposes an Issue with that feedback as evidence (it still
+  needs the owner's approval, per the action approval rule). When an **approved** Issue moves to `resolved`/`closed`,
+  every case whose feedback is in its evidence is resolved and Rafiq posts «اتصلّحت، جرّب تاني وقولنا» once
+  (`fixed_notified_at`), in the app and through the WhatsApp gate. Hook: `customer_thread.notify_fixed`, called from
+  `PATCH /api/v1/issues/{id}`; other flows that complete an Issue can call the same function.

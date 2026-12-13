@@ -18,6 +18,7 @@ from cfi.services.collection import ensure_tenant
 from cfi.services.quality import validate_pending_feedback
 from cfi.services.jobs import enqueue_baseline_analysis
 from cfi.services.ai_governance import consume_ai_request
+from cfi.services import customer_thread
 from cfi.services.audit import record_audit_event
 
 router = APIRouter(tags=["operations"])
@@ -303,6 +304,9 @@ def update_issue(
         setattr(issue, key, value)
     record_audit_event(db, principal.tenant_id, "issue.updated", "issue", issue.id,
                        {"changed_fields": sorted(k for k in changes if k != "outcome_recorded_at")})
+    if changes.get("status") in customer_thread.DONE_STATUSES:
+        # Close the loop: tell the customers behind this improvement that it is fixed (app + gated WhatsApp).
+        customer_thread.notify_fixed(db, issue, principal.api_key_id or principal.role)
     db.commit()
     db.refresh(issue)
     return issue

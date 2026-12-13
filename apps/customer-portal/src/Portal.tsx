@@ -5,7 +5,8 @@ const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
 type Lang = "en" | "ar";
 type View = "rate" | "thanks" | "history" | "register";
 type Status = "received" | "in_progress" | "resolved";
-type Case = { id: string; status: Status; created_at: string; rating: number | null; text: string; photos: number };
+type Message = { id: string; author: "customer" | "staff" | "rafiq"; body: string; created_at: string };
+type Case = { id: string; status: Status; created_at: string; rating: number | null; text: string; photos: number; messages: Message[] };
 type Branding = { business_name: string; has_logo: boolean; business_key: string };
 type Saved = { token: string; name: string };
 
@@ -40,6 +41,8 @@ const TEXT = {
     historyEmpty: "No feedback on this device yet.", historyTitle: "Your feedback",
     photos: (n: number) => (n === 1 ? "1 photo" : `${n} photos`),
     statuses: { received: "Received", in_progress: "Working on it", resolved: "Resolved" } as Record<Status, string>,
+    you: "You", rafiq: "Rafiq", reply: "Reply", replyPlaceholder: "Write to the team...", replySend: "Send",
+    replyFailed: "We couldn't send your message. Please try again.",
     forget: "Delete my details", forgetConfirm: "Delete your name and contact details? Your feedback stays, without your name.",
     forgotten: "Your details were deleted.",
     unavailable: "This feedback code is not active. Please scan the code at the counter.",
@@ -73,6 +76,8 @@ const TEXT = {
     historyEmpty: "مفيش ملاحظات على الجهاز ده لسه.", historyTitle: "ملاحظاتك",
     photos: (n: number) => (n === 1 ? "صورة واحدة" : `${n} صور`),
     statuses: { received: "وصلتنا", in_progress: "بنشتغل عليها", resolved: "اتحلّت" } as Record<Status, string>,
+    you: "إنت", rafiq: "رفيق", reply: "رد", replyPlaceholder: "اكتب للفريق...", replySend: "ابعت",
+    replyFailed: "معرفناش نبعت رسالتك. جرّب تاني.",
     forget: "امسح بياناتي", forgetConfirm: "نمسح اسمك وبيانات التواصل؟ ملاحظاتك هتفضل من غير اسمك.",
     forgotten: "بياناتك اتمسحت.",
     unavailable: "الكود ده مش شغّال. من فضلك امسح الكود اللي عند الكاشير.",
@@ -124,6 +129,8 @@ export default function Portal() {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [cases, setCases] = useState<Case[]>([]);
+  const [replyOpen, setReplyOpen] = useState("");
+  const [replyText, setReplyText] = useState("");
   const [reg, setReg] = useState({ name: "", phone: "", email: "", store: false, contact: false });
   const T = TEXT[lang];
   const key = branding?.business_key ?? "";
@@ -134,18 +141,22 @@ export default function Portal() {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   }, [lang]);
 
-  useEffect(() => {
-    if (!token) return;
-    fetch(`${API}/public/qr/${encodeURIComponent(token)}/branding`)
-      .then(async (r) => {
-        if (r.status === 404) { setUnavailable(true); return; }
-        if (!r.ok) return;
-        const data: Branding = await r.json();
-        setBranding(data);
-        setSaved(store.get<Saved | null>(`rafiq:${data.business_key}:customer`, null));
-      })
-      .catch(() => undefined);
-  }, [token]);
+  // Branding also gives the business key that scopes this device's receipts and customer token.
+  async function loadBranding(): Promise<Branding | null> {
+    try {
+      const r = await fetch(`${API}/public/qr/${encodeURIComponent(token)}/branding`);
+      if (r.status === 404) { setUnavailable(true); return null; }
+      if (!r.ok) return null;
+      const data: Branding = await r.json();
+      setBranding(data);
+      setSaved(store.get<Saved | null>(`rafiq:${data.business_key}:customer`, null));
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  useEffect(() => { if (token) void loadBranding(); }, [token]);
 
   useEffect(() => {
     if (!photo) { setPreview(""); return; }
@@ -183,7 +194,12 @@ export default function Portal() {
       const response = await post("/feedback", { rating, text, customer_token: saved?.token });
       if (!response.ok) throw new Error(T.submitFailed);
       const result = await response.json();
-      if (key && result.receipt) store.set(`rafiq:${key}:receipts`, [{ case_id: result.case_id, receipt: result.receipt }, ...receipts()].slice(0, 100));
+      // If the customer was faster than the branding request, resolve the business key now so the receipt is kept.
+      const bizKey = key || (await loadBranding())?.business_key || "";
+      if (bizKey && result.receipt) {
+        const prior = store.get<{ case_id: string; receipt: string }[]>(`rafiq:${bizKey}:receipts`, []);
+        store.set(`rafiq:${bizKey}:receipts`, [{ case_id: result.case_id, receipt: result.receipt }, ...prior].slice(0, 100));
+      }
       if (photo && result.case_id) {
         const form = new FormData();
         form.append("file", photo);
@@ -221,6 +237,15 @@ export default function Portal() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function sendReply(c: Case) {
+    setError("");
+    const receipt = receipts().find((r) => r.case_id === c.id)?.receipt;
+    const r = await post(`/cases/${c.id}/messages`, { body: replyText.trim(), receipt, customer_token: saved?.token }).catch(() => null);
+    if (!r || !r.ok) { setError(T.replyFailed); return; }
+    setReplyText(""); setReplyOpen("");
+    void loadHistory();
   }
 
   async function forget() {
@@ -310,6 +335,16 @@ export default function Portal() {
               <ol className={`steps s-${c.status}`} aria-label={T.statuses[c.status]}>
                 {(["received", "in_progress", "resolved"] as Status[]).map((s) => <li key={s} className={["received", "in_progress", "resolved"].indexOf(s) <= ["received", "in_progress", "resolved"].indexOf(c.status) ? "done" : ""}>{T.statuses[s]}</li>)}
               </ol>
+              {c.messages.length > 0 && <div className="thread">
+                {c.messages.map((m) => <div key={m.id} className={`bubble ${m.author}`} data-testid="message">
+                  <small>{m.author === "customer" ? T.you : m.author === "rafiq" ? T.rafiq : business} · {date(m.created_at)}</small>
+                  <p>{m.author === "rafiq" && <img src="/brand/e-celebrate.svg" alt="" width={18} height={18} />} {m.body}</p>
+                </div>)}
+              </div>}
+              {replyOpen === c.id ? <div className="reply-box">
+                <textarea value={replyText} maxLength={2000} onChange={(e) => setReplyText(e.target.value)} placeholder={T.replyPlaceholder} aria-label={T.reply} />
+                <button className="submit" disabled={!replyText.trim()} onClick={() => sendReply(c)}>{T.replySend}</button>
+              </div> : <button className="link reply-link" onClick={() => { setReplyOpen(c.id); setReplyText(""); }}>{T.reply}</button>}
             </li>)}
           </ul>}
           {!saved && <div className="pitch"><p>{T.registerPitch}</p><button className="ghost" onClick={() => setView("register")}>{T.registerCta}</button></div>}
