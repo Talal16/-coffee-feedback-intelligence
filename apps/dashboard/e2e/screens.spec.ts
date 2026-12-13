@@ -15,6 +15,7 @@ const TABS = [
   { id: "sources", en: "Data sources", ar: "مصادر البيانات" },
   { id: "setup", en: "Owner setup", ar: "إعداد النشاط" },
   { id: "integrations", en: "Integrations", ar: "التكاملات" },
+  { id: "customers", en: "Customers", ar: "العملاء" },
   { id: "branding", en: "Logo & QR", ar: "الشعار و QR" },
   { id: "assistant", en: "Ask CFI", ar: "اسأل CFI" },
 ] as const;

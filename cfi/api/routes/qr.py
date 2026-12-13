@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.core.config import get_settings
 from cfi.api.routes.branding import logo_response
-from cfi.db.models import QRTarget, BusinessBranch, BusinessProduct, Tenant
-from cfi.services import branding
+from cfi.db.models import Feedback, QRTarget, BusinessBranch, BusinessProduct, Tenant
+from cfi.services import branding, customer_portal
 from cfi.db.session import get_db
 from cfi.services.collection import collect_feedback_batch
 from cfi.services.rate_limit import consume_public_rate_limit
@@ -26,6 +26,8 @@ class QRCreate(BaseModel):
 class PublicQRFeedback(BaseModel):
     rating: int = Field(ge=1, le=5)
     text: str = Field(default="", max_length=4000)
+    # Optional: set only when the customer registered on this device. Anonymous feedback needs nothing.
+    customer_token: str | None = Field(default=None, max_length=200)
 
 
 @router.post("/qr/targets", status_code=201)
@@ -87,7 +89,8 @@ def public_branding(token: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Feedback QR is unavailable")
     tenant = db.get(Tenant, target.tenant_id)
     return {"business_name": tenant.name if tenant else "",
-            "has_logo": branding.get_logo(db, target.tenant_id) is not None}
+            "has_logo": branding.get_logo(db, target.tenant_id) is not None,
+            "business_key": customer_portal.business_key(target.tenant_id)}
 
 
 @router.get("/public/qr/{token}/logo")
@@ -134,11 +137,21 @@ def submit_qr_feedback(
             detail="Too many submissions. Please wait before trying again.",
             headers={"Retry-After": "60"},
         )
+    customer = customer_portal.customer_for_token(db, target.tenant_id, payload.customer_token)
+    external_id = f"portal:{uuid4()}"
     record = {"rating": payload.rating, "text": payload.text, "branch_id": target.branch_id,
-              "product_id": target.product_id, "qr_target_id": target.id}
+              "product_id": target.product_id, "qr_target_id": target.id, "external_id": external_id}
+    if customer is not None:
+        record["customer_ref"] = customer_portal.CUSTOMER_REF_PREFIX + customer.id
     run, accepted, failed = collect_feedback_batch(
         db, target.tenant_id, "qr", [record], permissions_verified=True
     )
     if accepted != 1:
         raise HTTPException(status_code=422, detail="Feedback could not be accepted")
-    return {"status": "received", "message": "Thank you for your feedback"}
+    feedback = db.query(Feedback.id).filter_by(tenant_id=target.tenant_id, source="qr",
+                                               external_id=external_id).first()
+    case, receipt = customer_portal.open_case(db, target, feedback.id, customer)
+    db.commit()
+    # The receipt is shown once; the device keeps it to follow this feedback without registering.
+    return {"status": "received", "message": "Thank you for your feedback",
+            "case_id": case.id, "receipt": receipt}
