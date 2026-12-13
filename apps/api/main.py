@@ -22,6 +22,7 @@ from cfi.api.routes.operations import router as operations_router
 from cfi.api.routes.outbound_webhooks import router as outbound_webhooks_router
 from cfi.api.routes.orders import router as orders_router
 from cfi.api.routes.analyst import router as analyst_router
+from cfi.api.routes.action_tasks import router as action_tasks_router
 from cfi.api.routes.actions import router as actions_router
 from cfi.api.routes.privacy import router as privacy_router
 from cfi.api.routes.webhooks import router as webhooks_router
@@ -88,6 +89,7 @@ app.include_router(jobs_router, prefix="/api/v1")
 app.include_router(qr_router, prefix="/api/v1")
 app.include_router(analyst_router, prefix="/api/v1")
 app.include_router(actions_router, prefix="/api/v1")
+app.include_router(action_tasks_router, prefix="/api/v1")
 app.include_router(imports_router, prefix="/api/v1")
 
 

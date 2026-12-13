@@ -125,6 +125,25 @@ class Issue(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
+class ActionTask(Base):
+    """One approved action split into a task for one branch and one role. Completed by staff, verified by an admin."""
+    __tablename__ = "action_tasks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    issue_id: Mapped[str] = mapped_column(String(36), index=True)
+    branch_id: Mapped[str] = mapped_column(String(100))
+    assigned_role: Mapped[str] = mapped_column(String(20))
+    title: Mapped[str] = mapped_column(String(240))
+    status: Mapped[str] = mapped_column(String(20), default="todo")
+    note: Mapped[str] = mapped_column(Text, default="")
+    done_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    verified_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
 class BusinessBranch(Base):
     __tablename__ = "business_branches"
     id: Mapped[str] = mapped_column(String(100), primary_key=True)
