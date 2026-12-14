@@ -46,7 +46,9 @@ ROLE_INTENTS = {
 
 HELP_TEXT = (
     "Rafiq team: reply with one word: summary, feedback, issues, analysis, stop.\n"
-    "رفيق للفريق: اكتب كلمة واحدة: ملخص، ملاحظات، مشكلات، تحليل، إيقاف."
+    "Requests for the owner: request task <branch> <title> · request remind <branch|all>.\n"
+    "رفيق للفريق: اكتب كلمة واحدة: ملخص، ملاحظات، مشكلات، تحليل، إيقاف.\n"
+    "طلبات للمالك: طلب مهمة <الفرع> <العنوان> · طلب تذكير <الفرع|الكل>."
 )
 DENIED_TEXT = (
     "Your role does not include that. Reply help for the list.\n"
@@ -254,18 +256,23 @@ def create_write_request(db: Session, tenant_id: str, contact: WhatsAppContact, 
                          now: datetime | None = None):
     from cfi.db.models import WhatsAppTeamRequest
     now = now or datetime.now(timezone.utc)
+    from cfi.services import secretary
+    action, args = secretary.parse(body)
     row = WhatsAppTeamRequest(id=str(uuid4()), tenant_id=tenant_id, contact_id=contact.id,
-                              body=body, status="pending", created_at=now)
+                              body=body, status="pending", created_at=now, action=action, action_args=args)
     db.add(row)
     db.flush()
     record_audit_event(db, tenant_id, "team_whatsapp.request_created", "whatsapp_team_request", row.id,
-                       {"chars": len(body)})
+                       {"chars": len(body), "action": action})
     return row
 
 
 def decide_write_request(db: Session, tenant_id: str, request_id: str, approve: bool, actor_role: str,
                          actor: str, now: datetime | None = None):
-    """Owner decision. Conditional update so a request can be decided once. Approval runs nothing."""
+    """Owner decision. Conditional update so a request can be decided once.
+
+    Approval itself runs nothing; the caller then runs cfi.services.secretary.execute, which only knows the
+    whitelisted actions (create_task, send_reminder) and runs each request at most once."""
     from cfi.db.models import WhatsAppTeamRequest
     if actor_role != "owner":
         raise RequestError("owner_role_required", 403)

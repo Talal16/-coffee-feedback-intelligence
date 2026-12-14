@@ -392,14 +392,17 @@ def stop_team_member(contact_id: str, principal: TenantPrincipal = Depends(get_t
     return {"id": contact.id, "team_active": False}
 
 
-# --- Team write requests (listed by admins, decided only by the owner; nothing is executed) ---
+# --- Team write requests (listed by admins, decided only by the owner; approval runs one whitelisted action) ---
 
 class TeamRequestDecision(BaseModel):
     approve: bool
 
 
 def _request_view(row) -> dict:
+    from cfi.services import secretary
     return {"id": row.id, "contact_id": row.contact_id, "body": row.body, "status": row.status,
+            "action": row.action, "action_args": row.action_args, "action_label": secretary.describe(row),
+            "result": row.result, "executed_at": row.executed_at.isoformat() if row.executed_at else None,
             "decided_by": row.decided_by, "created_at": row.created_at.isoformat() if row.created_at else None}
 
 
@@ -421,6 +424,9 @@ def decide_team_request(request_id: str, payload: TeamRequestDecision,
     try:
         row = team_svc.decide_write_request(db, principal.tenant_id, request_id, payload.approve,
                                             actor_role=principal.role, actor=principal.role)
+        if payload.approve:
+            from cfi.services import secretary
+            secretary.execute(db, row, principal.api_key_id or principal.role)
     except team_svc.RequestError as exc:
         db.rollback()
         raise HTTPException(status_code=exc.http_status, detail=exc.code) from exc
