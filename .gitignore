@@ -33,3 +33,4 @@ apps/dashboard/e2e-screenshots/
 # Synthetic demo output (scripts/demo.py)
 .demo/
 *.tsbuildinfo
+.tryout/
