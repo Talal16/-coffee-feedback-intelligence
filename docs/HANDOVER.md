@@ -7,6 +7,19 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## AI provider choice in setup (2026-12-14, 7d, branch `feat/ai-choice`)
+
+The owner picks the AI provider in Owner setup (`AIChoicePanel.tsx`, `GET/PUT /api/v1/ai/choice`,
+`cfi/services/ai_choice.py`), building on the #76 consent:
+- **No external AI** (the default): nothing leaves CFI.
+- **Gemini free tier:** connects once the owner reads the warning and consents.
+- **Claude / OpenAI (paid):** also need an explicit paid-usage approval, which the assistant enforces with a 403.
+
+No migration; the choice and approval are tenant settings. `tests/test_assistant_evidence_scope.py` now records the
+paid approval for its OpenAI path.
+Evidence: `tests/test_ai_choice.py` (7). Full pytest 339 passed / 17 skipped. ruff clean, attribution passed.
+Playwright 14/14, including the new `ai-choice.spec.ts`.
+
 ## Rafiq's three roles (2026-12-14, 7c, branch `feat/rafiq-roles`)
 
 One identity (`cfi/services/rafiq.py`, attribution «تقرير من رفيق · Powered by CFI») in three roles, documented in

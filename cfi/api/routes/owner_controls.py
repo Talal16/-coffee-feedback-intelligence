@@ -121,7 +121,8 @@ def setup_status(principal: TenantPrincipal = Depends(get_tenant_principal),
     features = get_features(db, tenant)
     has_products = db.query(BusinessProduct.id).filter_by(tenant_id=tenant).first() is not None
     has_language = db.query(TenantSetting.id).filter_by(tenant_id=tenant, key="language").first() is not None
-    ai_decided = db.query(TenantAISettings.tenant_id).filter_by(tenant_id=tenant).first() is not None
+    ai_decided = (db.query(TenantAISettings.tenant_id).filter_by(tenant_id=tenant).first() is not None
+                  or db.query(TenantSetting.id).filter_by(tenant_id=tenant, key="ai_provider_choice").first() is not None)
     has_experiment = db.query(Issue.id).filter_by(tenant_id=tenant).first() is not None
     steps = [
         {"key": "language", "done": has_language},
