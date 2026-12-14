@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     cfi_google_oidc_client_secret: str = ""
     cfi_google_oidc_redirect_uri: str = ""
     cfi_dashboard_base_url: str = "http://localhost:5173"
+    cfi_staff_pwa_base_url: str = "http://localhost:5175"
     cfi_session_ttl_hours: int = 8
     # HMAC key for the CSRF token bound to each session. Required when Google sign-in is enabled.
     cfi_session_secret: str = ""
@@ -43,6 +44,8 @@ class Settings(BaseSettings):
     whatsapp_verify_token: str = ""
     whatsapp_graph_version: str = "v21.0"
     whatsapp_send_per_hour_limit: int = 200
+    # The business WhatsApp number shown to the owner at hand-off (display only, e.g. +20 1xx xxx xxxx).
+    whatsapp_display_number: str = ""
     assistant_name: str = "Rafiq"
     openai_model: str = "gpt-4o-mini"
     anthropic_api_key: str = ""

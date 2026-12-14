@@ -7,6 +7,23 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## Rafiq's three roles (2026-12-14, 7c, branch `feat/rafiq-roles`)
+
+One identity (`cfi/services/rafiq.py`, attribution «تقرير من رفيق · Powered by CFI») in three roles, documented in
+`docs/product/RAFIQ.md`:
+- **Technical:** `GET /api/v1/rafiq/handoff` returns the dashboard, staff PWA, per-branch QR, MCP link and WhatsApp
+  number, plus a `missing` list. START_HERE.md and the business-analyst skill end setup with it. New settings:
+  `CFI_STAFF_PWA_BASE_URL` and `WHATSAPP_DISPLAY_NUMBER`.
+- **Advisor:** a read-only MCP server at `POST /api/v1/mcp` (`cfi/services/mcp_server.py`), authenticated by an
+  owner-created per-tenant `cfi_mcp_` token (viewer API key, rotate/revoke). It has five read tools and returns no
+  feedback text.
+- **Secretary:** WhatsApp team requests are parsed into a whitelist (`create_task`, `send_reminder`, else `none`).
+  The owner's approval runs the action once. Reminders only queue messages that need approval.
+  Migration `0028_team_request_actions`.
+
+Evidence: `tests/test_rafiq_roles.py` (new). Full pytest 349 passed / 17 skipped. ruff clean, attribution passed.
+alembic upgrade/downgrade/upgrade on SQLite and on Postgres (shared dev DB), with one head.
+
 ## Synthetic demo (2026-12-14, 7e, branch `feat/demo`)
 
 `python scripts/demo.py` recreates `.demo/demo.db`, migrates, seeds `cfi/services/demo_seed.py` and starts the API,

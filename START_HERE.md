@@ -43,6 +43,18 @@ The agent forks first, pushes only to your fork, and never signs in to your acco
 
 ---
 
+## The end of setup: what Rafiq hands you · آخر خطوة في الإعداد
+
+Setup ends when Rafiq | رفيق (the same assistant everywhere) gives you five things:
+
+1. **Dashboard** · لوحة التحكم: where you read insights and approve actions.
+2. **Staff app** · تطبيق الموظفين: where your team sees and closes its tasks.
+3. **Customer QR** · كود العملاء: one link and printable poster per branch.
+4. **MCP link** · رابط MCP: plug Rafiq into your own AI app (read-only, only your business, with a token you create and can revoke).
+5. **WhatsApp number** · رقم الواتساب: your team asks Rafiq for summaries and sends requests you approve.
+
+If something is not ready yet, Rafiq tells you which one and the next step. Details: `docs/product/RAFIQ.md`.
+
 ## WhatsApp for your business (optional)
 
 Your own WhatsApp Business number can talk to the CFI assistant and send approved messages. You create your own Meta app and account, pay Meta directly, and enter the codes and tokens yourself. Setup steps: `docs/integrations/WHATSAPP_OWNER_CHANNEL.md`. Messages to customers are sent only to people who opted in, and you approve each one unless you enable a standing rule.

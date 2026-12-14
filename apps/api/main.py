@@ -25,6 +25,7 @@ from cfi.api.routes.analyst import router as analyst_router
 from cfi.api.routes.action_tasks import router as action_tasks_router
 from cfi.api.routes.actions import router as actions_router
 from cfi.api.routes.privacy import router as privacy_router
+from cfi.api.routes.rafiq import router as rafiq_router
 from cfi.api.routes.webhooks import router as webhooks_router
 from cfi.api.routes.qr import router as qr_router
 from cfi.api.routes.branding import router as branding_router
@@ -97,6 +98,7 @@ app.include_router(analyst_router, prefix="/api/v1")
 app.include_router(actions_router, prefix="/api/v1")
 app.include_router(action_tasks_router, prefix="/api/v1")
 app.include_router(imports_router, prefix="/api/v1")
+app.include_router(rafiq_router, prefix="/api/v1")
 
 
 @app.get("/", tags=["meta"])

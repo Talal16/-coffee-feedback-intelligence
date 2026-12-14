@@ -549,6 +549,11 @@ class WhatsAppTeamRequest(Base):
     decided_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    # Secretary: the whitelisted action parsed from the body (none | create_task | send_reminder), run once.
+    action: Mapped[str] = mapped_column(String(30), default="none", server_default="none")
+    action_args: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    result: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
 
 class TenantBrandAsset(Base):
