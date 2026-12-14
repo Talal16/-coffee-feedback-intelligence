@@ -7,6 +7,19 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## Synthetic demo (2026-12-14, 7e, branch `feat/demo`)
+
+`python scripts/demo.py` recreates `.demo/demo.db`, migrates, seeds `cfi/services/demo_seed.py` and starts the API,
+dashboard (5173), customer PWA (5174) and staff PWA (5175). Logins (owner / branch manager = admin / staff = analyst
+keys), customer links and QR posters go to `.demo/` (git-ignored). Filming script: `docs/DEMO.md` (AR + EN).
+The seed runs the whole loop through the real services: 72 synthetic AR/EN rows from QR, a hand-written Google
+reviews sample and WhatsApp → quality → baseline analysis → action proposed and approved → split into 4 branch/role
+tasks, done and verified → before/after improved in both branches → resolved, and the follow-up customer sees
+«اتصلّحت». Two more actions are left for live shots (open tasks; proposed). The customer PWA accepts a
+`#follow=<case_id>.<receipt>` link that adds a receipt to the device (fragment only, never sent to a server).
+Evidence: `tests/test_demo_seed.py` (3 passed), new Playwright follow-link spec, ruff clean, attribution check passed,
+manual run with all four apps (dashboard showed Zamalek 2.61→4.25 and Maadi 2.29→3.92, both improved).
+
 ## Customer-facing loop (2026-12-13, customer session)
 
 Stacked PRs: #84 P1 owner branding + QR posters (`feat/customer-branding-poster`, migration `0025_tenant_branding`),

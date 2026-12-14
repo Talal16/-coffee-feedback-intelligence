@@ -150,6 +150,18 @@ export default function Portal() {
       const data: Branding = await r.json();
       setBranding(data);
       setSaved(store.get<Saved | null>(`rafiq:${data.business_key}:customer`, null));
+      // A follow link (#follow=<case_id>.<receipt>) adds that feedback to this device, then the hash is removed.
+      // The fragment never reaches a server; the receipt stays on this device like one created here.
+      const follow = /^#follow=([0-9a-f-]{36})\.([A-Za-z0-9_-]{16,200})$/.exec(window.location.hash);
+      if (follow) {
+        const storeKey = `rafiq:${data.business_key}:receipts`;
+        const prior = store.get<{ case_id: string; receipt: string }[]>(storeKey, []);
+        if (!prior.some((x) => x.case_id === follow[1])) {
+          store.set(storeKey, [{ case_id: follow[1], receipt: follow[2] }, ...prior].slice(0, 100));
+        }
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        setView("history");
+      }
       return data;
     } catch {
       return null;
