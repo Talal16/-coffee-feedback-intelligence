@@ -134,3 +134,18 @@ test("owner replies in the thread and a resolved improvement tells the customer 
   await expect(card.getByTestId("message")).toHaveCount(3);
   await customer.screenshot({ path: path.join(OUT, "pwa-thread-ar.png"), fullPage: true });
 });
+
+test("a follow link adds the feedback to a new device and is removed from the address bar", async ({ page, request }) => {
+  const qr = await (await request.post(`${API}/qr/targets`, { headers: auth, data: { label: `Follow ${Date.now()}` } })).json();
+  const sent = await (await request.post(`${API}/public/qr/${qr.token}/feedback`, {
+    data: { rating: 2, text: "Synthetic follow-link complaint" },
+  })).json();
+  await page.goto(`${PORTAL}/q/${qr.token}?lang=en#follow=${sent.case_id}.${sent.receipt}`);
+  await expect(page.getByTestId("case")).toHaveCount(1);
+  await expect(page.getByTestId("case")).toContainText("Synthetic follow-link complaint");
+  expect(new URL(page.url()).hash).toBe("");
+  // A bad fragment is ignored: the app opens on the rate form as usual.
+  await page.goto("about:blank");
+  await page.goto(`${PORTAL}/q/${qr.token}?lang=en#follow=not-a-case.x`);
+  await expect(page.getByRole("tab", { name: "Rate" })).toHaveAttribute("aria-selected", "true");
+});
