@@ -4,7 +4,8 @@
     python scripts/try_my_business.py --name "My Cafe" --file reviews.xlsx --logo logo.png --seed-only
 
 The file is CSV or XLSX with at least the columns `rating` (1-5) and `text`. Optional columns:
-`branch` (a branch name from --branches), `occurred_at` (ISO date), `source` (google, whatsapp, instagram, ...).
+`branch` (a branch name from --branches), `occurred_at` (ISO date), `source` (google, whatsapp, instagram, ...),
+`url` (the public page the review came from).
 The owner exports or copies their own reviews; nothing here scrapes or signs in anywhere.
 
 Everything stays local: a SQLite file in .tryout/ (git-ignored), recreated on every run. The run takes the data
@@ -67,6 +68,8 @@ def to_records(rows: list[dict], branch_ids: dict[str, str]) -> dict[str, list[d
             rec["branch_id"] = branch_ids.get(branch) or branch_ids.get(slug(branch)) or slug(branch)
         if row.get("occurred_at"):
             rec["occurred_at"] = str(row["occurred_at"])
+        if row.get("url"):
+            rec["source_url"] = str(row["url"])[:500]
         source = str(row.get("source") or "owner_upload").strip().lower()[:80] or "owner_upload"
         by_source.setdefault(source, []).append(rec)
     if skipped:
