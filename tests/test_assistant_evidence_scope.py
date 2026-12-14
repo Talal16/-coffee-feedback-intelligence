@@ -71,8 +71,8 @@ def test_assistant_sends_only_validated_feedback_from_the_active_tenant(monkeypa
         return FakeResponse()
 
     monkeypatch.setattr("cfi.ai.provider.httpx.post", fake_post)
-    from cfi.services.ai_consent import set_consent
-    set_consent(db, "assistant-a", "openai")
+    from cfi.services.ai_choice import choose
+    choose(db, "assistant-a", "openai", consent=True, approve_paid=True)  # OpenAI is paid: consent + approval
     db.commit()
     try:
         with TestClient(app) as client:

@@ -8,7 +8,8 @@ from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.core.config import get_settings
 from cfi.db.models import Feedback, Issue, AnalysisRun
 from cfi.db.session import get_db
-from cfi.services.ai_consent import consent_state, require_consent
+from cfi.services.ai_choice import CATALOG, paid_approved, require_usable
+from cfi.services.ai_consent import consent_state
 from cfi.services.ai_governance import consume_ai_request
 
 router = APIRouter(prefix="/assistant", tags=["business-assistant"])
@@ -31,6 +32,8 @@ def ask_business_assistant(payload: AssistantQuestion,
     consented = consent_state(db, principal.tenant_id)["provider"]
     if consented is None:
         raise HTTPException(status_code=403, detail="Owner consent to an external AI provider is required")
+    if CATALOG[consented]["tier"] == "paid" and not paid_approved(db, principal.tenant_id, consented):
+        raise HTTPException(status_code=403, detail="Owner approval of paid AI usage is required")
     if not is_configured(consented, settings):
         raise HTTPException(status_code=503, detail="The consented AI provider is not configured")
     consume_ai_request(db, principal.tenant_id)
@@ -62,7 +65,7 @@ def ask_business_assistant(payload: AssistantQuestion,
                     + json.dumps(evidence, ensure_ascii=False)
                     + "\n\nQuestion: " + payload.question)
     try:
-        require_consent(db, principal.tenant_id, consented)
+        require_usable(db, principal.tenant_id, consented)
         answer = complete(consented, system, user_content, settings)
     except (PermissionError, AIProviderError) as exc:
         raise HTTPException(status_code=502, detail="AI provider request failed; no business records were changed") from exc

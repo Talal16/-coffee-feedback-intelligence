@@ -7,6 +7,7 @@ from cfi.ai.provider import PROVIDERS, is_configured
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.core.config import get_settings
 from cfi.db.session import get_db
+from cfi.services import ai_choice
 from cfi.services.ai_consent import consent_state, set_consent
 from cfi.services.audit import record_audit_event
 from cfi.services.collection import ensure_tenant
@@ -48,3 +49,36 @@ def update_consent(payload: ConsentUpdate,
                        {"provider": state["provider"]})
     db.commit()
     return {"consented_provider": state["provider"]}
+
+
+class ChoiceUpdate(BaseModel):
+    provider: str
+    consent: bool = False
+    approve_paid: bool = False
+
+
+@router.get("/choice")
+def read_choice(principal: TenantPrincipal = Depends(get_tenant_principal), db: Session = Depends(get_db)):
+    """The provider options for setup (free baseline, free tier, paid), the owner's choice and what is missing."""
+    return ai_choice.state(db, principal.tenant_id, get_settings())
+
+
+@router.put("/choice")
+def update_choice(payload: ChoiceUpdate, principal: TenantPrincipal = Depends(get_tenant_principal),
+                  db: Session = Depends(get_db)):
+    """Owner only. A free provider needs consent; a paid provider also needs explicit approval of paid usage."""
+    if principal.role != "owner":
+        raise HTTPException(status_code=403, detail="Owner role required")
+    ensure_tenant(db, principal.tenant_id)
+    try:
+        ai_choice.choose(db, principal.tenant_id, payload.provider, payload.consent, payload.approve_paid)
+    except ai_choice.ChoiceError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.http_status, detail=exc.code) from exc
+    tier = ai_choice.CATALOG[payload.provider]["tier"]
+    record_audit_event(db, principal.tenant_id, "ai.provider_chosen", "setting", ai_choice.CHOICE_KEY,
+                       {"provider": payload.provider, "tier": tier,
+                        "paid_approved": tier == "paid" and payload.approve_paid,
+                        "warning_version": consent_state(db, principal.tenant_id)["warning_version"]})
+    db.commit()
+    return ai_choice.state(db, principal.tenant_id, get_settings())

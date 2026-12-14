@@ -9,6 +9,7 @@ type Insight = { records_covered?: number; summary?: string; frequent_terms?: {t
 import { t, tr, initialLang, type Lang } from "./i18n";
 import { IntegrationsPanel } from "./IntegrationsPanel";
 import { SetupPanel } from "./SetupPanel";
+import { AIChoicePanel } from "./AIChoicePanel";
 import { AcceptInvite, InvitesPanel } from "./InvitesPanel";
 import { WhatsAppPanel } from "./WhatsAppPanel";
 import { BrandingPanel } from "./BrandingPanel";
@@ -546,6 +547,7 @@ export default function App() {
       </>}
 
       {tab==="setup" && <SetupPanel api={API} apiKey={apiKey} lang={lang} request={authFetch} />}
+      {tab==="setup" && <AIChoicePanel api={API} lang={lang} request={authFetch} />}
       {tab==="setup" && <InvitesPanel api={API} lang={lang} request={authFetch} />}
       {tab==="integrations" && <IntegrationsPanel api={API} apiKey={apiKey} lang={lang} request={authFetch} />}
       {tab==="whatsapp" && <WhatsAppPanel api={API} lang={lang} request={authFetch} role={role} />}
