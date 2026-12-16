@@ -24,7 +24,8 @@ from PIL import Image, ImageDraw
 from sqlalchemy.orm import Session
 
 from cfi.db.models import APIKey, AnalysisRun, BusinessBranch, Feedback, Issue, QRTarget, Tenant
-from cfi.services import action_approval, action_measurement, action_tasks, branding, customer_portal
+from cfi.services import action_approval, action_measurement, action_tasks, branding, competitor_collection
+from cfi.services import competitors, customer_portal
 from cfi.services import customer_thread
 from cfi.services.analysis import analyze_validated_feedback
 from cfi.services.audit import record_audit_event
@@ -96,6 +97,26 @@ PRAISE = [
     ("google_reviews_sample", 5, "Best V60 in Cairo, beautiful branch."),
     ("qr", 4, "المكان هادي ولطيف"),
 ]
+# Fictional competitors. The names are invented and say "demo"; links use the reserved example.com domain.
+RIVAL_FAST = "محمصة الهدهد الخيالية · Imaginary Hoopoe Roasters (demo)"
+RIVAL_COZY = "كافيه السحابة الوهمية · Make-Believe Cloud Café (demo)"
+RIVAL_SUGGESTED = "قهوة الفانوس الخيالي · Fictional Lantern Coffee (demo)"
+RIVAL_OPINIONS = {
+    RIVAL_FAST: [
+        (5, "الخدمة سريعة جداً حتى وقت الزحمة"), (5, "Fast service, in and out in five minutes."),
+        (4, "سريع والطلب مظبوط"), (5, "Quick pickup line."), (5, "الواي فاي ممتاز للشغل"),
+        (4, "Great wifi and plenty of sockets."), (5, "النت سريع والواي فاي كويس"), (2, "القهوة محروقة"),
+        (2, "Coffee tasted burnt."), (3, "القهوة وحشة بس الخدمة سريعة"), (2, "الركن مشكلة كل مرة"),
+        (2, "Parking is terrible here."), (2, "مفيش ركن خالص وده وحش"),
+    ],
+    RIVAL_COZY: [
+        (5, "المكان هادي ومريح"), (5, "Cozy place, very quiet."), (4, "القعدة مريحة جداً"), (5, "Comfortable seating."),
+        (2, "الخدمة بطيئة"), (2, "Slow service, waited 30 minutes."), (1, "الطلب اتأخر جداً"),
+        (2, "الأسعار غالية"), (2, "Overpriced for the size."), (2, "غالي على الفاضي"),
+        (2, "الركن وحش"), (1, "Parking was awful."), (2, "الركن مشكلة كبيرة"),
+    ],
+}
+RIVAL_OFFERS = {RIVAL_FAST: "خصم 10% للطلاب · 10% student discount", RIVAL_COZY: "قعدة شغل هادية بحجز · Bookable quiet work corner"}
 LIVE_COMPLAINT = "طلبت كابتشينو واستنيت 30 دقيقة، ومحدش اعتذر"  # the customer who gets «اتصلّحت»
 
 
@@ -210,6 +231,25 @@ def _avg(db: Session, ids: list[str]) -> float:
     return round(sum(ratings) / len(ratings), 2)
 
 
+def _seed_competitors(db: Session, tenant_id: str) -> None:
+    """Two confirmed fictional competitors with synthetic opinions, and one suggestion left for the owner to decide."""
+    def research(name: str, reason: str, n: int) -> dict:
+        return {"name": name, "area": "الزمالك · Zamalek", "business_type": "cafe", "price_level": "mid", "reason": reason,
+                "evidence_links": [f"https://example.com/demo/guide-{n}"]}
+
+    found = competitors.suggest(db, tenant_id, [
+        research(RIVAL_FAST, "نفس المنطقة ونفس مستوى السعر (مثال) · Same area and price level (example)", 1),
+        research(RIVAL_COZY, "نفس الزباين: شغل ومذاكرة (مثال) · Same crowd: work and study (example)", 2),
+        research(RIVAL_SUGGESTED, "فاتح جديد قريب من فرع المعادي (مثال) · New, near the Maadi branch (example)", 3),
+    ])["stored"]
+    for i, row in enumerate(found[:2], start=1):
+        competitors.decide(db, row, "owner", keys_label("owner"), confirm=True)
+        opinions = [{"rating": rating, "text": text, "url": f"https://example.com/demo/{i}/{n}"}
+                    for n, (rating, text) in enumerate(RIVAL_OPINIONS[row.name])]
+        offer = {"kind": "feature", "text": RIVAL_OFFERS[row.name], "url": f"https://example.com/demo/{i}/offers"}
+        competitor_collection.ingest(db, row, [*opinions, offer], "synthetic_demo")
+
+
 def seed(db: Session, tenant_id: str = TENANT_ID, rng_seed: int = 7) -> DemoResult:
     """Create the demo tenant and run the loop. Refuses to touch an existing tenant with the same id."""
     if db.get(Tenant, tenant_id) is not None:
@@ -310,6 +350,7 @@ def seed(db: Session, tenant_id: str = TENANT_ID, rng_seed: int = 7) -> DemoResu
     wifi = _issue(db, tenant_id, "تقوية الواي فاي وإضافة فيش · Fix Wi-Fi and add sockets",
                   "Rafiq: remote workers in both branches report Wi-Fi drops and no sockets near tables.",
                   _ids(db, tenant_id, "SYNTHETIC-DEMO-wifi-"), "medium", created=_now() - timedelta(hours=5))
+    _seed_competitors(db, tenant_id)
     db.commit()
 
     return DemoResult(

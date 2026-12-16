@@ -4,7 +4,8 @@ import { tr, type Lang } from "./i18n";
 // The action loop: approve an improvement action (owner), split it into branch and role tasks (admin),
 // staff mark tasks done, an admin verifies, and the before and after feedback per branch is shown.
 // Feedback text is never rendered here; only counts and averages.
-type Issue = { id: string; title: string; status: string; approval_status?: string };
+type EvidenceLink = { competitor: string; url: string | null; item_id: string };
+type Issue = { id: string; title: string; status: string; approval_status?: string; evidence_links?: EvidenceLink[] | null };
 type Branch = { id: string; name: string; active: boolean };
 type Task = { id: string; issue_id: string; branch_id: string; assigned_role: string; status: string; note: string };
 type Measure = {
@@ -110,6 +111,11 @@ export function ActionLoopPanel({ api, lang, request, role, branches }: Props) {
             <div className="feedback-body">
               <b>{issue.title}</b>
               <small>{tr(lang, issue.approval_status === "proposed" ? "Waiting for owner approval" : approved ? "Approved" : "Rejected")}</small>
+              {!!issue.evidence_links?.length && (
+                <small>{tr(lang, "Public opinion about competitors")}: {issue.evidence_links.filter(l => l.url).slice(0, 5).map(l => (
+                  <a key={l.item_id} href={l.url!} target="_blank" rel="noopener noreferrer" style={{ marginInlineEnd: 8 }}>{l.competitor}</a>
+                ))}</small>
+              )}
             </div>
             {issue.approval_status === "proposed" && isOwner && (
               <div>

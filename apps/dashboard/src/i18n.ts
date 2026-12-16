@@ -6,7 +6,7 @@ export type Lang = "en" | "ar";
 export const DICT = {
   en: {
     nav_overview: "Overview", nav_feedback: "Feedback", nav_insights: "Intelligence",
-    nav_actions: "Actions", nav_sources: "Data sources", nav_integrations: "Integrations", nav_setup: "Owner setup", title_integrations: "Owner integrations", nav_assistant: "Ask CFI", nav_whatsapp: "WhatsApp", nav_branding: "Logo & QR", nav_customers: "Customers",
+    nav_actions: "Actions", nav_sources: "Data sources", nav_integrations: "Integrations", nav_setup: "Owner setup", title_integrations: "Owner integrations", nav_assistant: "Ask CFI", nav_whatsapp: "WhatsApp", nav_branding: "Logo & QR", nav_customers: "Customers", nav_competitors: "Competitors",
     tenant_scoped: "Tenant-scoped workspace", workspace: "Workspace",
     sign_in_google: "Sign in with Google", sign_out: "Sign out", signed_in_as: "Signed in as", sign_in_failed: "Google sign-in failed. Your email must be allowed for this workspace.",
     title_overview: "Good morning.", title_feedback: "Customer feedback",
@@ -27,7 +27,7 @@ export const DICT = {
   },
   ar: {
     nav_overview: "نظرة عامة", nav_feedback: "الملاحظات", nav_insights: "التحليل",
-    nav_actions: "الإجراءات", nav_sources: "مصادر البيانات", nav_integrations: "التكاملات", nav_setup: "إعداد النشاط", title_integrations: "تكاملات النشاط", nav_assistant: "اسأل CFI", nav_whatsapp: "واتساب", nav_branding: "الشعار و QR", nav_customers: "العملاء",
+    nav_actions: "الإجراءات", nav_sources: "مصادر البيانات", nav_integrations: "التكاملات", nav_setup: "إعداد النشاط", title_integrations: "تكاملات النشاط", nav_assistant: "اسأل CFI", nav_whatsapp: "واتساب", nav_branding: "الشعار و QR", nav_customers: "العملاء", nav_competitors: "المنافسين",
     tenant_scoped: "مساحة عمل معزولة للعميل", workspace: "مساحة العمل",
     sign_in_google: "تسجيل الدخول بحساب Google", sign_out: "تسجيل الخروج", signed_in_as: "مسجّل الدخول باسم", sign_in_failed: "فشل تسجيل الدخول بحساب Google. يجب أن يكون بريدك مسموحًا به لهذه المساحة.",
     title_overview: "صباح الخير.", title_feedback: "ملاحظات العملاء",
@@ -327,6 +327,7 @@ export const AR_TEXT: Record<string, string> = {
   "Only validated records are included": "تُدرج السجلات المُتحقَّق منها فقط",
   "Frequent terms are not semantic themes or causal explanations": "الكلمات المتكررة ليست محاور دلالية ولا تفسيرات للأسباب",
   "Evidence list is a bounded sample of at most 100 records": "قائمة الأدلة عينة محدودة من 100 سجل كحد أقصى",
+  "Public opinion about competitors": "آراء الناس عن المنافسين",
   "Initiated and led by Talal Ibrahim": "بادر بالمشروع وقاده طلال إبراهيم",
   "DEVELOPMENT": "تطوير",
   "Ask CFI": "اسأل CFI",

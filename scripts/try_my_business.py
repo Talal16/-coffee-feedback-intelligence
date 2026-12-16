@@ -8,6 +8,16 @@ The file is CSV or XLSX with at least the columns `rating` (1-5) and `text`. Opt
 `url` (the public page the review came from).
 The owner exports or copies their own reviews; nothing here scrapes or signs in anywhere.
 
+Competitors (optional, after the owner has seen their own result):
+
+    python scripts/try_my_business.py --name "My Cafe" --file reviews.csv --competitors competitors.csv \
+        --confirm-competitors "First Cafe,Second Cafe"
+
+The competitor file needs the columns `competitor` and `text`. Optional: `rating`, `kind` (opinion or feature),
+`source`, `url`, `occurred_at`, and for the research itself `area`, `type`, `price_level`, `reason`, `evidence_url`,
+`link`. Only the competitors the owner said yes to go in --confirm-competitors. The others stay suggestions, and
+opinions about them are not loaded. None of it mixes with the owner's own feedback.
+
 Everything stays local: a SQLite file in .tryout/ (git-ignored), recreated on every run. The run takes the data
 through the same services the hosted platform uses: collection -> quality -> analysis. It then opens the dashboard
 with the owner's real insights, a QR poster per branch with the owner's logo, the customer app and the staff app.
@@ -123,22 +133,56 @@ result = analyze_validated_feedback(db, tid)
 db.add(AnalysisRun(id=str(uuid4()), tenant_id=tid, status="completed", provider="deterministic",
                    model="baseline-v1", records_covered=result["records_covered"], result=result))
 db.commit()
+rivals = None
+if cfg["competitors_file"] or cfg["confirmed"]:
+    from cfi.services import competitor_collection
+    from cfi.services.competitor_actions import suggest_actions
+    from cfi.services.competitor_analysis import compare
+    rows = []
+    if cfg["competitors_file"]:
+        p = Path(cfg["competitors_file"])
+        rows = competitor_collection.parse_table(p.name, p.read_bytes())
+    loaded = competitor_collection.load_research_file(db, tid, rows, cfg["confirmed"], "try-owner")
+    db.commit()
+    rivals = {"loaded": loaded, "comparison": compare(db, tid), "actions": suggest_actions(db, tid)}
 for bid, token in qr.items():
     url = f"http://localhost:5174/q/{token}"
     (out / f"poster-{bid}-a4.pdf").write_bytes(branding.poster_bytes(url, logo_png, "a4", "pdf")[0])
     (out / f"poster-{bid}-share.png").write_bytes(branding.poster_bytes(url, logo_png, "share", "png")[0])
-print(json.dumps({"keys": keys, "qr": qr, "covered": result["records_covered"], "result": result},
-                 default=str, ensure_ascii=False))
+print(json.dumps({"keys": keys, "qr": qr, "covered": result["records_covered"], "result": result, "rivals": rivals},
+                 default=str))
 """
 
 
+def competitor_lines(rivals: dict) -> list[str]:
+    """What Rafiq should tell the owner, including everything that was not loaded and why."""
+    loaded, comparison = rivals["loaded"], rivals["comparison"]
+    lines = ["", f"Competitors (public opinion, not verified fact): {OUT / 'competitors.json'}"]
+    for c in comparison["competitors"]:
+        note = "" if c["status"] == "ok" else f" - not enough data, needs {c['minimum_opinions']}"
+        lines.append(f"  {c['name']}: {c['opinions']} opinions{note}")
+    for name, result in loaded["competitors"].items():
+        if result["refused_google"] or result["invalid"]:
+            lines.append(f"  {name}: refused {result['refused_google']} rows from Google, {result['invalid']} unreadable")
+    for name, count in loaded["not_confirmed"].items():
+        lines.append(f"  Not loaded, the owner has not confirmed it: {name} ({count} rows)")
+    for name in loaded["missing_reason_or_evidence"]:
+        lines.append(f"  Not suggested, it needs a reason and an evidence_url: {name}")
+    lines.append(f"  Suggested actions: {len(rivals['actions']['actions'])} (Competitors tab in the dashboard)")
+    return lines
+
+
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Arabic names crash on Windows when the output is piped
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--name", required=True, help="business name")
     ap.add_argument("--type", default="cafe", help="business type, e.g. cafe, restaurant, clinic, shop")
     ap.add_argument("--branches", default="Main", help="comma-separated branch names")
     ap.add_argument("--file", action="append", required=True, help="CSV/XLSX of reviews (repeatable)")
     ap.add_argument("--logo", help="your logo, PNG or SVG (optional)")
+    ap.add_argument("--competitors", help="CSV/XLSX with Rafiq's competitor research and opinions (optional)")
+    ap.add_argument("--confirm-competitors", default="", help="comma-separated competitors the owner said yes to")
     ap.add_argument("--language", default="ar", choices=("ar", "en"))
     ap.add_argument("--seed-only", action="store_true", help="load and analyse, start nothing")
     args = ap.parse_args()
@@ -155,8 +199,10 @@ def main() -> int:
 
     OUT.mkdir(exist_ok=True)
     db_file = OUT / "tryout.db"
-    if db_file.exists():
-        db_file.unlink()
+    try:
+        db_file.unlink(missing_ok=True)
+    except PermissionError:
+        raise SystemExit("The earlier try-out is still running. Stop it with Ctrl+C, then run this again.") from None
     import os
     env = dict(os.environ)
     env["DATABASE_URL"] = f"sqlite:///{db_file.as_posix()}"
@@ -168,6 +214,8 @@ def main() -> int:
 
     cfg = {"tenant_id": TENANT_ID, "name": args.name, "type": args.type, "language": args.language,
            "branches": branches, "records": records,
+           "competitors_file": str(Path(args.competitors).resolve()) if args.competitors else None,
+           "confirmed": [n.strip() for n in args.confirm_competitors.split(",") if n.strip()],
            "logo": str(Path(args.logo).resolve()) if args.logo else None}
     cfg_file = OUT / "tryout-input.json"
     cfg_file.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
@@ -194,6 +242,11 @@ def main() -> int:
     for bid, token in data["qr"].items():
         lines.append(f"Customer app ({branches[bid]})  http://localhost:{demo.PORTAL_PORT}/q/{token}")
         lines.append(f"  poster: {OUT / f'poster-{bid}-a4.pdf'}")
+    if data["rivals"]:
+        (OUT / "competitors.json").write_text(json.dumps(data["rivals"], ensure_ascii=False, indent=2), encoding="utf-8")
+        lines += competitor_lines(data["rivals"])
+    else:
+        (OUT / "competitors.json").unlink(missing_ok=True)
     text = "\n".join(lines)
     (OUT / "logins.txt").write_text(text + "\n", encoding="utf-8")
     print(text)

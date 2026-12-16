@@ -99,7 +99,7 @@ def research_brief(principal: TenantPrincipal = Depends(get_tenant_principal), d
 @router.get("")
 def list_competitors(principal: TenantPrincipal = Depends(get_tenant_principal), db: Session = Depends(get_db)):
     tenant = principal.tenant_id
-    rows = db.query(Competitor).filter_by(tenant_id=tenant).order_by(Competitor.created_at, Competitor.name).all()
+    rows = service.list_records(db, tenant)
     sources = db.query(CompetitorSource).filter_by(tenant_id=tenant).all()
     out = []
     for row in rows:

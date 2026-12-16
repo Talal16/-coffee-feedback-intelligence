@@ -29,7 +29,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from cfi.db.models import Competitor, CompetitorItem, CompetitorSource
-from cfi.services.competitors import CompetitorError, clean_line, clean_link, name_key, require_confirmed
+from cfi.services.competitors import (
+    CompetitorError, add_by_owner, clean_line, clean_link, name_key, require_confirmed, suggest,
+)
 from cfi.services.connectors import public_web
 from cfi.services.outbound_webhooks import resolve_destination
 
@@ -191,6 +193,41 @@ def parse_table(filename: str, raw: bytes) -> list[dict]:
     if "text" not in head:
         raise CompetitorError("text_column_required")
     return [dict(zip(head, r)) for r in values if any(v not in (None, "") for v in r)]
+
+
+def load_research_file(db: Session, tenant_id: str, rows: list[dict], confirmed_names: list[str],
+                       actor: str) -> dict:
+    """One local file with Rafiq's research and the opinions it found, for the try-out on the owner's computer.
+
+    `confirmed_names` are the competitors the owner said yes to. Everyone else stays a suggestion, and the opinions
+    about them are not stored.
+    """
+    first: dict[str, dict] = {}
+    for row in rows:
+        label = clean_line(row.get("competitor"), 160)
+        if not label:
+            continue
+        entry = first.setdefault(name_key(label), {"name": label, "links": [], "evidence_links": []})
+        for field, column in (("area", "area"), ("business_type", "type"), ("price_level", "price_level"),
+                              ("reason", "reason")):
+            entry[field] = entry.get(field) or clean_line(row.get(column), 600)
+        for field, column in (("links", "link"), ("evidence_links", "evidence_url")):
+            if str(row.get(column) or "").strip():
+                entry[field].append(str(row[column]).strip())
+    yes = {name_key(n): n for n in confirmed_names if clean_line(n, 160)}
+    incomplete = []
+    for key, entry in first.items():
+        if key in yes:
+            add_by_owner(db, tenant_id, "owner", actor, entry)
+        elif entry["reason"] and entry["evidence_links"]:
+            suggest(db, tenant_id, [entry])
+        else:
+            incomplete.append(entry["name"])
+    for key, label in yes.items():
+        if key not in first:
+            add_by_owner(db, tenant_id, "owner", actor, {"name": label})
+    opinions = [r for r in rows if str(r.get("text") or "").strip()]
+    return {**ingest_by_name(db, tenant_id, opinions), "missing_reason_or_evidence": incomplete}
 
 
 # --- Owner-approved public pages ---------------------------------------------------------------------------

@@ -19,6 +19,11 @@ and public opinion lives in its own tables.
 - **PR 2, analysis and actions** (`feat/competitors-actions`, stacked on PR 1): `competitor_topics.py`,
   `competitor_analysis.py`, `competitor_actions.py`, migration `0030_issue_origin`. Suggestions become proposed issues and
   use the existing approval, tasks and before/after. Evidence: `tests/test_competitor_actions.py` (19).
+- **PR 3, where it shows** (`feat/competitors-dashboard`, stacked on PR 2): Competitors tab (`CompetitorsPanel.tsx`, AR/EN),
+  three read-only MCP tools, `try_my_business.py --competitors/--confirm-competitors`, Stage 1 and skill steps, demo seed.
+  Evidence: `tests/test_competitor_surfaces.py`, `apps/dashboard/e2e/competitors.spec.ts`.
+- **Not verified:** a live fetch of a real website, and the topic word lists and thresholds on real Egyptian reviews.
+- **Next:** after the PRs merge in order, try the flow with one real owner and tune the word lists from what is missed.
 
 ## AI provider choice in setup (2026-12-14, 7d, branch `feat/ai-choice`)
 

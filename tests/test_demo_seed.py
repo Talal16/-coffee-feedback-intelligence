@@ -10,6 +10,9 @@ from cfi.db.base import Base
 from cfi.db.models import ActionTask, FeedbackCase, FeedbackMessage, Feedback, Issue, TenantBrandAsset
 from cfi.db.session import get_db
 from cfi.services import customer_thread, demo_seed
+from cfi.services.competitor_actions import suggest_actions
+from cfi.services.competitor_analysis import compare
+from cfi.services.competitors import list_records
 
 
 @pytest.fixture()
@@ -48,6 +51,19 @@ def test_seed_runs_the_whole_loop(seeded):
     assert open_tasks and {t.status for t in open_tasks} == {"todo"}
     assert db.get(Issue, result.issues["proposed"]).approval_status == "proposed"
     assert db.get(TenantBrandAsset, (tenant, "logo_raster")) is not None
+
+
+def test_seed_shows_a_fictional_competitor_comparison(seeded):
+    db, result = seeded
+    rows = list_records(db, result.tenant_id)
+    assert sorted(r.status for r in rows) == ["confirmed", "confirmed", "suggested"]
+    assert all("demo" in r.name and all(u.startswith("https://example.com/") for u in r.evidence_links) for r in rows)
+    data = compare(db, result.tenant_id)
+    assert data["status"] == "ok" and [g["topic"] for g in data["gaps"]] == ["parking"]
+    assert {"speed", "wifi"} <= {x["topic"] for x in data["competitor_better"]}
+    assert data["owner_better"]
+    actions = suggest_actions(db, result.tenant_id)["actions"]
+    assert 2 <= len(actions) <= 5 and all(a["state"] == "suggested" for a in actions)
 
 
 def test_seed_refuses_an_existing_tenant(seeded):
