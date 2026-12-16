@@ -123,6 +123,9 @@ class Issue(Base):
     approval_status: Mapped[str] = mapped_column(String(20), default="proposed")
     approved_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Set when the action came from the competitor comparison. evidence_ids stays the owner's own feedback only.
+    origin: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    evidence_links: Mapped[list | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 

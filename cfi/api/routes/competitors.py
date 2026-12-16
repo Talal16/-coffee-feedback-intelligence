@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 from cfi.api.dependencies import ROLE_RANK, TenantPrincipal, get_tenant_principal
 from cfi.db.models import Competitor, CompetitorItem, CompetitorSource
 from cfi.db.session import get_db
+from cfi.services import competitor_actions as actions
+from cfi.services import competitor_analysis as analysis
 from cfi.services import competitor_collection as collection
 from cfi.services import competitors as service
 from cfi.services.audit import record_audit_event
@@ -104,6 +106,33 @@ def list_competitors(principal: TenantPrincipal = Depends(get_tenant_principal),
         items = db.query(CompetitorItem).filter_by(tenant_id=tenant, competitor_id=row.id).count()
         out.append(_out(row, items, [s for s in sources if s.competitor_id == row.id]))
     return out
+
+
+@router.get("/comparison")
+def comparison(principal: TenantPrincipal = Depends(get_tenant_principal), db: Session = Depends(get_db)):
+    """Where the owner is better, where a competitor is better, and gaps. Public opinion, not verified fact."""
+    return analysis.compare(db, principal.tenant_id)
+
+
+@router.get("/actions")
+def suggested_actions(principal: TenantPrincipal = Depends(get_tenant_principal), db: Session = Depends(get_db)):
+    return actions.suggest_actions(db, principal.tenant_id)
+
+
+class ProposeIn(BaseModel):
+    keys: list[str] = Field(min_length=1, max_length=actions.MAX_ACTIONS)
+
+
+@router.post("/actions", status_code=201)
+def propose_actions(payload: ProposeIn, principal: TenantPrincipal = Depends(get_tenant_principal),
+                    db: Session = Depends(get_db)):
+    """Send suggestions to the existing approval gate. They stay proposed until the owner approves them."""
+    issues = _run(db, lambda: actions.propose(db, principal.tenant_id, payload.keys))
+    for issue in issues:
+        record_audit_event(db, principal.tenant_id, "issue.created", "issue", issue.id,
+                           {"priority": issue.priority, "origin": issue.origin})
+    db.commit()
+    return [{"id": i.id, "title": i.title, "approval_status": i.approval_status} for i in issues]
 
 
 @router.post("/suggestions", status_code=201)
