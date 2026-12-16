@@ -13,6 +13,7 @@ Start here; load only relevant documents.
 - Business onboarding: agents/BUSINESS_PARTNER_AGENT.md, operations/ONBOARDING_AND_SUPPORT.md
 - Marketing/creator: agents/MARKETING_AGENT.md, CREATOR.md, BRANDING.md
 - Dashboard/assistant: product/DASHBOARD_AND_ASSISTANT.md
+- Competitors: product/COMPETITORS.md
 - QR: product/QR_FEEDBACK.md, product/CUSTOMER_PORTAL.md (customer PWA and loop)
 - Security/privacy: security/THREAT_MODEL.md, security/PRIVACY.md, security/TENANT_ISOLATION_REVIEW.md
 - Deployment/local: operations/DEPLOYMENT.md, operations/LOCAL_AGENT.md

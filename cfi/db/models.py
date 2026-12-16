@@ -642,3 +642,66 @@ class FeedbackAttachment(Base):
     data: Mapped[bytes] = mapped_column(LargeBinary)
     size_bytes: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class Competitor(Base):
+    """A competitor Rafiq suggested or the owner added. Nothing is collected about it until the owner confirms it."""
+    __tablename__ = "competitors"
+    __table_args__ = (UniqueConstraint("tenant_id", "name_key", name="uq_competitor_tenant_name"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    name_key: Mapped[str] = mapped_column(String(160))
+    area: Mapped[str] = mapped_column(String(160), default="")
+    business_type: Mapped[str] = mapped_column(String(80), default="")
+    price_level: Mapped[str] = mapped_column(String(20), default="unknown")
+    links: Mapped[list] = mapped_column(JSON, default=list)
+    reason: Mapped[str] = mapped_column(String(600), default="")
+    evidence_links: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(20), default="suggested")  # suggested | confirmed | rejected
+    origin: Mapped[str] = mapped_column(String(20), default="rafiq")  # rafiq | owner
+    decided_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class CompetitorSource(Base):
+    """One public page the owner approved for one confirmed competitor."""
+    __tablename__ = "competitor_sources"
+    __table_args__ = (
+        UniqueConstraint("competitor_id", "url", name="uq_competitor_source_url"),
+        Index("ix_competitor_sources_host", "host", "last_run_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    competitor_id: Mapped[str] = mapped_column(ForeignKey("competitors.id"))
+    url: Mapped[str] = mapped_column(String(500))
+    host: Mapped[str] = mapped_column(String(255))
+    approved_by: Mapped[str] = mapped_column(String(80))
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_result: Mapped[str | None] = mapped_column(String(80), nullable=True)
+
+
+class CompetitorItem(Base):
+    """Public opinion about a competitor. Deliberately NOT the feedback table: it must never reach the owner's
+    metrics, branch scores, customer counts or before/after measurement. Reviewer identity is never stored."""
+    __tablename__ = "competitor_items"
+    __table_args__ = (
+        UniqueConstraint("competitor_id", "content_hash", name="uq_competitor_item_hash"),
+        Index("ix_competitor_items_tenant_competitor", "tenant_id", "competitor_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
+    competitor_id: Mapped[str] = mapped_column(ForeignKey("competitors.id"))
+    kind: Mapped[str] = mapped_column(String(20), default="opinion")  # opinion | feature
+    source: Mapped[str] = mapped_column(String(80))
+    source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    rating: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    text: Mapped[str] = mapped_column(Text, default="")
+    occurred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    content_hash: Mapped[str] = mapped_column(String(64))

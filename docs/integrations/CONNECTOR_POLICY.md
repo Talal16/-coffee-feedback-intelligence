@@ -10,3 +10,12 @@ Official APIs/terms first. No scraping behind login, private messages without ex
 - No login, no cookies or credentials, no CAPTCHA or bot-check solving or routing around. The collector stops and reports instead.
 - At least 10 seconds between requests to one host, at most 20 pages per run, 1 MB per page.
 - Owner approves the source before its first run. Implementation: `cfi/services/connectors/public_web.py`, tests in `tests/test_public_web_collector.py`. No extractor is connected to the scheduler yet.
+
+## Public opinion about competitors
+The rules above apply, plus these (implementation: `cfi/services/competitor_collection.py`):
+- Nothing is collected about a competitor before the owner confirms it. Rejecting it deletes what was collected.
+- The owner approves each page, not just the host, and attests the site's terms. HTTPS only, one page per call.
+- Only schema.org reviews, offers and amenities that the page publishes are read. Reviewer names are never read or stored.
+- Google properties and app-store pages are refused, and pasted or uploaded rows that came from Google are refused too.
+  The official store connectors return reviews only for the owner's own apps, so competitor app reviews are not available.
+- Competitor opinion is stored in `competitor_items`, never in `feedback`.

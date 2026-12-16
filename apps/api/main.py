@@ -10,6 +10,7 @@ from cfi.api.routes.auth import router as auth_router
 from cfi.api.routes.whatsapp_owner import router as whatsapp_owner_router
 from cfi.api.routes.audit import router as audit_router
 from cfi.api.routes.catalog import router as catalog_router
+from cfi.api.routes.competitors import router as competitors_router
 from cfi.api.routes.connectors import router as connectors_router
 from cfi.api.routes.growth import router as growth_router
 from cfi.api.routes.owner_controls import features_router, monitoring_router, setup_router
@@ -76,6 +77,7 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(whatsapp_owner_router, prefix="/api/v1")
 app.include_router(governance_router, prefix="/api/v1")
 app.include_router(connectors_router, prefix="/api/v1")
+app.include_router(competitors_router, prefix="/api/v1")
 app.include_router(features_router, prefix="/api/v1")
 app.include_router(monitoring_router, prefix="/api/v1")
 app.include_router(growth_router, prefix="/api/v1")

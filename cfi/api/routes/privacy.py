@@ -10,7 +10,7 @@ from cfi.db.models import (
     AnalysisJob, AnalysisRun, BusinessBranch, BusinessProduct, CollectionRun,
     Feedback, Issue, PublicRateLimit, QRTarget, Tenant, TenantAISettings,
     Customer, Order, OrderItem, AuditEvent, WebhookEndpoint, WebhookDelivery, APIKey,
-    TenantBrandAsset, FeedbackAttachment, FeedbackCase, FeedbackMessage, PortalCustomer,
+    Competitor, CompetitorItem, CompetitorSource, TenantBrandAsset, FeedbackAttachment, FeedbackCase, FeedbackMessage, PortalCustomer,
 )
 from cfi.db.session import get_db
 
@@ -45,6 +45,9 @@ def export_tenant_data(
         ("feedback_cases", FeedbackCase),
         ("feedback_messages", FeedbackMessage),
         ("portal_customers", PortalCustomer),
+        ("competitors", Competitor),
+        ("competitor_sources", CompetitorSource),
+        ("competitor_items", CompetitorItem),
     ]
     payload = {
         "schema_version": "1.0",
@@ -105,6 +108,9 @@ def delete_tenant_data(
 
     counts = {}
     for key, model in (
+        ("competitor_items", CompetitorItem),
+        ("competitor_sources", CompetitorSource),
+        ("competitors", Competitor),
         ("brand_assets", TenantBrandAsset),
         ("feedback_messages", FeedbackMessage),
         ("feedback_attachments", FeedbackAttachment),
