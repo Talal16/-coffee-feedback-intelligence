@@ -29,3 +29,24 @@ not confirmed are refused and reported, and so are rows from Google.
 ## Public pages
 See "Public opinion about competitors" in `docs/integrations/CONNECTOR_POLICY.md`. Many sites publish no structured
 reviews; the result is then `no_structured_reviews_on_page`, and the owner can paste notes instead.
+
+## Comparison
+`GET /competitors/comparison`. Deterministic and local: fixed Arabic and English word lists per topic (speed, staff,
+quality, price, cleanliness, comfort, Wi-Fi, parking, delivery, variety), read clause by clause. No model, no external call.
+- **Per competitor:** strengths (60% or more praise), weaknesses (40% or less), and the offers or features listed.
+- **Against the owner:** better or worse needs a difference of at least 20 points. A gap is a topic people complain
+  about in at least two measured businesses, and nobody does well.
+- **Minimums:** 10 opinions per business and 3 mentions per topic, from the last 365 days. Below that: `not_enough_data`.
+- Every answer is labelled "Public opinion, not verified fact" and carries sample counts and links.
+- Word matching misses sarcasm and unusual phrasing. Read the linked evidence before acting.
+
+## Actions
+`GET /competitors/actions` suggests up to five: close a gap with a competitor, lead where everyone is weak, keep a
+strength, or try an offer of your own. If the evidence supports fewer than two, fewer are shown. Nothing is padded.
+
+`POST /competitors/actions` sends chosen ones to the normal approval gate as *proposed* issues. After the owner approves,
+tasks and before/after work as for any action. `origin` and `evidence_links` (migration `0030_issue_origin`) show where it
+came from. `evidence_ids` holds only the owner's own complaints, because resolving an action tells those customers it is fixed.
+
+Wordings are fixed templates about the owner's own business, so collected text cannot write an action. Rafiq never
+suggests fake reviews, attacking a competitor, approaching its customers, or copying its protected material.

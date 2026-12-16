@@ -16,6 +16,9 @@ and public opinion lives in its own tables.
   `/api/v1/competitors`. Privacy export and deletion include the new tables.
   Evidence: `tests/test_competitors.py` (22), including the proof that 60 bad competitor reviews change none of the
   owner's numbers. Full pytest 381 passed / 17 skipped, ruff clean, attribution passed.
+- **PR 2, analysis and actions** (`feat/competitors-actions`, stacked on PR 1): `competitor_topics.py`,
+  `competitor_analysis.py`, `competitor_actions.py`, migration `0030_issue_origin`. Suggestions become proposed issues and
+  use the existing approval, tasks and before/after. Evidence: `tests/test_competitor_actions.py` (19).
 
 ## AI provider choice in setup (2026-12-14, 7d, branch `feat/ai-choice`)
 
