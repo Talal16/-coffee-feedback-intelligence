@@ -56,6 +56,10 @@ Prefix `/api/v1`. "V" = viewer, "A" = analyst, "M" = admin, "O" = owner. A cell 
 | `/privacy/export` | GET | M | Raw API key material omitted |
 | `/privacy/data` | DELETE | O | Explicit confirmation; blocked while jobs or deliveries are active |
 | `/audit/events` | GET | V | Tenant-scoped |
+| `/competitors`, `/competitors/research-brief`, `/competitors/{id}/items` | GET | V | Tenant-scoped |
+| `/competitors/suggestions` | POST | A | Stores suggestions only |
+| `/competitors`, `/competitors/{id}/decision`, `/competitors/{id}/sources` | POST | O | Add, confirm or reject, approve a page |
+| `/competitors/import`, `/competitors/{id}/notes`, `/competitors/{id}/sources/{id}/collect` | POST | M | Confirmed competitors only |
 
 ## Routes without a tenant principal
 

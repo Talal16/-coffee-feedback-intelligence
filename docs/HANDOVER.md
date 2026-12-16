@@ -7,6 +7,16 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## Competitors (2026-12-16, branches `feat/competitors-*`)
+
+Design: `docs/product/COMPETITORS.md`. Rafiq suggests competitors from its own web research, only the owner confirms,
+and public opinion lives in its own tables.
+- **PR 1, data and services** (`feat/competitors-data`): `competitors`, `competitor_sources`, `competitor_items`
+  (migration `0029_competitors`, chains from 0028), `cfi/services/competitors.py`, `competitor_collection.py`,
+  `/api/v1/competitors`. Privacy export and deletion include the new tables.
+  Evidence: `tests/test_competitors.py` (22), including the proof that 60 bad competitor reviews change none of the
+  owner's numbers. Full pytest 381 passed / 17 skipped, ruff clean, attribution passed.
+
 ## AI provider choice in setup (2026-12-14, 7d, branch `feat/ai-choice`)
 
 The owner picks the AI provider in Owner setup (`AIChoicePanel.tsx`, `GET/PUT /api/v1/ai/choice`,
