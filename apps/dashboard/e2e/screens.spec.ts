@@ -3,7 +3,6 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 // Screenshots of every dashboard screen in English and Arabic, saved for visual review and as CI artifacts.
-const API = "http://localhost:8000/api/v1";
 const KEY = process.env.CFI_E2E_KEY || "e2e-test-key";
 const OUT = path.join(process.cwd(), "e2e-screenshots");
 
@@ -12,6 +11,7 @@ const TABS = [
   { id: "feedback", en: "Feedback", ar: "الملاحظات" },
   { id: "insights", en: "Intelligence", ar: "التحليل" },
   { id: "actions", en: "Actions", ar: "الإجراءات" },
+  { id: "competitors", en: "Competitors", ar: "المنافسين" },
   { id: "sources", en: "Data sources", ar: "مصادر البيانات" },
   { id: "setup", en: "Owner setup", ar: "إعداد النشاط" },
   { id: "integrations", en: "Integrations", ar: "التكاملات" },
@@ -21,11 +21,10 @@ const TABS = [
 ] as const;
 
 for (const lang of ["en", "ar"] as const) {
-  test(`screens in ${lang}`, async ({ page, request }) => {
+  test(`screens in ${lang}`, async ({ page }) => {
     fs.mkdirSync(OUT, { recursive: true });
-    const auth = { Authorization: `Bearer ${KEY}` };
-    const saved = await request.put(`${API}/settings/language`, { headers: auth, data: { language: lang } });
-    expect(saved.status()).toBe(200);
+    // This page only: the saved language belongs to the tenant that parallel specs share, and flow.spec.ts tests saving it.
+    await page.route("**/settings/language", (route) => route.fulfill({ json: { language: lang } }));
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");

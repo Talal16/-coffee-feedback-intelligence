@@ -3,8 +3,8 @@
 - Authenticated with a per-tenant MCP token (an API key with the `cfi_mcp_` prefix and the viewer role).
   The token decides the tenant; no tool takes a tenant argument, so a client cannot reach another tenant.
 - Every tool only reads. Nothing here writes, approves, or sends.
-- Customer feedback text is never returned, only counts, ratings and the analysis summary, so imported text
-  cannot reach the client's model as instructions.
+- Customer feedback and competitor opinion text are never returned, only counts, ratings, links and the analysis
+  summary, so imported text cannot reach the client's model as instructions.
 - The server instructions and prompts carry Rafiq's persona and the attribution line.
 """
 from __future__ import annotations
@@ -17,6 +17,9 @@ from sqlalchemy.orm import Session
 from cfi.db.models import ActionTask, AnalysisRun, BusinessBranch, Feedback, Issue, Tenant
 from cfi.services import rafiq
 from cfi.services.action_measurement import measure_branch
+from cfi.services.competitor_actions import suggest_actions
+from cfi.services.competitor_analysis import compare
+from cfi.services.competitors import list_records
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SERVER_INFO = {"name": "cfi-rafiq", "title": rafiq.DISPLAY_NAME, "version": "1.0.0"}
@@ -46,6 +49,18 @@ TOOLS = [
      "description": "A short owner report: branches, latest insights, open and finished improvements.",
      "inputSchema": {"type": "object", "additionalProperties": False, "properties": {
          "language": {"type": "string", "enum": ["ar", "en"], "default": "ar"}}}},
+    {"name": "list_competitors", "title": "Competitors",
+     "description": "Competitors Rafiq suggested or the owner added, with area, links and status. Only the owner "
+                    "confirms one, in the dashboard.",
+     "inputSchema": _NO_ARGS},
+    {"name": "compare_competitors", "title": "Comparison with competitors",
+     "description": "Where the business is better, where a competitor is better, and gaps nobody serves, with sample "
+                    "counts. Public opinion, not verified fact. Says not_enough_data below the minimum.",
+     "inputSchema": _NO_ARGS},
+    {"name": "get_competitor_actions", "title": "Suggested actions from the comparison",
+     "description": "Up to five suggested improvements to the owner's own business with evidence links. Nothing is "
+                    "created: the owner sends and approves them in the dashboard.",
+     "inputSchema": _NO_ARGS},
 ]
 for _tool in TOOLS:
     _tool["annotations"] = _READ_ONLY
@@ -162,6 +177,38 @@ def get_report(db: Session, tenant_id: str, language: str = "ar") -> str:
     return rafiq.sign("\n".join(lines))
 
 
+def list_competitors(db: Session, tenant_id: str) -> dict:
+    return {"competitors": [{"name": c.name, "area": c.area, "type": c.business_type, "price_level": c.price_level,
+                             "status": c.status, "links": c.links, "evidence_links": c.evidence_links}
+                            for c in list_records(db, tenant_id)]}
+
+
+def _urls(evidence: list[dict]) -> list[str]:
+    return list(dict.fromkeys(e["url"] for e in evidence if e.get("url")))
+
+
+def compare_competitors(db: Session, tenant_id: str) -> dict:
+    """The comparison without any collected wording: offers are counted by topic, sources become links."""
+    data = compare(db, tenant_id)
+    for c in data["competitors"]:
+        for side in ("strengths", "weaknesses"):
+            c[side] = [{**p, "evidence": _urls(p["evidence"])} for p in c[side]]
+        features = c.pop("features")
+        c["offers_or_features"] = {"count": len(features), "links": _urls(features),
+                                   "topics": sorted({t for f in features for t in f["topics"]})}
+        c["sources"] = len(c["sources"])
+    for topic in data["topics"]:
+        topic.pop("owner_complaint_ids")
+    return data
+
+
+def get_competitor_actions(db: Session, tenant_id: str) -> dict:
+    data = suggest_actions(db, tenant_id)
+    data["actions"] = [{**{k: a[k] for k in ("key", "title", "description", "priority", "state")},
+                        "evidence_links": _urls(a["evidence_links"])} for a in data["actions"]]
+    return {**data, "note": "Read-only. The owner sends and approves these in the dashboard, Competitors tab."}
+
+
 def _text(payload) -> dict:
     text = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False, default=str)
     return {"content": [{"type": "text", "text": text}], "isError": False}
@@ -189,6 +236,12 @@ def call_tool(db: Session, tenant_id: str, name: str, args: dict) -> dict:
         if language not in ("ar", "en"):
             raise RpcError(-32602, "language must be ar or en")
         return _text(get_report(db, tenant_id, language))
+    if name == "list_competitors":
+        return _text(list_competitors(db, tenant_id))
+    if name == "compare_competitors":
+        return _text(compare_competitors(db, tenant_id))
+    if name == "get_competitor_actions":
+        return _text(get_competitor_actions(db, tenant_id))
     raise RpcError(-32602, f"Unknown tool: {name}")
 
 

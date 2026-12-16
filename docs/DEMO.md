@@ -45,6 +45,9 @@ Run it again for a clean take: every run starts from a fresh database with new k
 | 5. Before/after | Both branches **improved** (the dashboard shows the exact before/after averages per branch) |
 | 6. «اتصلّحت» | The customer who complained from the Zamalek QR sees Rafiq's «اتصلّحت، جرّب تاني وقولنا» |
 
+The Competitors tab holds three invented competitors (every name says "demo", links use example.com) with synthetic
+opinions. They are stored apart from the cafe's own feedback.
+
 Two more actions are left for live shots:
 - «تحسين التكييف في الدور التاني» (Maadi): approved and split, **tasks open** → staff ticks them on camera.
 - «تقوية الواي فاي وإضافة فيش»: **proposed** → the owner approves it on camera.
@@ -91,6 +94,13 @@ Two more actions are left for live shots:
   The complaint shows **Resolved** and Rafiq's message «اتصلّحت، جرّب تاني وقولنا».
 - **AR:** «والعميل اللي اشتكى بيوصله إن المشكلة اتحلّت. كده الدايرة اتقفلت.»
 - **EN:** "And the customer who complained hears it's fixed. The loop is closed."
+
+### Shot 9 — competitors · المنافسين (30s)
+- Dashboard → **Competitors**. Two fictional competitors are confirmed and one suggestion is waiting: press
+  «أيوه، منافس». Then show the three boxes and send one suggestion for approval.
+- **AR:** «رفيق بيشوف الناس بتقول إيه عن منافسينك، ويقولك إنت أحسن في إيه، هم أحسن في إيه، وإيه اللي محدش بيعمله كويس.»
+- **EN:** "Rafiq reads what people say about your competitors: where you win, where they win, and what nobody does well."
+- Say on camera that it is public opinion, not verified fact, and that the competitors in the demo are made up.
 
 ### Closing · الختام (10s)
 - **AR:** «من الرأي للتحسين: رفيق · Powered by CFI. مفتوح المصدر.»

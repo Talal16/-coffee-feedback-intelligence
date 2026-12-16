@@ -58,6 +58,11 @@ def get(db: Session, tenant_id: str, competitor_id: str) -> Competitor | None:
     return db.query(Competitor).filter_by(id=competitor_id, tenant_id=tenant_id).one_or_none()
 
 
+def list_records(db: Session, tenant_id: str) -> list[Competitor]:
+    return (db.query(Competitor).filter_by(tenant_id=tenant_id)
+            .order_by(Competitor.created_at, Competitor.name).all())
+
+
 def require_confirmed(competitor: Competitor) -> None:
     if competitor.status != "confirmed":
         raise CompetitorError("competitor_not_confirmed")

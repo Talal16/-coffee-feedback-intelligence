@@ -50,3 +50,10 @@ came from. `evidence_ids` holds only the owner's own complaints, because resolvi
 
 Wordings are fixed templates about the owner's own business, so collected text cannot write an action. Rafiq never
 suggests fake reviews, attacking a competitor, approaching its customers, or copying its protected material.
+
+## Where it shows
+- **Dashboard:** the Competitors tab (Arabic and English).
+- **Rafiq's MCP server:** `list_competitors`, `compare_competitors`, `get_competitor_actions`. Read-only, with no collected wording.
+- **On the owner's computer:** `scripts/try_my_business.py --competitors competitors.csv --confirm-competitors "A,B"`.
+  The file takes the upload columns above plus the research columns `area`, `type`, `price_level`, `reason`, `evidence_url`, `link`.
+- **Demo:** `python scripts/demo.py` includes invented competitors.

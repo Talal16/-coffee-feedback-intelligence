@@ -66,7 +66,8 @@ def _build(kind: str, topic: str, data: dict) -> dict:
     verdict = {"improve": "competitor_better", "keep": "owner_better"}.get(kind)
     ids = {c["id"] for c in row["competitors"] if c["verdict"] == verdict} if verdict else None
     shown = [c for c in row["competitors"] if c["opinion"]["status"] == "ok" and (ids is None or c["id"] in ids)]
-    vs_ar = "، ".join(f"{c['name']}: {_counts(c['opinion'], 'ar')}" for c in shown)
+    # Isolate each name, or a Latin one scrambles the numbers after it in Arabic text.
+    vs_ar = "، ".join(f"\u2068{c['name']}\u2069: {_counts(c['opinion'], 'ar')}" for c in shown)
     vs_en = ", ".join(f"{c['name']}: {_counts(c['opinion'], 'en')}" for c in shown)
     own_ar = _counts(mine, "ar") if mine["status"] == "ok" else "لسه مفيش بيانات كفاية عنك"
     own_en = _counts(mine, "en") if mine["status"] == "ok" else "not enough data about you yet"

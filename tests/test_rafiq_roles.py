@@ -119,7 +119,8 @@ def test_tools_are_read_only_tenant_scoped_and_never_return_feedback_text(env):
     token = _token(client, state)
     tools = _rpc(client, token, "tools/list").json()["result"]["tools"]
     assert {t["name"] for t in tools} == {"list_branches", "get_insights", "get_trends",
-                                          "get_improvement_status", "get_report"}
+                                          "get_improvement_status", "get_report", "list_competitors",
+                                          "compare_competitors", "get_competitor_actions"}
     assert all(t["annotations"]["readOnlyHint"] for t in tools)
     before = (db.query(Issue).count(), db.query(Feedback).count())
     texts = []

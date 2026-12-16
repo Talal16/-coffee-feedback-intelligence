@@ -46,6 +46,15 @@ Feedback → Intelligence → Action → Improvement, on your real data.
    - the **staff app** your team will use for tasks.
 5. Rafiq explains the top problems and wins per branch, proposes 2-3 actions, and you approve one. Rafiq splits it into tasks for branch managers and staff, so you see the full loop.
 
+6. **Your competitors, if you want.** After you have seen your own result, Rafiq asks: «تحب أشوف منافسينك؟» / "Shall I look at your competitors?" If you say yes:
+   - Rafiq searches the web and suggests 3-5 competitors, each with a reason and links. **You** confirm, remove or add. Nothing is collected about a competitor before that.
+   - Rafiq gathers public opinions about the ones you confirmed, under the same rules as step 3, puts them in `competitors.csv`, stops the running apps and runs the same command again with two additions:
+     ```
+     python scripts/try_my_business.py --name "<your business>" --branches "<branch 1>,<branch 2>" --file reviews.csv --logo logo.png --competitors competitors.csv --confirm-competitors "<competitor 1>,<competitor 2>"
+     ```
+   - The dashboard's **Competitors** tab shows where you are better, where they are better, what nobody does well, and 2-5 suggested actions. It is public opinion, not verified fact, and it never mixes with your own feedback.
+   - Re-running starts a fresh database, so anything you approved in the first run is cleared. Rafiq tells you before it does this.
+
 Want to see a complete example first? `python scripts/demo.py` runs a sample cafe through the whole loop (see `docs/DEMO.md`).
 
 **Stage 2 — go live, when you want your staff and customers to use it (about 1-2 hours).**

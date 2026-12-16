@@ -26,9 +26,9 @@ The identity lives in `cfi/services/rafiq.py` and is reused by all three roles.
   The token is an API key with the `cfi_mcp_` prefix and the viewer role. Dashboard and staff keys are refused at
   the MCP endpoint.
 - Tenant scope: the token decides the tenant, and no tool takes a tenant argument.
-- Tools are all read-only: `list_branches`, `get_insights`, `get_trends`, `get_improvement_status` and
-  `get_report`.
-  - No tool returns customer feedback text, only counts, ratings and the analysis summary. Imported text
+- Tools are all read-only: `list_branches`, `get_insights`, `get_trends`, `get_improvement_status`, `get_report`,
+  and for competitors `list_competitors`, `compare_competitors` and `get_competitor_actions` (see `COMPETITORS.md`).
+  - No tool returns customer feedback or competitor opinion text, only links, counts, ratings and the analysis summary. Imported text
     therefore cannot reach the client's model as instructions.
   - Before/after results are labelled as a correlation.
 - Server instructions and the `weekly_report` and `what_to_fix_first` prompts carry Rafiq's persona and the
