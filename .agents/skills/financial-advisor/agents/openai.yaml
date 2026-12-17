@@ -1,8 +1,10 @@
 interface:
-  display_name: "Rafiq Mizan | رفيق ميزان"
+  display_name: "Rafiq Finance | رفيق المال"
   short_description: "Islamic finance for individuals and businesses"
   default_prompt: "Use $financial-advisor to review my financial decision with verified evidence, Sharia screening, and a practical plan."
   icon_small: "./assets/icon.svg"
   icon_large: "./assets/icon.svg"
 
   brand_color: "#0F5E5A"
+
+

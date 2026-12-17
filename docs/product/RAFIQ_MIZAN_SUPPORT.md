@@ -1,6 +1,6 @@
-# Rafiq Mizan | رفيق ميزان — Support
+# Rafiq Finance | رفيق المال — Support
 
-Rafiq Mizan is the free Islamic finance specialist in the Rafiq project led by Talal Ibrahim.
+Rafiq Finance is the free Islamic finance specialist in the Rafiq project led by Talal Ibrahim.
 
 - [Open a GitHub issue](https://github.com/Talal16/-coffee-feedback-intelligence/issues) for bugs, missing sources, or suggestions about the skill. Include a synthetic or redacted example, the date, expected behavior, and relevant public citations.
 - Contact the project lead through the [professional LinkedIn profile](https://www.linkedin.com/in/talal-eljazwy) for private support or privacy concerns. Do not send account credentials or confidential financial records.

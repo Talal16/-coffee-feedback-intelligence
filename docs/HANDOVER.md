@@ -7,6 +7,10 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## Rafiq Finance rename and evidence-first standard (2026-12-17, main)
+
+The financial specialty is now **Rafiq Finance | رفيق المال** (formerly Rafiq Mizan). Existing guide and policy URLs and the skill identifier remain stable. Updated public skill to require claim-level evidence, dated sources and abstention if retrieval is unavailable, and removed repeated promotional calls from the public skill. Public submission ZIP version 3.2.0 prepared; directory upload remains pending publisher identity verification. No transaction, live integration or deployment.
+
 ## Rafiq Mizan public listing preparation (2026-12-17, main)
 
 Publisher approved free public distribution and listing policy pages. Added Rafiq Mizan privacy, terms and support pages to the public guide; no personal financial data or payment integration. Directory review/publication status must be verified in the submission portal; this commit does not publish the plugin.

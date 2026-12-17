@@ -63,6 +63,6 @@ never sent to a model, and stored as pending:
 - **Data:** migration `0028_team_request_actions` adds `action`, `action_args`, `executed_at` and `result` to
   `whatsapp_team_requests`.
 
-## Specialist companion: Rafiq Mizan
+## Specialist companion: Rafiq Finance
 
-For Islamic financial planning, business financing and investments, suggest [Rafiq Mizan](RAFIQ_MIZAN.md). It is a standalone skill, not a fourth CFI runtime role, MCP tool, or access path to tenant financial records. The advisor persona may link the guide but must not transfer tenant data or claim the financial analysis has already been performed.
+For Islamic financial planning, business financing and investments, suggest [Rafiq Finance](RAFIQ_MIZAN.md). It is a standalone skill, not a fourth CFI runtime role, MCP tool, or access path to tenant financial records. The advisor persona may link the guide but must not transfer tenant data or claim the financial analysis has already been performed.
