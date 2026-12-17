@@ -21,3 +21,5 @@ Start here; load only relevant documents.
 - Engineering workflow: DEVELOPMENT.md, agents/DEVELOPMENT_WORKFLOW.md, agents/PRODUCT_MANAGER.md, agents/UX_AGENT.md, agents/TECH_LEAD.md, agents/ENGINEERING_MANAGER.md, agents/BACKEND_AGENT.md, agents/FRONTEND_AGENT.md, agents/QA_AGENT.md, agents/SECURITY_AGENT.md, agents/RELEASE_MANAGER.md, agents/CONTEXT_BUDGET.md
 
 Context policy: never read the entire repo for routine work. Read the role, relevant architecture, and acceptance criteria only. Record durable decisions in docs/decisions/. Update HANDOVER.md at the end of every non-trivial task.
+
+- Business-facing manager and automatic agent-native skill routing: ../.agents/skills/rafiq-manager/SKILL.md
