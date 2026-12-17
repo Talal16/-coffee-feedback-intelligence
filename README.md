@@ -20,6 +20,8 @@ Rafiq (رفيق, "companion") is the assistant name for CFI. Full brand rules: [
 | **Rafiq · Business** | Feedback intelligence, business improvement and customer experience |
 | **[Rafiq Finance · رفيق المال](docs/product/RAFIQ_MIZAN.md)** | Islamic financial planning, company financing and investment research for individuals and businesses. Standalone public-source skill; no CFI deployment or data access needed. |
 
+**Try Rafiq Finance 2027:** [guided plan](https://rafiq-finance-2027.brownscone1024.chatgpt.site) · [anonymous feedback](https://rafiq-finance-2027.brownscone1024.chatgpt.site/feedback).
+
 ## What Rafiq does
 
 | | Expression | When you see it |

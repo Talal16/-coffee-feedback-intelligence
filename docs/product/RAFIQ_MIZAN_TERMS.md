@@ -9,3 +9,5 @@ The skill is not a licensed financial adviser, broker, investment manager, accou
 Do not upload information that you lack permission to use, unnecessary sensitive data or credentials. Do not use the skill to commit fraud or unlawful activity. See our [privacy policy](RAFIQ_MIZAN_PRIVACY.md) and [support page](RAFIQ_MIZAN_SUPPORT.md).
 
 The source code and branding remain subject to the repository's [custom source-available license](../../LICENSE), not an OSI-approved open-source license. Nothing in these terms removes non-waivable rights. Use of the host remains subject to applicable host terms. Contact the publisher through the support page.
+
+The optional companion site offers a device-local educational roadmap, optional calendar import and anonymous aggregate feedback. It does not execute transactions or guarantee reminders on every device. Feedback is voluntary and must reflect actual selections; do not submit automated or fake ratings. No sensitive information may be included.

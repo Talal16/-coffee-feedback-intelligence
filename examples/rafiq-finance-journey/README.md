@@ -1,0 +1,3 @@
+# Rafiq Finance companion source overlay
+
+Live beta: https://rafiq-finance-2027.brownscone1024.chatgpt.site. These are the application-specific sources from the Sites Vinext starter. To reproduce, initialize a compatible Vinext + Sites project with D1 binding DB, copy the files into the corresponding app/db/public directories, render the repository's unchanged docs/brand/2a-ra-eyes.svg to public/rafiq.png (512×512), and generate/apply the migration as documented in the starter. The source does not include hosted project IDs, tokens, user data or node_modules. This is an overlay, not a standalone build. License: repository LICENSE.

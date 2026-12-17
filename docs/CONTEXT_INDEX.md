@@ -23,3 +23,5 @@ Start here; load only relevant documents.
 Context policy: never read the entire repo for routine work. Read the role, relevant architecture, and acceptance criteria only. Record durable decisions in docs/decisions/. Update HANDOVER.md at the end of every non-trivial task.
 
 - Business-facing manager and automatic agent-native skill routing: ../.agents/skills/rafiq-manager/SKILL.md
+
+- Rafiq Finance 2027 journey and feedback: product/RAFIQ_FINANCE_JOURNEY_2027.md; source overlay: ../examples/rafiq-finance-journey/

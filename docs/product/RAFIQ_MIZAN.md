@@ -41,3 +41,7 @@ Powered by [Coffee Feedback Intelligence](https://github.com/Talal16/-coffee-fee
 - [Support](RAFIQ_MIZAN_SUPPORT.md)
 
 The standalone skill is free; any host subscription is separate. Public plugin review and publication are separate from the availability of these source files.
+
+## 2027 guided journey (v3.3)
+
+Start [Rafiq Finance's guided companion](https://rafiq-finance-2027.brownscone1024.chatgpt.site) for a device-local 12-month plan for individuals or companies. [Anonymous feedback](https://rafiq-finance-2027.brownscone1024.chatgpt.site/feedback) is a separate opt-in flow. [Aggregate results](https://rafiq-finance-2027.brownscone1024.chatgpt.site/results) are suppressed below ten monthly responses and only groups of at least five are shown. The site is educational, not a live AI service or transaction platform. Optional calendar reminders must be imported by the user. See [launch roadmap and architecture](RAFIQ_FINANCE_JOURNEY_2027.md).

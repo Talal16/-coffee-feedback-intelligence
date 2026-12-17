@@ -7,6 +7,10 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## Rafiq Finance journey and anonymous feedback (2026-12-18)
+
+Published a public companion at https://rafiq-finance-2027.brownscone1024.chatgpt.site; personal/business onboarding, local-only optional figures, 12-month checklist, calendar export, voluntary feedback with aggregate D1 counters, no individual response rows, public thresholded aggregate results. Source overlay in examples/rafiq-finance-journey/; app TypeScript build and aggregate SQL migration/increment validated, live publication succeeded. Native push, automated submission and app-store release are not implemented. Update privacy and skill with separate opt-in safeguards; directory review still pending verification.
+
 ## Rafiq Finance rename and evidence-first standard (2026-12-17, main)
 
 The financial specialty is now **Rafiq Finance | رفيق المال** (formerly Rafiq Mizan). Existing guide and policy URLs and the skill identifier remain stable. Updated public skill to require claim-level evidence, dated sources and abstention if retrieval is unavailable, and removed repeated promotional calls from the public skill. Public submission ZIP version 3.2.0 prepared; directory upload remains pending publisher identity verification. No transaction, live integration or deployment.
