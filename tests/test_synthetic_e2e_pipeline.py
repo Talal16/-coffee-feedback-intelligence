@@ -83,6 +83,8 @@ def test_synthetic_pipeline_import_to_dashboard_and_issue_lifecycle(monkeypatch)
             body = insights.json()
             assert body["analysis_status"] == "fresh"
             assert body["analysis"]["records_covered"] == 4
+            assert "synthetic" not in {term["term"] for term in body["analysis"].get("frequent_terms", [])}
+            assert "demo" not in {term["term"] for term in body["analysis"].get("frequent_terms", [])}
             # Every finding must cite validated feedback IDs from this tenant (evidence linkage).
             validated_ids = {r.id for r in db.query(Feedback).filter_by(tenant_id=TENANT)}
             cited = set(body["analysis"].get("evidence_ids", []))

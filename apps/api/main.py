@@ -24,6 +24,8 @@ from cfi.api.routes.outbound_webhooks import router as outbound_webhooks_router
 from cfi.api.routes.orders import router as orders_router
 from cfi.api.routes.analyst import router as analyst_router
 from cfi.api.routes.action_tasks import router as action_tasks_router
+from cfi.api.routes.dashboard import router as dashboard_router
+from cfi.api.routes.discovery import router as discovery_router
 from cfi.api.routes.actions import router as actions_router
 from cfi.api.routes.privacy import router as privacy_router
 from cfi.api.routes.rafiq import router as rafiq_router
@@ -99,6 +101,8 @@ app.include_router(customer_care_router, prefix="/api/v1")
 app.include_router(analyst_router, prefix="/api/v1")
 app.include_router(actions_router, prefix="/api/v1")
 app.include_router(action_tasks_router, prefix="/api/v1")
+app.include_router(dashboard_router, prefix="/api/v1")
+app.include_router(discovery_router, prefix="/api/v1")
 app.include_router(imports_router, prefix="/api/v1")
 app.include_router(rafiq_router, prefix="/api/v1")
 

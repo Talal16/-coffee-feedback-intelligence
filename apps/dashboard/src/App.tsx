@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Activity, AlertCircle, ArrowUpRight, CheckCircle2, Coffee, Database, MessageSquare, QrCode, RefreshCw, ShieldCheck, Sparkles, Store, Users } from "lucide-react";
 
-type Feedback = { id: string; source: string; rating: number | null; text: string; branch_id: string | null; occurred_at: string; quality_status: string };
-type Issue = { id: string; title: string; status: string; priority: string; owner: string | null };
+
 type Branch = { id: string; name: string; address: string | null; active: boolean };
 type Product = { id: string; name: string; category: string | null; active: boolean };
 type Insight = { records_covered?: number; summary?: string; frequent_terms?: {term:string;count:number}[]; limitations?: string[]; evidence_ids?: string[] };
-import { t, tr, initialLang, type Lang } from "./i18n";
+import { t, tr, initialLang, savedLang, type Lang } from "./i18n";
 import { IntegrationsPanel } from "./IntegrationsPanel";
 import { SetupPanel } from "./SetupPanel";
 import { AIChoicePanel } from "./AIChoicePanel";
@@ -14,11 +13,12 @@ import { AcceptInvite, InvitesPanel } from "./InvitesPanel";
 import { WhatsAppPanel } from "./WhatsAppPanel";
 import { BrandingPanel } from "./BrandingPanel";
 import { CustomersPanel } from "./CustomersPanel";
-import { ActionLoopPanel } from "./ActionLoopPanel";
+import { ActionLoopPanel, type ImprovementIssue as Issue } from "./ActionLoopPanel";
+import { FeedbackInbox, WorkspaceOverview, type DashboardSummary, type Feedback } from "./Workspace";
+import { ResearchHandoff } from "./ResearchHandoff";
 import { CompetitorsPanel } from "./CompetitorsPanel";
 import { RafiqMark } from "./brand";
 const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
-const RAILWAY_REFERRAL_URL = import.meta.env.VITE_RAILWAY_REFERRAL_URL || "https://railway.com?referralCode=CSli_G";
 
 export default function App() {
   const [apiKey, setApiKey] = useState("");
@@ -26,7 +26,8 @@ export default function App() {
   const [session, setSession] = useState<null | { email: string; role: string; csrf: string }>(null);
   const [signInFailed] = useState(() => new URLSearchParams(window.location.search).get("auth") === "failed");
   const [inviteToken] = useState(() => new URLSearchParams(window.location.search).get("invite") || "");
-  const [feedback, setFeedback] = useState<Feedback[]>([]);
+  const [evidenceId, setEvidenceId] = useState("");
+  const [dashboard, setDashboard] = useState<DashboardSummary|null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -39,7 +40,16 @@ export default function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [lang, setLang] = useState<Lang>(initialLang);
+  const languageChosen = useRef(savedLang() !== null);
   const [tab, setTab] = useState("overview");
+  const [boardIssue, setBoardIssue] = useState("");
+  const [boardCompleted, setBoardCompleted] = useState(false);
+
+  function navigate(page: string) {
+    setBoardIssue("");
+    setBoardCompleted(page === "completed");
+    setTab(page === "completed" ? "actions" : page);
+  }
   const [assistantQuestion, setAssistantQuestion] = useState("");
   const [assistantAnswer, setAssistantAnswer] = useState("");
   const [assistantEvidence, setAssistantEvidence] = useState<string[]>([]);
@@ -62,6 +72,8 @@ export default function App() {
   const [issuePriority, setIssuePriority] = useState("medium");
   const [issueOwner, setIssueOwner] = useState("");
   const [issueMessage, setIssueMessage] = useState("");
+  const [issueEvidence, setIssueEvidence] = useState<Feedback | null>(null);
+  const [showIssueForm, setShowIssueForm] = useState(false);
   const [privacyMessage, setPrivacyMessage] = useState("");
   const tenantSession = useRef(0);
   const apiKeyRef = useRef("");
@@ -94,7 +106,15 @@ export default function App() {
   const loadController = useRef<AbortController | null>(null);
 
   function resetTenantWorkspace() {
-    setFeedback([]);
+    setIssueEvidence(null);
+    setShowIssueForm(false);
+    setIssueTitle("");
+    setIssueDescription("");
+    setIssueOwner("");
+    setIssuePriority("medium");
+    setIssueMessage("");
+    setDashboard(null);
+    setEvidenceId("");
     setIssues([]);
     setBranches([]);
     setProducts([]);
@@ -164,8 +184,7 @@ export default function App() {
     resetTenantWorkspace();
   }
 
-  async function load() {
-    const key = apiKeyRef.current.trim();
+  async function load(days = dashboard?.window_days ?? 30) {
     const session = tenantSession.current;
     if (!hasAccess()) { setError(tr(lang,"Add your tenant API key to connect this dashboard.")); return; }
     loadController.current?.abort();
@@ -174,20 +193,20 @@ export default function App() {
     setLoading(true); setError("");
     try {
       const requestOptions = { signal: controller.signal };
-      const [f, i, a, b, p] = await Promise.all([
-        authFetch(`${API}/feedback?limit=50`, requestOptions),
+      const [i, a, b, p, d] = await Promise.all([
         authFetch(`${API}/insights/latest`, requestOptions),
         authFetch(`${API}/issues`, requestOptions),
         authFetch(`${API}/catalog/branches`, requestOptions),
-        authFetch(`${API}/catalog/products`, requestOptions)
+        authFetch(`${API}/catalog/products`, requestOptions),
+        authFetch(`${API}/dashboard/summary?days=${days}`, requestOptions)
       ]);
       if (session !== tenantSession.current) return;
-      if (!f.ok || !i.ok || !a.ok || !b.ok || !p.ok) throw new Error(tr(lang,"API connection failed. Check the API URL and tenant key."));
-      const [feedbackRows, insightResponse, issueRows, branchRows, productRows] = await Promise.all([
-        f.json(), i.json(), a.json(), b.json(), p.json()
+      if (!i.ok || !a.ok || !b.ok || !p.ok || !d.ok) throw new Error(tr(lang,"API connection failed. Check the API URL and tenant key."));
+      const [insightResponse, issueRows, branchRows, productRows, dashboardResponse] = await Promise.all([
+        i.json(), a.json(), b.json(), p.json(), d.json()
       ]);
       if (session !== tenantSession.current) return;
-      setFeedback(feedbackRows);
+      setDashboard(dashboardResponse);
       setInsight(insightResponse.analysis);
       if (insightResponse.analysis_status === "queued") setAnalysisStatus(`${tr(lang,"Baseline analysis queued")} · ${insightResponse.job_id || tr(lang,"waiting for worker")}`);
       else if (insightResponse.analysis_status === "fresh") setAnalysisStatus("");
@@ -338,7 +357,8 @@ export default function App() {
   }
 
   async function createIssue() {
-    if (!hasAccess() || issueTitle.trim().length < 3) return;
+    if (!hasAccess() || issueTitle.trim().length < 3 || !issueDescription.trim()) return;
+    const workspace = tenantSession.current;
     setIssueMessage(tr(lang,"Saving action…"));
     setError("");
     try {
@@ -350,17 +370,21 @@ export default function App() {
           description: issueDescription.trim(),
           priority: issuePriority,
           owner: issueOwner.trim() || null,
-          evidence_ids: []
+          evidence_ids: issueEvidence ? [issueEvidence.id] : []
         })
       });
       const result = await response.json();
+      if (workspace !== tenantSession.current) return;
       if (!response.ok) throw new Error(result.detail || tr(lang,"Could not create improvement action."));
       setIssueTitle("");
       setIssueDescription("");
       setIssueOwner("");
+      setIssueEvidence(null);
+      setShowIssueForm(false);
       setIssueMessage(tr(lang,"Improvement action created."));
       await load();
     } catch (e) {
+      if (workspace !== tenantSession.current) return;
       setIssueMessage("");
       setError(e instanceof Error ? e.message : tr(lang,"Could not create improvement action."));
     }
@@ -432,15 +456,18 @@ export default function App() {
     }
   }
 
-  const rated = feedback.filter(x => x.rating !== null);
-  const mean = rated.length ? (rated.reduce((n,x)=>n+(x.rating || 0),0)/rated.length).toFixed(1) : "—";
   // Admin-only areas, matching the API: connectors, API keys, settings and governance are admin-gated.
   const ROLE_RANK: Record<string, number> = { viewer: 0, analyst: 1, admin: 2, owner: 3 };
-  const ADMIN_TABS = new Set(["sources", "setup", "integrations", "whatsapp", "branding", "customers"]);
+  const ADMIN_TABS = new Set(["sources", "setup", "integrations", "whatsapp", "branding", "customers", "research"]);
   const role = session ? session.role : "owner";
   const visibleTabs = (id: string) => !ADMIN_TABS.has(id) || (ROLE_RANK[role] ?? 0) >= ROLE_RANK.admin;
-  const nav = [["overview","nav_overview",Activity],["feedback","nav_feedback",MessageSquare],["insights","nav_insights",Sparkles],["actions","nav_actions",CheckCircle2],["competitors","nav_competitors",Store],["sources","nav_sources",Database],["setup","nav_setup",ShieldCheck],["integrations","nav_integrations",ShieldCheck],["whatsapp","nav_whatsapp",MessageSquare],["customers","nav_customers",Users],["branding","nav_branding",QrCode],["assistant","nav_assistant",Sparkles]] as const;
-  const setLanguage = (next: Lang) => { setLang(next); try { window.localStorage.setItem("cfi-lang", next); } catch { /* ignore */ } };
+  const canWrite = hasAccess() && (ROLE_RANK[role] ?? 0) >= ROLE_RANK.analyst;
+  const nav = [["overview","nav_overview",Activity],["feedback","nav_feedback",MessageSquare],["insights","nav_insights",Sparkles],["actions","nav_actions",CheckCircle2],["competitors","nav_competitors",Store],["research","nav_research",Database],["sources","nav_sources",Database],["setup","nav_setup",ShieldCheck],["integrations","nav_integrations",ShieldCheck],["whatsapp","nav_whatsapp",MessageSquare],["customers","nav_customers",Users],["branding","nav_branding",QrCode],["assistant","nav_assistant",Sparkles]] as const;
+  const setLanguage = (next: Lang) => {
+    languageChosen.current = true;
+    setLang(next);
+    try { window.localStorage.setItem("cfi-lang", next); } catch { /* The current view still changes. */ }
+  };
 
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; }, [lang]);
 
@@ -453,68 +480,95 @@ export default function App() {
       .catch(() => setCoordinated(null));
   }, [apiKey, lang, insight]);
 
-  // Open in the owner's saved language once an API key is entered. Falls back silently on error.
+  // Use the workspace default on first visit, until the person chooses a display language.
   useEffect(() => {
-    if (!apiKey) return;
-    authFetch(`${API}/settings/language`, { headers: { Authorization: `Bearer ${apiKey}` } })
+    if (!hasAccess() || languageChosen.current) return;
+    const controller = new AbortController();
+    authFetch(`${API}/settings/language`, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
-      .then((result) => { if (result && (result.language === "ar" || result.language === "en")) setLang(result.language); })
+      .then((result) => {
+        if (!controller.signal.aborted && !languageChosen.current && (result?.language === "ar" || result?.language === "en")) {
+          setLang(result.language);
+        }
+      })
       .catch(() => { /* keep the local choice */ });
-  }, [apiKey]);
+    return () => controller.abort();
+  }, [apiKey, session]);
 
   return <div className="shell" dir={lang === "ar" ? "rtl" : "ltr"}>
     <aside className="sidebar">
-      <div className="brand"><span className="brand-mark"><RafiqMark size={38} label="Rafiq" /></span><div><b>coffee intelligence</b><small>FEEDBACK PLATFORM</small></div></div>
-      <div className="workspace"><span className="dot"/> {t(lang,"workspace")} <span className="muted">{tr(lang,"DEVELOPMENT")}</span></div>
+      <div className="brand"><span className="brand-mark"><RafiqMark size={38} label="Rafiq" /></span><div><b>{tr(lang,"Rafiq")}</b><small>{tr(lang,"Feedback workspace")}</small></div></div>
       <button className="lang-switch" onClick={()=>setLanguage(lang==="en"?"ar":"en")}>{t(lang,"lang_switch")}</button>
-      <nav>{nav.filter(([id])=>visibleTabs(id)).map(([id,key,Icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={17}/>{t(lang,key)}</button>)}</nav>
+      <nav aria-label={tr(lang,"Workspace navigation")}>
+        {["overview","feedback","actions","insights","assistant"].map(id=>nav.find(item=>item[0]===id)!).map(([id,key,Icon])=><button data-page={id} key={id} aria-current={tab===id?"page":undefined} className={tab===id?"active":""} onClick={()=>navigate(id)}><Icon size={17}/>{id==="actions"?tr(lang,"Action board"):id==="feedback"?tr(lang,"Customer inbox"):id==="assistant"?tr(lang,"Ask Rafiq"):t(lang,key)}</button>)}
+        <details className={"workspace-menu" + (visibleTabs("setup") ? "" : " workspace-mobile-only")}>
+          <summary>{tr(lang,"More tools")}</summary>
+          {nav.filter(([id])=>id==="insights"||id==="assistant"||id==="competitors").map(([id,key,Icon])=>
+            <button className={id==="competitors"?undefined:"workspace-mobile-only"} key={id} aria-current={tab===id?"page":undefined} onClick={()=>navigate(id)}>
+              <Icon size={17}/>{id==="assistant"?tr(lang,"Ask Rafiq"):t(lang,key)}
+            </button>)}
+          {nav.filter(([id])=>ADMIN_TABS.has(id) && visibleTabs(id)).map(([id,key,Icon])=>
+            <button key={id} aria-current={tab===id?"page":undefined} className={tab===id?"active":""} onClick={()=>navigate(id)}>
+              <Icon size={17}/>{t(lang,key)}
+            </button>)}
+          {dashboard && !session && <button onClick={()=>changeApiKey("")}><ShieldCheck size={17}/>{tr(lang,"Disconnect API key")}</button>}
+        </details>
+      </nav>
       <div className="sidebar-bottom"><ShieldCheck size={16}/> {t(lang,"tenant_scoped")}</div>
-      <a className="railway-referral" href={RAILWAY_REFERRAL_URL} target="_blank" rel="noopener noreferrer"><span><b>{tr(lang,"Deploy on Railway")}</b><small>{tr(lang,"Eligible new accounts may get $20 credits")}</small></span><ArrowUpRight size={16}/></a>
     </aside>
-    <main>
-      <header><div><span className="eyebrow">{tr(lang,"FEEDBACK INTELLIGENCE / WORKSPACE")}</span><h1>{tab==="overview"?t(lang,"title_overview"):tab==="feedback"?t(lang,"title_feedback"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?t(lang,"title_assistant"):tab==="integrations"?t(lang,"title_integrations"):tab==="setup"?t(lang,"nav_setup"):tab==="whatsapp"?t(lang,"nav_whatsapp"):tab==="branding"?t(lang,"nav_branding"):tab==="customers"?t(lang,"nav_customers"):tab==="competitors"?t(lang,"nav_competitors"):t(lang,"title_sources")}</h1><p>{t(lang,"subtitle")}</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> {tr(lang,"Refresh")}</button></header>
+    <main className="workspace-main">
+      <header><div><h1>{tab==="overview"?tr(lang,"Quality journey"):tab==="feedback"?tr(lang,"Customer inbox"):tab==="research"?tr(lang,"Business and competitor research"):tab==="insights"?t(lang,"title_insights"):tab==="actions"?t(lang,"title_actions"):tab==="assistant"?tr(lang,"Ask Rafiq"):tab==="integrations"?t(lang,"title_integrations"):tab==="setup"?t(lang,"nav_setup"):tab==="whatsapp"?t(lang,"nav_whatsapp"):tab==="branding"?t(lang,"nav_branding"):tab==="customers"?t(lang,"nav_customers"):tab==="competitors"?t(lang,"nav_competitors"):t(lang,"title_sources")}</h1></div><button className="refresh" onClick={()=>void load()} disabled={loading}><RefreshCw size={16} className={loading?"spin":""}/> {tr(lang,"Refresh")}</button></header>
       {inviteToken && !session && <AcceptInvite api={API} lang={lang} token={inviteToken} />}
-      <div className="session-bar">
+      {(session || !dashboard) && <div className="session-bar">
         {session
           ? <><span>{t(lang,"signed_in_as")} {session.email} · {session.role}</span><button onClick={signOut}>{t(lang,"sign_out")}</button></>
           : <a className="google-sign-in" href={`${API}/auth/google/start`}>{t(lang,"sign_in_google")}</a>}
         {signInFailed && !session && <span className="session-error">{t(lang,"sign_in_failed")}</span>}
-      </div>
-      <section className="connect"><div><b>{t(lang,"connect_title")}</b><p>{t(lang,"connect_help")}</p></div><div className="key-form"><input type="password" value={apiKey} onChange={e=>changeApiKey(e.target.value)} placeholder={t(lang,"api_key_placeholder")}/><button onClick={load} disabled={loading}>{t(lang,"connect_button")}</button></div></section>
+      </div>}
+      {!dashboard && <section className="connect"><div><b>{t(lang,"connect_title")}</b><p>{t(lang,"connect_help")}</p></div><div className="key-form"><input type="password" value={apiKey} onChange={e=>changeApiKey(e.target.value)} placeholder={t(lang,"api_key_placeholder")}/><button onClick={()=>void load()} disabled={loading}>{t(lang,"connect_button")}</button></div></section>}
       {error && <div className="error"><AlertCircle size={17}/>{error}</div>}
 
-      {(tab==="overview" || tab==="feedback") && <>
-        {tab==="overview" && <section className="metrics">
-          <article><span>{tr(lang,"Feedback records")}</span><strong>{feedback.length || "—"}</strong><small>{tr(lang,"Imported and available")}</small></article>
-          <article><span>{tr(lang,"Average rating")}</span><strong>{mean}{mean!=="—"&&<em>/5</em>}</strong><small>{tr(lang,"Based on rated feedback")}</small></article>
-          <article><span>{tr(lang,"Validated records")}</span><strong>{feedback.filter(x=>x.quality_status==="validated").length || "—"}</strong><small>{tr(lang,"Passed quality checks")}</small></article>
-          <article><span>{tr(lang,"Open issues")}</span><strong>{issues.filter(x=>x.status==="open").length || "—"}</strong><small>{tr(lang,"Awaiting resolution")}</small></article>
-        </section>}
-        <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"CUSTOMER VOICE")}</span><h2>{tab==="overview"?tr(lang,"Recent feedback"):tr(lang,"All loaded feedback")}</h2></div><button className="text-button" onClick={()=>setTab("feedback")}>{tr(lang,"View feedback ")}<ArrowUpRight size={15}/></button></div>
-          {feedback.length===0?<div className="empty"><MessageSquare size={25}/><b>{tr(lang,"No feedback imported yet")}</b><p>{tr(lang,"Connect an authorized source or submit feedback through the API. Real records will appear here; no demo data is generated.")}</p></div>:<div className="feedback-list">{feedback.slice(0,tab==="overview"?8:50).map(x=><div className="feedback-row" key={x.id}><div className="rating">{x.rating??"—"}</div><div className="feedback-body"><b>{x.text || tr(lang,"Rating submitted without a comment")}</b><small>{x.source} · {x.branch_id || tr(lang,"Branch not specified")} · {new Date(x.occurred_at).toLocaleString()}</small></div><span className={`pill ${x.quality_status}`}>{tr(lang,x.quality_status)}</span></div>)}</div>}
-        </section>
+      {tab==="overview" && dashboard && <>
+        {import.meta.env.DEV && import.meta.env.VITE_RAFIQ_SYNTHETIC_DEMO === "true" &&
+          <p className="demo-banner">{tr(lang,"Synthetic sample workspace")}</p>}
+        <WorkspaceOverview lang={lang} summary={dashboard} issues={issues} branches={branches} loading={loading}
+          navigate={navigate} canReviewResearch={visibleTabs("research")}
+          openIssue={id=>{setBoardIssue(id);setBoardCompleted(false);setTab("actions");}}
+          setPeriod={days=>void load(days)}
+          openEvidence={id=>{setEvidenceId(id);setTab("feedback");}} />
       </>}
+      {tab==="feedback" && dashboard && <FeedbackInbox key={tenantSession.current} api={API} lang={lang} request={authFetch}
+        branches={branches} revision={dashboard.generated_at} selectedId={evidenceId} setSelectedId={setEvidenceId}
+        draft={canWrite ? record=>{setIssueEvidence(record);setShowIssueForm(true);navigate("actions");} : undefined} />}
 
       {tab==="insights" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">{t(lang,"intel_eyebrow")}</span><h2>{t(lang,"intel_title")}</h2></div><Sparkles size={18}/></div><div className="analysis-controls"><button className="text-button" onClick={runQuality} disabled={analysisLoading||!apiKey}>{t(lang,"intel_validate")}</button><button className="text-button" onClick={()=>runAnalysis(false)} disabled={analysisLoading||!apiKey}>{t(lang,"intel_run")}</button><button className="text-button" onClick={queueBaselineAnalysis} disabled={analysisLoading||!apiKey}>{t(lang,"intel_queue")}</button>{analysisJobId&&<button className="text-button" onClick={refreshAnalysisJob} disabled={analysisLoading||analysisJobStatus==="completed"}>{t(lang,"intel_check_job")}</button>}<label className="consent"><input type="checkbox" checked={analysisConsent} onChange={e=>setAnalysisConsent(e.target.checked)}/> {t(lang,"intel_consent")}</label><button className="refresh" onClick={()=>runAnalysis(true)} disabled={analysisLoading||!apiKey||!analysisConsent}>{analysisLoading?tr(lang,"Analyzing…"):t(lang,"intel_analyze_gemini")}</button>{analysisStatus&&<small className="disclaimer">{analysisStatus}</small>}</div>
-        {!insight?(analysisLoading?<div className="empty loading" role="status" aria-live="polite"><Sparkles size={24}/><b>{t(lang,"intel_loading")}</b></div>:<div className="empty"><Sparkles size={24}/><b>{t(lang,"intel_empty_title")}</b><p>{t(lang,"intel_empty_body")}</p></div>):<><div className="insight-number">{insight.records_covered ?? 0}<small>{t(lang,"intel_records")}</small></div><p className="insight-summary">{insight.summary?tr(lang,insight.summary):""}</p>{lang==="ar" && coordinated?.summary && <p className="insight-summary" lang="ar" dir="rtl">{coordinated.summary}</p>}{insight.frequent_terms?.map(t=><div className="term" key={t.term}><span>{t.term}</span><b>{t.count}</b></div>)}<section className="evidence" aria-label={tr(lang,"Evidence for this analysis")}><b>{t(lang,"intel_evidence")}</b><p className="evidence-note">{insight.evidence_ids?.length ?? 0} {tr(lang,"validated feedback IDs are cited (sample up to 100). Each ID links to a source record in the feedback list.")}</p><ul className="evidence-ids">{(insight.evidence_ids ?? []).slice(0,10).map(id=><li key={id}><code>{id}</code></li>)}</ul></section>{insight.limitations?.length ? <ul className="limits">{insight.limitations.map(l=><li key={l}>{tr(lang,l)}</li>)}</ul> : null}<small className="disclaimer">{t(lang,"intel_disclaimer")}</small></>}
+        {!insight?(analysisLoading?<div className="empty loading" role="status" aria-live="polite"><Sparkles size={24}/><b>{t(lang,"intel_loading")}</b></div>:<div className="empty"><Sparkles size={24}/><b>{t(lang,"intel_empty_title")}</b><p>{t(lang,"intel_empty_body")}</p></div>):<><div className="insight-number">{insight.records_covered ?? 0}<small>{t(lang,"intel_records")}</small></div><p className="insight-summary">{insight.summary?tr(lang,insight.summary):""}</p>{lang==="ar" && coordinated?.summary && <p className="insight-summary" lang="ar" dir="rtl">{coordinated.summary}</p>}{insight.frequent_terms?.map(t=><div className="term" key={t.term}><span>{t.term}</span><b>{t.count}</b></div>)}<section className="evidence" aria-label={tr(lang,"Evidence for this analysis")}><b>{t(lang,"intel_evidence")}</b><p className="evidence-note">{insight.evidence_ids?.length ?? 0} {tr(lang,"validated feedback IDs are cited (sample up to 100). Each ID links to a source record in the feedback list.")}</p><ul className="evidence-ids">{(insight.evidence_ids ?? []).slice(0,10).map(id=><li key={id}><button className="workspace-link" onClick={()=>{setEvidenceId(id);setTab("feedback");}}><code>{id}</code></button></li>)}</ul></section>{insight.limitations?.length ? <ul className="limits">{insight.limitations.map(l=><li key={l}>{tr(lang,l)}</li>)}</ul> : null}<small className="disclaimer">{t(lang,"intel_disclaimer")}</small></>}
       </section>}
 
-      {tab==="actions" && <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"IMPROVEMENT TRACKER")}</span><h2>{tr(lang,"Issues and assigned actions")}</h2></div><CheckCircle2 size={18}/></div>
+      {tab==="actions" && hasAccess() && <div className={"action-workspace" + (showIssueForm ? " drafting" : "")}>
+        {canWrite && <details className="work-proposal" open={showIssueForm} onToggle={event=>setShowIssueForm(event.currentTarget.open)}>
+          <summary>{tr(lang,"Draft action")}</summary>
         <div className="issue-create">
-          <b>{tr(lang,"Create an improvement action")}</b>
-          <input value={issueTitle} onChange={e=>setIssueTitle(e.target.value)} placeholder={tr(lang,tr(lang,"Action title (at least 3 characters)"))}/>
-          <textarea value={issueDescription} onChange={e=>setIssueDescription(e.target.value)} placeholder={tr(lang,tr(lang,"Describe the customer problem and intended fix…"))}/>
+          {issueEvidence && <p>{tr(lang,"Linked feedback")}: <bdi>{issueEvidence.text || issueEvidence.id}</bdi></p>}
+          <label>{tr(lang,"Problem to address")}<input maxLength={240} value={issueTitle} onChange={e=>setIssueTitle(e.target.value)} placeholder={tr(lang,"Action title (at least 3 characters)")}/></label>
+          <label>{tr(lang,"Proposed change")}<textarea maxLength={10000} value={issueDescription} onChange={e=>setIssueDescription(e.target.value)} placeholder={tr(lang,"Describe the customer problem and intended fix…")}/></label>
           <div className="key-form">
             <select value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}><option value="low">{tr(lang,"Low priority")}</option><option value="medium">{tr(lang,"Medium priority")}</option><option value="high">{tr(lang,"High priority")}</option><option value="critical">{tr(lang,tr(lang,"Critical priority"))}</option></select>
             <input value={issueOwner} onChange={e=>setIssueOwner(e.target.value)} placeholder={tr(lang,tr(lang,"Owner (optional)"))}/>
-            <button onClick={createIssue} style={{whiteSpace:"nowrap"}} disabled={!apiKey||issueTitle.trim().length<3}>{tr(lang,"Create action")}</button>
+            <button onClick={createIssue} style={{whiteSpace:"nowrap"}} disabled={!canWrite||issueTitle.trim().length<3||!issueDescription.trim()}>{tr(lang,"Create action")}</button>
           </div>
           {issueMessage&&<small className="disclaimer">{issueMessage}</small>}
         </div>
-        {issues.length===0?<div className="empty"><CheckCircle2 size={24}/><b>{tr(lang,"No actions recorded")}</b><p>{tr(lang,"When an issue is identified, create an action above and assign an owner to track improvement.")}</p></div>:issues.map(x=><div className="feedback-row" key={x.id}><div className="feedback-body"><b>{x.title}</b><small>{tr(lang,`${x.priority} priority`)} · {x.owner||tr(lang,"Unassigned")} · {x.id}</small></div><span className="pill">{tr(lang,x.status)}</span><button className="text-button" onClick={()=>updateIssueStatus(x)}>{x.status==="resolved"?tr(lang,"Reopen"):tr(lang,"Mark resolved")}</button></div>)}
-      </section>}
-
-      {tab==="actions" && <ActionLoopPanel api={API} lang={lang} request={authFetch} role={role} branches={branches} />}
+        </details>}
+        {issueMessage && <p role="status">{issueMessage}</p>}
+        <ActionLoopPanel key={tenantSession.current + ":" + boardIssue + ":" + boardCompleted} focusIssue={boardIssue} completedFirst={boardCompleted} api={API} lang={lang} request={authFetch} role={role} branches={branches} issues={issues}
+          revision={dashboard?.generated_at} reloadWorkspace={()=>load()}
+          openEvidence={id=>{setEvidenceId(id);setTab("feedback");}} />
+        {canWrite && issues.length > 0 && <details className="work-archive"><summary>{tr(lang,"Manage action status")}</summary>
+          {issues.map(issue=><div className="feedback-row" key={issue.id}><span className="feedback-body">{issue.title}</span>
+            <button className="text-button" onClick={()=>updateIssueStatus(issue)}>{issue.status==="resolved"?tr(lang,"Reopen"):tr(lang,"Mark resolved")}</button></div>)}
+        </details>}
+      </div>}
 
       {tab==="sources" && <>
         <section className="panel">
@@ -547,6 +601,8 @@ export default function App() {
         <section className="panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"CONNECTORS")}</span><h2>{tr(lang,"Other data sources")}</h2></div><Database size={18}/></div><div className="empty"><Database size={24}/><b>{tr(lang,"Official connector catalog")}</b><p>{tr(lang,"POS, social, messaging, app-store, CRM and Drive connectors require official provider access. No unauthorized scraping or access is performed. See docs/integrations/CONNECTOR_CATALOG.md.")}</p></div></section>
       </>}
 
+      {tab==="research" && dashboard && visibleTabs("research") &&
+        <ResearchHandoff key={tenantSession.current} api={API} lang={lang} request={authFetch} revision={dashboard.generated_at} />}
       {tab==="setup" && <SetupPanel api={API} apiKey={apiKey} lang={lang} request={authFetch} />}
       {tab==="setup" && <AIChoicePanel api={API} lang={lang} request={authFetch} />}
       {tab==="setup" && <InvitesPanel api={API} lang={lang} request={authFetch} />}
@@ -557,7 +613,7 @@ export default function App() {
       {tab==="branding" && <BrandingPanel api={API} lang={lang} request={authFetch} role={role} />}
       {tab==="assistant" && <section className="panel assistant-panel"><div className="panel-head"><div><span className="eyebrow">{tr(lang,"READ-ONLY BUSINESS ASSISTANT")}</span><h2>{tr(lang,"Ask questions about your feedback")}</h2></div><RafiqMark size={32} expression={assistantLoading?"thinking":"default"} label="Rafiq" /></div><p className="assistant-note">{tr(lang,"Questions are answered using a limited, tenant-scoped set of recent feedback, issues and the latest analysis. The assistant cannot change records.")}</p><textarea className="assistant-input" value={assistantQuestion} onChange={e=>setAssistantQuestion(e.target.value)} placeholder={tr(lang,tr(lang,"What are the most common problems customers are reporting?"))}/><label className="consent"><input type="checkbox" checked={confirmExternal} onChange={e=>setConfirmExternal(e.target.checked)}/> {tr(lang,"I understand selected business feedback and issue data will be sent to the configured OpenAI service to answer this question.")}</label><button className="refresh" onClick={askAssistant} disabled={assistantLoading||!apiKey||!assistantQuestion.trim()||!confirmExternal}>{assistantLoading?tr(lang,"Thinking…"):tr(lang,"Ask CFI")}</button>{assistantAnswer&&<div className="assistant-answer"><b>{tr(lang,"Answer")}</b><p>{assistantAnswer}</p><small>{tr(lang,"Available evidence IDs")}: {assistantEvidence.length?assistantEvidence.join(", "):tr(lang,"No evidence IDs returned")}</small></div>}</section>}
 
-      <footer>{tr(lang,"Powered by Coffee Feedback Intelligence")} <span>{tr(lang,"Initiated and led by Talal Ibrahim")}</span></footer>
+      <footer><a href="https://github.com/Talal16/-coffee-feedback-intelligence">{tr(lang,"Powered by Coffee Feedback Intelligence")}</a> <span>{tr(lang,"Initiated and led by Talal Ibrahim")}</span></footer>
     </main>
   </div>;
 }

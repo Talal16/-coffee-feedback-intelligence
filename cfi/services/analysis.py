@@ -25,7 +25,9 @@ def analyze_validated_feedback(db: Session, tenant_id: str) -> dict:
             ratings[str(row.rating)] += 1
         if len(evidence_ids) < 100:
             evidence_ids.append(row.id)
-        for token in row.text.lower().split():
+        # Provenance labels remain visible on feedback records but are not customer language.
+        analysis_text = row.text.replace("[SYNTHETIC DEMO]", "")
+        for token in analysis_text.lower().split():
             token = "".join(ch for ch in token if ch.isalpha())
             if len(token) >= 4:
                 terms[token] += 1

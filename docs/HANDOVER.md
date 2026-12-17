@@ -259,7 +259,6 @@ Append a dated entry whenever work is performed:
 
 **Current next action:** review PR #7's atomic worker-completion change, then continue the P0 production-safety work with PostgreSQL-level concurrency/lease tests and a disposable backup/restore drill.
 
-
 ## 11. Subsequent implementation handoff — 2026-12-04
 
 ### Worker completion reliability (PR #7)
@@ -599,3 +598,44 @@ Read `docs/IMPLEMENTATION_STATUS.md` (section "Shipped 2026-12-08") for the list
 - **Tests run:** `tests/test_team_write_approval.py` 5 passed. Full pytest 290 passed, 17 skipped. `ruff check .` passes.
 - **Not run:** migration 0022 up and down on a real Postgres. Only SQLite `create_all` ran in tests.
 - **Next exact action:** verify migrations 0021 and 0022 on a scratch database, then decide whether any team action should exist before approval rules are extended to it.
+
+### 2026-12-17 — Dashboard Experience V2 product review
+- Branch / commit: `feat/dashboard-experience-v2`, based on `origin/feat/staff-pwa` at `3f4125895e1226e550c1e7255b62fa073b70f233`; changes remain uncommitted in the isolated worktree `C:\talal\rafiq-dashboard-v2`.
+- Scope: inspect the owner dashboard, add tenant-scoped database-backed overview analytics, redesign the overview for desktop/mobile and Arabic RTL, generate synthetic review data, and capture a local product review. No Cilantro files/worktree were opened or modified.
+- Files changed: `apps/api/main.py`, `cfi/api/routes/dashboard.py`, `apps/dashboard/src/App.tsx`, `apps/dashboard/src/i18n.ts`, `apps/dashboard/src/styles.css`, `tests/test_dashboard_summary.py`, `scripts/generate_dashboard_demo.py`, `docs/reviews/DASHBOARD_EXPERIENCE_V2.md`, `docs/IMPLEMENTATION_STATUS.md`, this handover. Local `output/playwright/` screenshot/CSV artifacts are Git-ignored.
+- Tests run and exact results: `.venv\Scripts\python.exe -m pytest tests/test_dashboard_summary.py tests/test_synthetic_e2e_pipeline.py -q` — 2 passed; `.venv\Scripts\ruff.exe check cfi/api/routes/dashboard.py tests/test_dashboard_summary.py apps/api/main.py` — passed; `npm run build` from `apps/dashboard` — passed. `npm ci` completed and reported two high-severity dependency advisories. Playwright CLI review: desktop width 1440/1440; mobile English 390/390; mobile Arabic `dir=rtl`, `lang=ar`, width 390/390. API import accepted 96 synthetic records; quality validation accepted 96; dashboard summary observed 96 total/validated, average 3.48, 90 in 30-day window, branches 31/30/29, one open action. Initial guest page logged two unauthenticated `/auth/session` 401 responses; data loaded after connecting the development API key.
+- CI run URL and conclusion: none; no PR was opened.
+- Deployment status: local only. API `http://127.0.0.1:8100`, Vite dashboard `http://127.0.0.1:5176`, isolated ignored SQLite DB `rafiq-v2-demo.db`; no Railway/external hosting.
+- Risks / decisions: summary figures are database-backed and tenant-filtered; validated feedback alone feeds branch/trend/word breakdowns; recurring terms are unclassified word counts. The list has no filters yet. Full business-owner, customer, staff PWA, analyst, and role-specific journey review is incomplete. The npm dependency audit reported two high findings and was not remediated in this UI slice.
+- Review evidence: `docs/reviews/DASHBOARD_EXPERIENCE_V2.md`; screenshots and reproducible CSV under ignored `output/playwright/`.
+- Next exact action: review this feature branch and complete the customer/staff/analyst and role-by-role V2 walkthrough; then run the relevant full CI checks before opening a draft PR.
+
+### 2026-12-17 — Agent-Native Rafiq and action board
+- Branch and base: feat/dashboard-experience-v2 at 3f4125895e1226e550c1e7255b62fa073b70f233 in C:\talal\rafiq-dashboard-v2. Local changes are uncommitted.
+- Scope and files: START_HERE.md, AGENTS.md, .agents/skills/rafiq-business-developer/SKILL.md and docs/product/AGENT_NATIVE_RAFIQ.md define the setup and ongoing improvement workflow. Dashboard changes in ActionLoopPanel.tsx, App.tsx, i18n.ts and styles.css add a persisted action board, linked feedback drafts, an overview attention panel and grouped workspace navigation.
+- Verification: npm --prefix apps/dashboard run build passed. .venv\Scripts\python.exe -m pytest tests/test_dashboard_summary.py tests/test_synthetic_e2e_pipeline.py tests/test_action_tasks.py -q yielded 9 passed and one Starlette httpx deprecation warning. Local Playwright passed evidence draft → approval → branch task → done → verified and confirmed populated lanes with document widths of 1440 desktop and 390 Arabic RTL mobile.
+- Review evidence: docs/reviews/DASHBOARD_EXPERIENCE_V2.md links to the final browser captures under the ignored output/playwright directory. The review workspace uses synthetic records and the local SQLite database. No CI, PR, merge or external deployment occurred.
+- Risk and next action: add server-enforced branch membership and named assignee/reviewer transitions alongside existing role routing. Persist the approved onboarding plan as tenant data before automating scheduled proposals.
+
+### 2026-12-17 — Rafiq workspace visual redesign
+- Branch and base: feat/dashboard-experience-v2 at 3f4125895e1226e550c1e7255b62fa073b70f233, local uncommitted worktree C:\talal\rafiq-dashboard-v2.
+- Design: docs/product/RAFIQ_WORKSPACE_DESIGN.md covers layout, responsive behavior and the implementation order.
+- Scope: apps/dashboard/src/Workspace.tsx, App.tsx, ActionLoopPanel.tsx, styles.css and i18n.ts implement the visual redesign, briefing, inbox, board evidence drilldown and bilingual layouts. cfi/api/routes/feedback.py adds scoping-preserving filters and a tenant-scoped evidence detail endpoint. cfi/api/routes/dashboard.py aligns reporting to UTC date buckets and adds persisted task counts. tests/test_dashboard_summary.py verifies the new read paths and isolation.
+- Verification: npm --prefix apps/dashboard run build passed. .venv\Scripts\python.exe -m pytest tests/test_dashboard_summary.py tests/test_synthetic_e2e_pipeline.py tests/test_action_tasks.py -q yielded 9 passed and one Starlette httpx deprecation warning. Ruff passed for both backend route modules and test_dashboard_summary.py. Chromium Playwright verified reporting periods, overview and board evidence links, inbox filtering and pagination, evidence-linked draft, populated board and 1440 px English desktop / 390 px Arabic RTL without horizontal overflow.
+- Evidence: docs/reviews/DASHBOARD_EXPERIENCE_V2.md links the current workspace screenshots. Local Vite at http://127.0.0.1:5176 and API at http://127.0.0.1:8100 use the synthetic SQLite workspace. No CI, PR, merge or external deployment.
+- Next exact action: add authenticated per-branch membership, named execution and verification assignments and phase transition audit before enabling person-level routing. The current branch filter is for navigation.
+
+### 2026-12-17 — Quality Journey and discovery handoff
+- Branch / base: feat/dashboard-experience-v2, based on 3f4125895e1226e550c1e7255b62fa073b70f233. Uncommitted isolated worktree C:\talal\rafiq-dashboard-v2.
+- Scope and files: Workspace.tsx, App.tsx, ActionLoopPanel.tsx, ResearchHandoff.tsx, i18n.ts and styles.css add the four quality chapters, focused workflow and mobile evidence view. cfi/api/routes/discovery.py, cfi/db/models.py, apps/api/main.py, cfi/api/routes/privacy.py and migration 0028_discovery_briefs persist, scope, export and erase the owner handoff. tests/test_discovery.py covers required provenance, owner and viewer authorization, tenant isolation, update and privacy lifecycle. START_HERE.md, the Rafiq business developer skill, the discovery handoff guide and the quality journey storyboard document the agent workflow.
+- Verified: npm --prefix apps/dashboard run build passed. .venv\Scripts\python.exe -m pytest tests/test_dashboard_summary.py tests/test_synthetic_e2e_pipeline.py tests/test_action_tasks.py tests/test_discovery.py -q yielded 10 passed and one dependency deprecation warning. Ruff for discovery, privacy, migration and discovery tests passed. SQLite scratch migration ran upgrade head, downgrade 0027_feedback_threads, upgrade head successfully.
+- Browser evidence: Playwright verified the quality chapters, focus on the next action, evidence detail, source handoff and 390 px Arabic RTL width. A separate mobile walkthrough verified linked draft → owner approval → assign branch task → record work → verify. Current screenshots are linked from docs/reviews/DASHBOARD_EXPERIENCE_V2.md.
+- Local demo: API 8100, dashboard 5176, synthetic SQLite. No real business or competitor collection took place. No CI, PR, merge or external deployment.
+- Next exact action: confirm the prospective owner's business goals, approved source scope and named competitors before running a real discovery. For product development, implement authenticated person-level branch responsibility and approved collection scheduling.
+
+### Bilingual Quality Journey visual map
+- Branch and base: feat/dashboard-experience-v2 at 3f4125895e1226e550c1e7255b62fa073b70f233, uncommitted in C:\talal\rafiq-dashboard-v2.
+- Scope: Workspace.tsx and styles.css add four phase illustrations using color, icon, sequence number and a desktop connector. i18n.ts and App.tsx keep the explicit language selection above the workspace default and translate each label and action prompt.
+- Verified: npm --prefix apps/dashboard run build passed. Playwright confirmed English and Arabic layout and reading order at 1440 and 390 px, Arabic at 320 px, phase selection, no horizontal overflow and the language preference after reconnecting. Screenshots are linked from docs/reviews/DASHBOARD_EXPERIENCE_V2.md.
+- Local review only on the synthetic API and Vite workspace. No CI, PR, merge or external deployment. No new workflow or data model risks.
+- Next action: include both desktop and mobile captures in the owner review.

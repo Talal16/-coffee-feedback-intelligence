@@ -47,3 +47,5 @@ For business-owner discovery, tenant setup, or feedback-to-improvement planning,
 
 
 Owner onboarding: see [START_HERE.md](START_HERE.md) (one line for business owners).
+
+For ongoing improvement planning after approved discovery, use the repository skill .agents/skills/rafiq-business-developer/SKILL.md and the product workflow in docs/product/AGENT_NATIVE_RAFIQ.md.

@@ -373,6 +373,14 @@ class TenantFeature(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
 
 
+class DiscoveryBrief(Base):
+    __tablename__ = "discovery_briefs"
+
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), primary_key=True)
+    report: Mapped[dict] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
 class TenantSetting(Base):
     """Per-owner text setting (for example the dashboard language). Defaults live in the service."""
 

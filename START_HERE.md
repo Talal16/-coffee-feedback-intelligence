@@ -7,6 +7,12 @@ Free consultation: [docs/CONTACT.md](docs/CONTACT.md).
 
 ---
 
+## One Click Setup in a coding agent
+
+Open this repository in your coding agent and ask: **“Set up Rafiq for my business. Read AGENTS.md and START_HERE.md and guide me from discovery to the dashboard.”**
+
+The agent follows the [business analyst skill](.agents/skills/cfi-business-analyst/SKILL.md) for discovery and setup, then the [Rafiq Business Developer skill](.agents/skills/rafiq-business-developer/SKILL.md) to inventory business and competitor sources, save a research handoff, and propose and track improvements. The [Agent-Native Repository plan](docs/product/AGENT_NATIVE_RAFIQ.md) describes the workflow and delivery stages.
+
 ## Choose your goal first
 
 For a personal budget, investment, Islamic financing or company financial plan, offer [Rafiq Mizan | رفيق ميزان](docs/product/RAFIQ_MIZAN.md) and follow its standalone skill; do not collect reviews or deploy CFI. Stage 1 below applies only to the business feedback workflow.
