@@ -23,7 +23,8 @@ test("owner confirms competitors, compares and sends an action for approval", as
 
   await page.goto("/");
   await page.locator('input[type="password"]').first().fill(KEY);
-  await page.getByRole("button", { name: /^(Competitors|المنافسين)$/ }).click();
+  await page.locator(".workspace-menu > summary").click();
+  await page.getByRole("button", { name: /^(Competitors|المنافسون)$/ }).click();
 
   const cards = page.getByTestId("competitor-suggested");
   await cards.filter({ hasText: names[2] }).getByRole("button", { name: /Not a competitor|مش منافس/ }).click();
@@ -65,8 +66,7 @@ test("owner confirms competitors, compares and sends an action for approval", as
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole("button", { name: /Open Actions|افتح الإجراءات/ }).click();
-  const issue = page.locator("section", { has: page.getByText(/From feedback to a verified change|من الرأي|ACTION LOOP/) })
-    .locator(".feedback-row").filter({ hasText: "Lead the market on: Parking and access" });
+  const issue = page.locator("[data-stage=proposed] .work-card").filter({ hasText: "Lead the market on: Parking and access" });
   await expect(issue.first()).toBeVisible();
   const issues = await (await request.get(`${API}/issues`, { headers: auth })).json();
   const created = issues.find((i: { origin: string | null }) => i.origin === "competitor:gap:parking");

@@ -2,17 +2,10 @@
 
 This page distinguishes implemented and tested code from planned product scope.
 
-## In development — Dashboard Experience V2 (feature branch only)
-- Worktree branch `feat/dashboard-experience-v2` adds a tenant-scoped, database-backed dashboard summary endpoint and a responsive bilingual owner overview with feedback trend, branch comparison, validated-record signals, evidence-linked recent feedback, and action status.
-- A reproducible synthetic CSV generator and local product-review screenshots are recorded in `docs/reviews/DASHBOARD_EXPERIENCE_V2.md`.
-- Focused local evidence: dashboard summary and synthetic pipeline tests passed (2 tests); dashboard TypeScript/Vite build passed; 1440 px desktop and 390 px English/Arabic layouts had no document-width overflow.
-- This work is unmerged and not deployed. Broader customer, staff, analyst and role-by-role journey review is still open; do not count this slice as shipped on `main`.
+## Quality Journey and authorized research
 
-- The same feature branch now includes a five-stage action board over persisted issue/task state, a validated-feedback-to-draft flow, and the Agent-Native Rafiq start guide and business developer skill. The browser verified the full proposal-to-verification workflow. Named assignment and server-side branch permissions remain planned.
-
-- The visual redesign adds a live operating brief, task counts, selectable reporting periods and a tenant-scoped searchable evidence inbox with pagination. The local English desktop and Arabic mobile reviews passed. The review and visual plan are in docs/reviews/DASHBOARD_EXPERIENCE_V2.md and docs/product/RAFIQ_WORKSPACE_DESIGN.md.
-
-- The latest local workspace follows the four Quality Journey chapters and shows one workflow stage on mobile. The agent can save a tenant-scoped research handoff containing first-party and competitor coverage, evidence and next steps. Live source collection still depends on approved provider access.
+- The bilingual dashboard follows Feedback, Intelligence, Action and Improvement. It includes a tenant-scoped evidence inbox, a database-backed overview, an action board and a research handoff with before/after measurement guidance.
+- Research runs use authorized, due business connectors and confirmed competitor pages through their existing collection paths. The report keeps first-party evidence apart from competitor context, shows source outcomes and links customer records. The synthetic local review exercised the UI. Provider responses were verified with fixtures. Real source access requires owner configuration.
 
 ## Implemented on main
 - FastAPI API with tenant API-key authentication and tenant-scoped feedback, issue, analysis, jobs, catalog, customer and order operations. Managed API keys are stored as SHA-256 hashes, support expiry/revocation and carry viewer/analyst/admin/owner roles enforced centrally; static environment keys remain owner-level bootstrap credentials. Authenticated API calls and signed inbound webhook deliveries use tenant-wide atomic request limits (default 300/minute); QR submissions retain a separate per-IP/per-target limiter.

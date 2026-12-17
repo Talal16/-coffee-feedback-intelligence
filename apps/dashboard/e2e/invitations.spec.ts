@@ -28,6 +28,7 @@ test("admin creates, lists and revokes an invitation; the accept page opens from
   const inviteeEmail = `e2e-invitee-${Date.now()}@example.com`;
 
   await page.goto(DASHBOARD);
+  await page.locator(".workspace-menu > summary").click();
   await page.getByRole("button", { name: "Owner setup" }).click();
   await expect(page.getByRole("heading", { name: "Team invitations" })).toBeVisible();
 

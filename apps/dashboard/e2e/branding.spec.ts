@@ -19,6 +19,7 @@ test("owner uploads a logo and downloads QR posters", async ({ page, request }) 
 
   await page.goto("/");
   await page.locator('input[type="password"]').first().fill(KEY);
+  await page.locator(".workspace-menu > summary").click();
   await page.getByRole("button", { name: "Logo & QR" }).first().click();
 
   await page.getByTestId("logo-input").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: PNG });

@@ -19,6 +19,10 @@ import { ResearchHandoff } from "./ResearchHandoff";
 import { CompetitorsPanel } from "./CompetitorsPanel";
 import { RafiqMark } from "./brand";
 const API = import.meta.env.VITE_CFI_API_URL || "http://localhost:8000/api/v1";
+const LOCAL_DEMO = import.meta.env.DEV && import.meta.env.VITE_RAFIQ_SYNTHETIC_DEMO === "true"
+  && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)
+  && ["localhost", "127.0.0.1", "[::1]"].includes(new URL(API, window.location.origin).hostname);
+const LOCAL_DEMO_KEY = "dev-tenant-key";
 
 export default function App() {
   const [apiKey, setApiKey] = useState("");
@@ -157,6 +161,13 @@ export default function App() {
       })
       .catch(() => undefined)
       .then(() => undefined);
+    if (LOCAL_DEMO) {
+      void sessionReady.current.then(() => {
+        if (sessionRef.current || apiKeyRef.current || tenantSession.current !== 0) return;
+        changeApiKey(LOCAL_DEMO_KEY);
+        void load();
+      });
+    }
   }, []);
 
   // Session mode has no API key, so load workspace data as soon as the session is known.
@@ -529,7 +540,7 @@ export default function App() {
       {error && <div className="error"><AlertCircle size={17}/>{error}</div>}
 
       {tab==="overview" && dashboard && <>
-        {import.meta.env.DEV && import.meta.env.VITE_RAFIQ_SYNTHETIC_DEMO === "true" &&
+        {LOCAL_DEMO && apiKey === LOCAL_DEMO_KEY &&
           <p className="demo-banner">{tr(lang,"Synthetic sample workspace")}</p>}
         <WorkspaceOverview lang={lang} summary={dashboard} issues={issues} branches={branches} loading={loading}
           navigate={navigate} canReviewResearch={visibleTabs("research")}
@@ -602,7 +613,8 @@ export default function App() {
       </>}
 
       {tab==="research" && dashboard && visibleTabs("research") &&
-        <ResearchHandoff key={tenantSession.current} api={API} lang={lang} request={authFetch} revision={dashboard.generated_at} />}
+        <ResearchHandoff key={tenantSession.current} api={API} lang={lang} request={authFetch} revision={dashboard.generated_at}
+          openEvidence={id=>{setEvidenceId(id);setTab("feedback");}} navigate={navigate} onCompleted={()=>void load()} />}
       {tab==="setup" && <SetupPanel api={API} apiKey={apiKey} lang={lang} request={authFetch} />}
       {tab==="setup" && <AIChoicePanel api={API} lang={lang} request={authFetch} />}
       {tab==="setup" && <InvitesPanel api={API} lang={lang} request={authFetch} />}

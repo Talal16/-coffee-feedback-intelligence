@@ -79,6 +79,7 @@ test("owner sees customer cases and changes status in the dashboard", async ({ p
   await page.goto("/");
   await page.locator('input[type="password"]').first().fill(KEY);
   // The language setting is shared with the parallel screen tests, so match either language.
+  await page.locator(".workspace-menu > summary").click();
   await page.getByRole("button", { name: /^(Customers|العملاء)$/ }).first().click();
   const row = page.getByTestId("case-row").filter({ hasText: "Owner view check" });
   await expect(row).toBeVisible();
@@ -104,6 +105,7 @@ test("owner replies in the thread and a resolved improvement tells the customer 
   const owner = await browser.newPage({ baseURL: "http://localhost:5173" });
   await owner.goto("/");
   await owner.locator('input[type="password"]').first().fill(KEY);
+  await owner.locator(".workspace-menu > summary").click();
   await owner.getByRole("button", { name: /^(Customers|العملاء)$/ }).first().click();
   const row = owner.getByTestId("case-row").filter({ hasText: complaint });
   await row.getByRole("button", { name: /Conversation|المحادثة/ }).click();

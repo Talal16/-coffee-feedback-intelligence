@@ -16,7 +16,7 @@ import hashlib
 import json
 import re
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from io import BytesIO, StringIO
 from urllib.parse import urlsplit
@@ -397,3 +397,36 @@ def extract_structured(html: str, page_url: str) -> list[dict]:
                     rows.append({"kind": "feature", "text": label[:200], "url": page_url})
             stack.extend(v for k, v in node.items() if k != "author" and isinstance(v, (dict, list)))
     return rows
+
+
+MAX_PUBLIC_PAGES_PER_RUN = 3
+
+
+def collect_approved_pages(db: Session, tenant_id: str) -> list[dict]:
+    rows = (db.query(CompetitorSource, Competitor)
+            .join(Competitor, (Competitor.id == CompetitorSource.competitor_id)
+                  & (Competitor.tenant_id == CompetitorSource.tenant_id))
+            .filter(CompetitorSource.tenant_id == tenant_id, Competitor.status == "confirmed")
+            .order_by(CompetitorSource.last_run_at.asc().nullsfirst(), CompetitorSource.id).all())
+    results = []
+    hosts: set[str] = set()
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=1)
+    for source, competitor in rows:
+        base = {"name": competitor.name, "host": source.host, "source_id": source.id}
+        last = source.last_run_at
+        if last and not last.tzinfo:
+            last = last.replace(tzinfo=timezone.utc)
+        if last and last >= cutoff:
+            results.append({**base, "status": "already_checked", "result": source.last_result})
+        elif source.host in hosts or len(hosts) >= MAX_PUBLIC_PAGES_PER_RUN:
+            results.append({**base, "status": "deferred", "result": "page_batch_limit"})
+        else:
+            hosts.add(source.host)
+            try:
+                outcome = collect_source(db, competitor, source)
+            except CompetitorError as exc:
+                db.rollback()
+                results.append({**base, "status": "skipped", "result": str(exc)})
+                continue
+            results.append({**base, **outcome, "status": "checked" if outcome["result"] == "ok" else "unavailable"})
+    return results

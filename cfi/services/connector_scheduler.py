@@ -34,10 +34,14 @@ REQUIRED_SETTINGS = {
 }
 
 
-def due_accounts(db: Session, now: datetime, min_interval_minutes: int, limit: int) -> list[ConnectorAccount]:
+def due_accounts(db: Session, now: datetime, min_interval_minutes: int, limit: int,
+                 tenant_id: str | None = None) -> list[ConnectorAccount]:
     cutoff = now - timedelta(minutes=min_interval_minutes)
+    query = db.query(ConnectorAccount)
+    if tenant_id is not None:
+        query = query.filter_by(tenant_id=tenant_id, revoked_at=None)
     return (
-        db.query(ConnectorAccount)
+        query
         .filter(ConnectorAccount.status.in_(("connected", "failed")))
         .filter(or_(ConnectorAccount.last_sync_at.is_(None), ConnectorAccount.last_sync_at <= cutoff))
         .order_by(ConnectorAccount.last_sync_at.asc().nullsfirst())
@@ -47,10 +51,10 @@ def due_accounts(db: Session, now: datetime, min_interval_minutes: int, limit: i
 
 
 def run_due_syncs(db: Session, *, now: datetime | None = None, min_interval_minutes: int = 60,
-                  limit: int = 50) -> list[dict]:
+                  limit: int = 50, tenant_id: str | None = None) -> list[dict]:
     now = now or datetime.now(timezone.utc)
     results = []
-    for account in due_accounts(db, now, min_interval_minutes, limit):
+    for account in due_accounts(db, now, min_interval_minutes, limit, tenant_id):
         base = {"tenant_id": account.tenant_id, "provider": account.provider}
         if not feature_enabled(db, account.tenant_id, "connectors_sync"):
             results.append({**base, "status": "skipped", "reason": "feature_disabled"})
@@ -65,10 +69,17 @@ def run_due_syncs(db: Session, *, now: datetime | None = None, min_interval_minu
         if missing:
             results.append({**base, "status": "skipped", "reason": "missing_settings"})
             continue
-        fetcher = FETCHERS[account.provider]
-        outcome = sync_connected_source(
-            db, tenant_id=account.tenant_id, provider=account.provider,
-            fetch=lambda token, f=fetcher, s=settings: f(s, token),
-        )
+        fetcher = FETCHERS.get(account.provider)
+        if fetcher is None:
+            results.append({**base, "status": "skipped", "reason": "provider_does_not_poll"})
+            continue
+        try:
+            outcome = sync_connected_source(
+                db, tenant_id=account.tenant_id, provider=account.provider,
+                fetch=lambda token, f=fetcher, s=settings: f(s, token),
+            )
+        except ValueError:
+            results.append({**base, "status": "failed", "reason": "connector_access_unavailable"})
+            continue
         results.append({**base, **outcome})
     return results

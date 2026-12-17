@@ -8,16 +8,17 @@ const OUT = path.join(process.cwd(), "e2e-screenshots");
 
 const TABS = [
   { id: "overview", en: "Overview", ar: "نظرة عامة" },
-  { id: "feedback", en: "Feedback", ar: "الملاحظات" },
+  { id: "feedback", en: "Customer inbox", ar: "آراء العملاء" },
   { id: "insights", en: "Intelligence", ar: "التحليل" },
-  { id: "actions", en: "Actions", ar: "الإجراءات" },
-  { id: "competitors", en: "Competitors", ar: "المنافسين" },
+  { id: "actions", en: "Action board", ar: "لوحة المهام" },
+  { id: "competitors", en: "Competitors", ar: "المنافسون" },
+  { id: "research", en: "Research", ar: "البحث" },
   { id: "sources", en: "Data sources", ar: "مصادر البيانات" },
   { id: "setup", en: "Owner setup", ar: "إعداد النشاط" },
   { id: "integrations", en: "Integrations", ar: "التكاملات" },
   { id: "customers", en: "Customers", ar: "العملاء" },
   { id: "branding", en: "Logo & QR", ar: "الشعار و QR" },
-  { id: "assistant", en: "Ask CFI", ar: "اسأل CFI" },
+  { id: "assistant", en: "Ask Rafiq", ar: "اسأل رفيق" },
 ] as const;
 
 for (const lang of ["en", "ar"] as const) {
@@ -30,9 +31,14 @@ for (const lang of ["en", "ar"] as const) {
     await page.goto("/");
     await page.locator('input[type="password"]').first().fill(KEY);
 
+    await page.getByRole("button", { name: /^(Connect|اتصال)$/ }).click();
+    await expect(page.locator(".journey-steps")).toBeVisible();
+    await page.locator(".workspace-menu > summary").click();
+    const navigation = page.locator(".sidebar nav");
+
     for (const tab of TABS) {
       const label = lang === "ar" ? tab.ar : tab.en;
-      await page.getByRole("button", { name: label, exact: false }).first().click();
+      await navigation.getByRole("button", { name: label, exact: true }).first().click();
       await page.waitForTimeout(400);
       await page.screenshot({ path: path.join(OUT, `dashboard-${lang}-${tab.id}.png`), fullPage: true });
     }

@@ -251,3 +251,10 @@
   .journey-visual svg { width:21px;height:21px; }
   .journey-step-title { font-size:13px; }
 }
+.research-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.research-problems{display:grid;gap:12px;margin-top:12px}
+.research-problems>details{border:1px solid var(--line);background:#f7faf6;border-radius:12px;padding:14px}
+.research-problems summary{cursor:pointer;line-height:1.55;font-weight:700}
+.research-problems dt{font-weight:750;margin-top:10px}
+.research-problems dd{margin:4px 0;font-size:14px}
+.research-results>h3{margin-top:18px}

@@ -35,13 +35,14 @@ test("staff signed in with Google: workspace loads, writes need CSRF", async ({ 
   ]);
 
   // 1. The dashboard opens with no API key and loads workspace data through the session cookie.
-  const loaded = page.waitForResponse(r => r.url().startsWith(`${API}/feedback`) && r.status() === 200);
+  const loaded = page.waitForResponse(r => r.url().startsWith(`${API}/dashboard/summary`) && r.status() === 200);
   await page.goto(DASHBOARD);
   await loaded;
   await expect(page.getByText(STAFF_EMAIL)).toBeVisible();
   await expect(page.getByText("API connection failed")).toHaveCount(0);
   // Admin role sees the admin-only tabs.
-  await expect(page.getByRole("button", { name: "Owner setup" })).toBeVisible();
+  await page.locator(".workspace-menu > summary").click();
+  await expect(page.getByRole("button", { name: /^(Owner setup|إعداد النشاط)$/ })).toBeVisible();
 
   // 2. A write without the CSRF header is refused. The write is a new, unique allow-list entry, so it
   //    cannot change state other E2E tests depend on (for example the saved language).
@@ -65,10 +66,10 @@ test("viewer session does not see admin-only tabs", async ({ page, context }) =>
   await context.addCookies([
     sessionCookie(cookie),
   ]);
-  const loaded = page.waitForResponse(r => r.url().startsWith(`${API}/feedback`) && r.status() === 200);
+  const loaded = page.waitForResponse(r => r.url().startsWith(`${API}/dashboard/summary`) && r.status() === 200);
   await page.goto(DASHBOARD);
   await loaded;
   await expect(page.getByText("e2e-viewer@example.com")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Owner setup" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Feedback", exact: true })).toBeVisible();
+  await expect(page.locator(".workspace-menu").getByRole("button", { name: /^(Owner setup|إعداد النشاط)$/, includeHidden: true })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Customer inbox", exact: true })).toBeVisible();
 });

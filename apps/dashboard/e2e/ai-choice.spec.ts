@@ -9,6 +9,7 @@ test("owner picks free, then paid only after approving paid usage", async ({ pag
   const auth = { Authorization: `Bearer ${KEY}` };
   await page.goto("/");
   await page.locator('input[type="password"]').first().fill(KEY);
+  await page.locator(".workspace-menu > summary").click();
   await page.getByRole("button", { name: /Owner setup|إعداد النشاط/ }).first().click();
   const panel = page.getByTestId("ai-choice");
   await expect(panel).toBeVisible();

@@ -112,3 +112,12 @@ Each phase has a numbered icon tile, its own color, a short action prompt and a 
 - [Arabic desktop](../../output/playwright/rafiq-journey-visual-desktop-ar.png)
 - [English phone](../../output/playwright/rafiq-journey-visual-mobile-en.png)
 - [Arabic phone](../../output/playwright/rafiq-journey-visual-mobile-ar.png)
+
+## Authorized research review
+
+The latest dashboard connects automatically to a synthetic workspace when the explicit loopback development flag is set. The **Run research** control refreshes eligible approved business connectors and competitor pages, saves source outcomes, and produces evidence-linked proposed changes with a measurement window. Business validation and competitor data remain separate. The local browser run used synthetic records and no live provider access. Automated integration tests supplied fixture responses through the production collector paths.
+
+- [Journey on port 5176](../../output/playwright/rafiq-main-journey-local.png)
+- [Research report on desktop](../../output/playwright/rafiq-main-research-desktop.png)
+- [Research report in Arabic on mobile](../../output/playwright/rafiq-main-research-mobile-ar.png)
+- [Message for the next demo chat](RAFIQ_DEMO_CHAT_HANDOFF.md)
