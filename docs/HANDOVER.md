@@ -655,3 +655,9 @@ Read `docs/IMPLEMENTATION_STATUS.md` (section "Shipped 2026-12-08") for the list
 - The local sample contains no real provider credentials or live competitor collection. The authorized-source integration used HTTP fixtures. The next chat can run a real owner-approved discovery using docs/reviews/RAFIQ_DEMO_CHAT_HANDOFF.md.
 - Local API 8100 / dashboard 5176. No Railway change. GitHub release and CI status should be checked against the pushed commit; local tests are separate verification.
 - Final browser suite: scripts/run_e2e.py with the checkout on PYTHONPATH passed 16 tests. The final research mobile screenshot was verified separately after collapsing secondary problem details. The dashboard build passed after that rendering change.
+
+
+## R&D skill integration — 2026-12-17
+- Branch: `feat/rafiq-rd-skills`. Adds `.agents/skills/product-rd/` and `.agents/skills/rafiq-rd/`, including brand reference, SVG, HTML report template, agent metadata and attribution files. AGENTS.md routes R&D requests to these skills.
+- The GitHub text-file interface cannot upload the supplied PNG binary; metadata uses the supplied SVG for both icon sizes. Original ZIP archives are not committed. No runtime integration, deployment or automated tests performed in this session.
+- Next: review the PR, verify agent discovery and sample research output, run CI, then merge with owner approval and synchronize Cilantro demo.
