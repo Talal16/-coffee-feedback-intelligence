@@ -19,3 +19,9 @@ Public companion: https://rafiq-finance-2027.brownscone1024.chatgpt.site
 
 ## Quality measures
 Completion rate in voluntary usability tests, time to first useful plan, evidence rating, reported clarity, and actual-communication consent. No behavioral analytics without new informed permission. No fabricated reviews, no personal data in reports, no unsolicited messaging. If push or live financial alerts are required later, build an opt-in service with unsubscribe, delivery monitoring, privacy review and independent cost/security approval before launch.
+
+
+## v3.4 opt-in proactive follow-up
+- Companion presents a user-authorized activation prompt for monthly review plus material-news watch as independent choices. Tasks are created by the user's own supported ChatGPT account, not by the public site; verify confirmation and mobile notification permissions. Calendar export remains fallback. No mass tasks or guaranteed delivery.
+- News watch: primary evidence with dates, impact against confirmed goals/holdings, no repeat without meaningful change, practical due-diligence step, mandatory Sharia gate. Monthly review checks actual changes, cash flow and milestones, not guessed figures.
+- Separate opt-in activity endpoint accepts only consent, objective current-month completion and broad lane; aggregate-only D1, best-effort local duplicate prevention, thresholded separately from subjective feedback. It runs only on actual site interactions, not from closed app or ChatGPT. No invented ratings; revocation stops future signals. Test real delivery with consenting pilot users before marketing as fully automated across devices.

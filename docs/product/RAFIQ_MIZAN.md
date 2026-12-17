@@ -101,3 +101,6 @@ The standalone skill is free; any host subscription is separate. Public plugin r
 ## 2027 guided journey (v3.3)
 
 Start [Rafiq Finance's guided companion](https://rafiq-finance-2027.brownscone1024.chatgpt.site) for a device-local 12-month plan for individuals or companies. [Anonymous feedback](https://rafiq-finance-2027.brownscone1024.chatgpt.site/feedback) is a separate opt-in flow. [Aggregate results](https://rafiq-finance-2027.brownscone1024.chatgpt.site/results) are suppressed below ten monthly responses and only groups of at least five are shown. The site is educational, not a live AI service or transaction platform. Optional calendar reminders must be imported by the user. See [launch roadmap and architecture](RAFIQ_FINANCE_JOURNEY_2027.md).
+
+## 2027 proactive follow-up (v3.4)
+Optional, independent monthly review and material-news watch through supported tasks in the user's own account; approval is needed once for each selected scope. The companion provides activation instructions and calendar fallback, and automatically sends only objective anonymous monthly completion signals after separate standing consent and real completion. No fabricated satisfaction, private information or transaction execution. See the [privacy policy](RAFIQ_MIZAN_PRIVACY.md) and [roadmap](RAFIQ_FINANCE_JOURNEY_2027.md).
