@@ -52,3 +52,6 @@ For ongoing improvement planning after approved discovery, use the repository sk
 
 ## Product research and development routing
 For product or service quality research, discovery, experiments, pilots and outcome evaluation, use `.agents/skills/rafiq-rd/SKILL.md` as Rafiq's business-facing R&D companion and `.agents/skills/product-rd/SKILL.md` for general scientific research methods. Coordinate with the business analyst and business developer skills; use validated tenant evidence, explicit owner approvals, comparable metrics and documented decision rules. Use the Rafiq R&D brand reference and HTML report template for branded outputs. These are repository agent skills, not automatically installed plugins or new runtime API capabilities.
+
+## Default business-facing manager
+For every substantive business-owner request, load `.agents/skills/rafiq-manager/SKILL.md` first and follow its intent-based routing protocol. Announce the selected skill and purpose before substantive work, distinguish actual use from planned use, and report evidence and limitations. This applies to onboarding and ongoing business work; engineering tasks retain their existing role workflow. All hard architecture rules and approval gates remain binding.
