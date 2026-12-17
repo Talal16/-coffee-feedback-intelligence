@@ -49,3 +49,6 @@ For business-owner discovery, tenant setup, or feedback-to-improvement planning,
 Owner onboarding: see [START_HERE.md](START_HERE.md) (one line for business owners).
 
 For ongoing improvement planning after approved discovery, use the repository skill .agents/skills/rafiq-business-developer/SKILL.md and the product workflow in docs/product/AGENT_NATIVE_RAFIQ.md.
+
+## Product research and development routing
+For product or service quality research, discovery, experiments, pilots and outcome evaluation, use `.agents/skills/rafiq-rd/SKILL.md` as Rafiq's business-facing R&D companion and `.agents/skills/product-rd/SKILL.md` for general scientific research methods. Coordinate with the business analyst and business developer skills; use validated tenant evidence, explicit owner approvals, comparable metrics and documented decision rules. Use the Rafiq R&D brand reference and HTML report template for branded outputs. These are repository agent skills, not automatically installed plugins or new runtime API capabilities.
