@@ -33,3 +33,11 @@ Use [Rafiq brand rules](../brand/README.md). Shared voice: warm, straightforward
 Public source under the repository [custom source-available license](../../LICENSE); not an OSI-approved open-source license.
 
 Powered by [Coffee Feedback Intelligence](https://github.com/Talal16/-coffee-feedback-intelligence).
+
+## Public listing policies and support
+
+- [Privacy policy](RAFIQ_MIZAN_PRIVACY.md)
+- [Terms of use](RAFIQ_MIZAN_TERMS.md)
+- [Support](RAFIQ_MIZAN_SUPPORT.md)
+
+The standalone skill is free; any host subscription is separate. Public plugin review and publication are separate from the availability of these source files.
