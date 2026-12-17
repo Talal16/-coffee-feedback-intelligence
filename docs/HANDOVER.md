@@ -661,3 +661,7 @@ Read `docs/IMPLEMENTATION_STATUS.md` (section "Shipped 2026-12-08") for the list
 - Branch: `feat/rafiq-rd-skills`. Adds `.agents/skills/product-rd/` and `.agents/skills/rafiq-rd/`, including brand reference, SVG, HTML report template, agent metadata and attribution files. AGENTS.md routes R&D requests to these skills.
 - The GitHub text-file interface cannot upload the supplied PNG binary; metadata uses the supplied SVG for both icon sizes. Original ZIP archives are not committed. No runtime integration, deployment or automated tests performed in this session.
 - Next: review the PR, verify agent discovery and sample research output, run CI, then merge with owner approval and synchronize Cilantro demo.
+
+
+## Rafiq Manager routing — 2026-12-17
+Branch `feat/rafiq-manager-routing`: adds manager skill, default business-owner routing in AGENTS.md and explicit Claude Code loading, context index and product documentation. No runtime code or deployment changes. Remote text edits only; no local tests or live agent acceptance run. Next: review PR and CI, then verify routing and skill announcements in the Cilantro local demo.
