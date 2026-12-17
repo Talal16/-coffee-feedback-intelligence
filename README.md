@@ -13,6 +13,13 @@ CFI starts with cafés and is designed for restaurants, retail, education, clini
 
 Rafiq (رفيق, "companion") is the assistant name for CFI. Full brand rules: [docs/brand/README.md](docs/brand/README.md).
 
+## Choose your Rafiq specialty
+
+| Specialty | What it helps with |
+| --- | --- |
+| **Rafiq · Business** | Feedback intelligence, business improvement and customer experience |
+| **[Rafiq Mizan · رفيق ميزان](docs/product/RAFIQ_MIZAN.md)** | Islamic financial planning, company financing and investment research for individuals and businesses. Standalone public-source skill; no CFI deployment or data access needed. |
+
 ## What Rafiq does
 
 | | Expression | When you see it |

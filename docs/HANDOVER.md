@@ -7,6 +7,10 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## Rafiq Mizan specialist (2026-12-17, main)
+
+Standalone financial-advisor skill, brand mark and research references added to `.agents/skills/financial-advisor/`; public setup guide in `docs/product/RAFIQ_MIZAN.md`. README, agent onboarding, persona and context index now route relevant finance questions to Mizan without auto-sharing records or executing transactions. No live financial MCP, UI integration, or deployment. Existing source-available license preserved. This change introduces no migration or dependency. Review CI for this commit; full deployed workflow not tested.
+
 ## Competitors (2026-12-16, branches `feat/competitors-*`)
 
 Design: `docs/product/COMPETITORS.md`. Rafiq suggests competitors from its own web research, only the owner confirms,
