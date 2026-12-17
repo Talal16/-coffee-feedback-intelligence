@@ -21,3 +21,6 @@ The owner opens this repository in a coding agent and asks Rafiq to set up their
 4. Close the loop with a baseline, target, measurement window and outcome per action. Verify changes through new feedback. Keep operational completion and measured improvement separate.
 
 The board currently uses existing role-based routing. Action owner is a display label. Personal assignment, server-side branch access and automated recurring proposals require the later steps above.
+
+## Business-facing manager
+The default business-facing agent loads the Rafiq Manager skill, selects relevant specialist instructions by intent, announces the selected skills and purpose, and returns a unified answer. It stays in the same conversation by default and delegates only when supported. This is instruction-level routing in a coding agent, not a dashboard runtime router, scheduled service or installed plugin. See [manager skill](../../.agents/skills/rafiq-manager/SKILL.md).
