@@ -34,3 +34,6 @@ apps/dashboard/e2e-screenshots/
 .demo/
 *.tsbuildinfo
 .tryout/
+
+# Public hub build (scripts/build_hub.py)
+apps/hub/dist/

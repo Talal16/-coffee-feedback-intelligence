@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "language": "ar",
+  "data_mode": "synthetic",
+  "feedback_permission": true,
+  "business": {
+    "name": {
+      "ar": "مقهى حبة النيل (تجريبي)",
+      "en": "Nile Bean Café (demo)"
+    },
+    "facts": [
+      {
+        "label": {
+          "ar": "النشاط",
+          "en": "Type"
+        },
+        "value": {
+          "ar": "كافيه متخصص",
+          "en": "Specialty café"
+        },
+        "sources": [
+          "demo"
+        ]
+      },
+      {
+        "label": {
+          "ar": "الفروع",
+          "en": "Branches"
+        },
+        "value": {
+          "ar": "الزمالك والمعادي",
+          "en": "Zamalek and Maadi"
+        },
+        "sources": [
+          "demo"
+        ]
+      }
+    ]
+  },
+  "market": [
+    {
+      "statement": {
+        "ar": "في المثال ده، المنطقة فيها طلاب وموظفين بيدوروا على مكان للشغل.",
+        "en": "In this example, the area has students and office workers looking for a place to work."
+      },
+      "sources": [
+        "demo"
+      ]
+    }
+  ],
+  "competitors": [
+    {
+      "name": "Imaginary Hoopoe Roasters (demo)",
+      "reason": {
+        "ar": "نفس المنطقة ومستوى السعر",
+        "en": "Same area and price level"
+      },
+      "confirmed": true,
+      "sources": [
+        "demo"
+      ],
+      "offers": [
+        {
+          "text": {
+            "ar": "خصم للطلاب",
+            "en": "Student discount"
+          },
+          "sources": [
+            "demo"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Make-Believe Cloud Café (demo)",
+      "reason": {
+        "ar": "بيستهدف اللي بيشتغلوا من الكافيه",
+        "en": "Serves people who work from a café"
+      },
+      "confirmed": true,
+      "sources": [
+        "demo"
+      ],
+      "offers": [
+        {
+          "text": {
+            "ar": "ركن هادي بالحجز",
+            "en": "Bookable quiet corner"
+          },
+          "sources": [
+            "demo"
+          ]
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "demo",
+      "title": {
+        "ar": "بيانات خيالية من عرض رفيق",
+        "en": "Invented data from the Rafiq demo"
+      },
+      "date": "2026-12-18"
+    }
+  ]
+}

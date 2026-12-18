@@ -1,11 +1,20 @@
 # CFI Project Handover
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-18
 **Repository:** https://github.com/Talal16/-coffee-feedback-intelligence  
 **Handover branch:** `main`  
 **Base branch:** `main`  
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
+
+## Public hub, Business X-Ray, skill registry (2026-12-18, branch `feat/rafiq-hub-xray`)
+
+- **Added:** [manifesto](product/RAFIQ_MANIFESTO.md), [hub](product/HUB.md), `rafiq-business-xray` skill, skill and result registries, `scripts/rafiq_install.py`, `scripts/build_hub.py`, two example reports (an invented café, and Cilantro from public sources only).
+- **Repaired:** the invitation browser test failed on `main` because it depended on another test's language. A secret-scan false positive (a browser storage key name) has one exact exception in `.gitleaksignore`.
+- **Evidence:** `tests/test_rafiq_hub.py`; all 26 pages opened at 1280 and 375 px without overflow or console errors; request form checked with a stubbed WhatsApp; Claude Code 2.1.351 listed the installed skill.
+- **Not verified:** the skill run by a signed-in model, other platforms, topic word lists on real reviews, the access control of the live Finance site's founder link.
+- **Known gap:** the live Finance site is ahead of `examples/rafiq-finance-journey`. Export its source before changing either.
+- **Next:** Talal picks hosting, then the first X-Ray with a real owner's own export.
 
 ## Rafiq Finance journey and anonymous feedback (2026-12-18)
 
