@@ -1,0 +1,30 @@
+id,rating,text,branch,occurred_at
+SYNTHETIC-01,2,استنيت 25 دقيقة على اللاتيه والمكان مش زحمة أوي,Zamalek,2026-11-20
+SYNTHETIC-02,2,الطلب اتأخر جداً وقت الضهر، والكاشير كان لوحده,Maadi,2026-11-21
+SYNTHETIC-03,3,Great coffee but the queue at 2pm was 20 minutes long.,Zamalek,2026-11-22
+SYNTHETIC-04,2,يا جماعة الطلب بياخد وقت كبير الصبح قبل الشغل، اتأخرت على الاجتماع,Maadi,2026-11-23
+SYNTHETIC-05,3,القهوة حلوة بس الانتظار طويل,Zamalek,2026-11-24
+SYNTHETIC-06,2,Waited forever for a cappuccino. Staff seemed overwhelmed at lunch.,Maadi,2026-11-25
+SYNTHETIC-07,1,طلبت ومحدش سألني تاني، استنيت نص ساعة ومشيت,Zamalek,2026-11-26
+SYNTHETIC-08,3,"Service was slow during rush hour, otherwise nice place.",Maadi,2026-11-26
+SYNTHETIC-09,2,الطابور طويل ومفيش حد بينظمه,Zamalek,2026-11-27
+SYNTHETIC-10,3,"Lovely place, slow service at peak times.",Maadi,2026-11-28
+SYNTHETIC-11,2,التأخير في التحضير بقى عادة كل يوم,Zamalek,2026-11-29
+SYNTHETIC-12,3,الباريستا شاطر بس لوحده والضغط عليه كبير,Maadi,2026-11-30
+SYNTHETIC-13,2,اتأخر الأوردر 20 دقيقة، ياريت تزودوا حد وقت الزحمة,Zamalek,2026-12-01
+SYNTHETIC-14,2,Order took 25 minutes on a weekday morning.,Maadi,2026-12-02
+SYNTHETIC-15,2,التكييف في الدور التاني ضعيف والمكان حر بعد العصر,Zamalek,2026-12-02
+SYNTHETIC-16,3,Upstairs seating gets very warm in the afternoon.,Maadi,2026-12-03
+SYNTHETIC-17,2,مقدرتش أقعد أشتغل من الحر,Zamalek,2026-12-04
+SYNTHETIC-18,3,ياريت تشوفوا التكييف فوق,Maadi,2026-12-05
+SYNTHETIC-19,3,الواي فاي بيفصل كتير,Zamalek,2026-12-06
+SYNTHETIC-20,3,"Wi-Fi keeps dropping, hard to work here.",Maadi,2026-12-07
+SYNTHETIC-21,2,النت ضعيف جداً ومفيش فيشة جنب الترابيزات,Zamalek,2026-12-08
+SYNTHETIC-22,5,أحسن سبانش لاتيه في المنطقة,Maadi,2026-12-08
+SYNTHETIC-23,5,"Best V60 in Cairo, beautiful branch.",Zamalek,2026-12-09
+SYNTHETIC-24,4,المكان هادي ولطيف,Maadi,2026-12-10
+SYNTHETIC-25,4,القهوة حلوة، ياريت يكون فيه حلويات من غير سكر في المنيو,Zamalek,2026-12-11
+SYNTHETIC-26,4,Would love more vegan options on the menu.,Maadi,2026-12-12
+SYNTHETIC-27,5,القهوة لذيذة زي كل مرة,Zamalek,2026-12-13
+SYNTHETIC-28,5,Excellent coffee and a friendly barista.,Maadi,2026-12-14
+SYNTHETIC-29,5,الموظفين محترمين والقهوة ممتازة,Zamalek,2026-12-15

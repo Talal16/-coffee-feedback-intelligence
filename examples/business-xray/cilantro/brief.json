@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "language": "ar",
+  "data_mode": "public",
+  "business": {
+    "name": {
+      "ar": "سيلانترو",
+      "en": "Cilantro"
+    },
+    "facts": [
+      {
+        "label": {
+          "ar": "النشاط",
+          "en": "Type"
+        },
+        "value": {
+          "ar": "سلسلة كافيهات مصرية",
+          "en": "Egyptian coffeehouse chain"
+        },
+        "sources": [
+          "about",
+          "wcp"
+        ]
+      },
+      {
+        "label": {
+          "ar": "البداية",
+          "en": "Started"
+        },
+        "value": {
+          "ar": "2001 حسب موقع الشركة، و2000 حسب مصدرين تانيين، في الزمالك",
+          "en": "2001 according to its own site, 2000 according to two other sources, in Zamalek"
+        },
+        "conflict": true,
+        "sources": [
+          "about",
+          "wcp",
+          "scene"
+        ]
+      },
+      {
+        "label": {
+          "ar": "عدد الفروع",
+          "en": "Branches"
+        },
+        "value": {
+          "ar": "82 في فبراير 2023، و77 في يناير 2024. مفيش رقم أحدث مؤكد.",
+          "en": "82 in February 2023 and 77 in January 2024. No newer figure confirmed."
+        },
+        "conflict": true,
+        "sources": [
+          "wcp",
+          "scene"
+        ]
+      },
+      {
+        "label": {
+          "ar": "القنوات",
+          "en": "Channels"
+        },
+        "value": {
+          "ar": "الفروع، طلب أونلاين، متجر أونلاين، وطلبات استراحات الشركات",
+          "en": "Branches, online ordering, online shop and corporate coffee breaks"
+        },
+        "sources": [
+          "about"
+        ]
+      }
+    ]
+  },
+  "market": [
+    {
+      "statement": {
+        "ar": "579 فرع للكافيهات ذات العلامات التجارية في مصر في تقرير فبراير 2023، بزيادة 9.7% في 12 شهر.",
+        "en": "A February 2023 report counted 579 branded coffee shops in Egypt, up 9.7% in 12 months."
+      },
+      "sources": [
+        "wcp"
+      ]
+    },
+    {
+      "statement": {
+        "ar": "نفس التقرير توقّع 831 فرع بحلول 2027. مقال في ديسمبر 2026 كرر أرقام قريبة، فمفيش عندنا عدد حالي مؤكد.",
+        "en": "The same report forecast 831 by 2027. A December 2026 article repeats similar figures, so no current count is confirmed here."
+      },
+      "sources": [
+        "wcp",
+        "ent"
+      ]
+    }
+  ],
+  "competitors": [
+    {
+      "name": "Starbucks",
+      "reason": {
+        "ar": "سلسلة عالمية بتتوسع في القاهرة الكبرى حسب تقرير 2023",
+        "en": "International chain reported in 2023 as expanding in Greater Cairo"
+      },
+      "confirmed": false,
+      "sources": [
+        "wcp"
+      ]
+    },
+    {
+      "name": "Dunkin'",
+      "reason": {
+        "ar": "سلسلة عالمية بأسعار تنافسية حسب تقرير 2023",
+        "en": "International chain with low-priced drinks, according to the 2023 report"
+      },
+      "confirmed": false,
+      "sources": [
+        "wcp"
+      ]
+    },
+    {
+      "name": "Dancing Goat",
+      "reason": {
+        "ar": "علامة قهوة مختصة محلية عندها 25 فرع حسب مقال ديسمبر 2026",
+        "en": "Local specialty brand with 25 branches, according to a December 2026 article"
+      },
+      "confirmed": false,
+      "sources": [
+        "ent"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "about",
+      "title": "Cilantro: About us",
+      "url": "https://cilantro.cafe/pages/about-us-1",
+      "date": {
+        "ar": "بدون تاريخ، اتقرت 2026-12-18",
+        "en": "undated, read 2026-12-18"
+      }
+    },
+    {
+      "id": "wcp",
+      "title": "World Coffee Portal",
+      "url": "https://www.worldcoffeeportal.com/analysis/value-focused-cafes-calling-the-shots-in-egypt/",
+      "date": "2023-02-16"
+    },
+    {
+      "id": "scene",
+      "title": "SceneEats",
+      "url": "https://sceneeats.com/Spots/FIRST-LOOK-Cilantro-Mohandiseen-s-ALL-NEW-Revamp",
+      "date": "2024-01-16"
+    },
+    {
+      "id": "ent",
+      "title": "EnterpriseAM",
+      "url": "https://enterpriseam.com/egypt/2026/12/02/how-egypts-speciality-coffee-brands-are-expanding-internationally/",
+      "date": "2026-12-02"
+    }
+  ]
+}
