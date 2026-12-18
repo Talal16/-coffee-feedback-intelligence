@@ -6,7 +6,9 @@ Start here; load only relevant documents.
 - Project execution: demo/SPRINT_PLAN.md, demo/sprints.json, demo/sprint-board.html
 - Business-owner CFI setup: ../.agents/skills/cfi-business-analyst/SKILL.md
 - Islamic finance (standalone Rafiq Finance specialty): product/RAFIQ_MIZAN.md, ../.agents/skills/financial-advisor/SKILL.md
+- Principles for every feature and message: product/RAFIQ_MANIFESTO.md
 - Product scope: PRODUCT.md, ROADMAP.md
+- Public hub, skills and results: product/HUB.md, product/RAFIQ_PRODUCTS.json, product/RAFIQ_SKILLS.json, product/RAFIQ_RESULTS.json
 - Architecture/data flow: architecture/OVERVIEW.md, architecture/DATA_PIPELINE.md, architecture/DATA_MODEL.md
 - Collection: agents/DATA_COLLECTION_AGENT.md, integrations/CONNECTOR_POLICY.md
 - Quality: agents/DATA_QUALITY_AGENT.md

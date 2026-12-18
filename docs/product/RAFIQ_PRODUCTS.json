@@ -1,9 +1,64 @@
 {
- "schemaVersion":1,
- "brand":"رفيق | RAFIQ",
- "founder":{"name":"Talal Ibrahim Eljazwy","profile":"https://www.linkedin.com/in/talal-eljazwy","github":"https://github.com/Talal16"},
- "products":[
-  {"id":"finance","name":"رفيق المال","english":"Rafiq Finance","status":"beta","description":"التخطيط المالي للأفراد وتمويل الشركات والاستثمار بضوابط الشريعة والأدلة.","tags":["finance","investment","sharia","budget","تمويل","استثمار"],"url":"https://rafiq-finance-2027.brownscone1024.chatgpt.site/","source":"https://github.com/Talal16/-coffee-feedback-intelligence/blob/main/docs/product/RAFIQ_MIZAN.md"},
-  {"id":"business","name":"رفيق الأعمال","english":"Rafiq Business","status":"source","description":"تحويل الفيدباك إلى تحليلات وقرارات عملية لتحسين تجربة العملاء.","tags":["feedback","business","customer-experience","أعمال","عملاء"],"url":"https://github.com/Talal16/-coffee-feedback-intelligence","source":"https://github.com/Talal16/-coffee-feedback-intelligence"}
+ "schemaVersion": 1,
+ "brand": "رفيق | RAFIQ",
+ "founder": {
+  "name": "Talal Ibrahim Eljazwy",
+  "profile": "https://www.linkedin.com/in/talal-eljazwy",
+  "github": "https://github.com/Talal16"
+ },
+ "products": [
+  {
+   "id": "xray",
+   "name": "أشعة رفيق للأعمال",
+   "english": "Rafiq Business X-Ray",
+   "status": "source",
+   "description": "تقرير مجاني عن نشاطك بالأدلة: السوق والمنافسين وصوت العميل وخطة 30 يوم.",
+   "description_en": "A free, evidence-linked report on your business: market, competitors, customer voice and a 30-day plan.",
+   "tags": [
+    "xray",
+    "business",
+    "competitors",
+    "growth",
+    "تشخيص",
+    "منافسين"
+   ],
+   "url": "https://github.com/Talal16/-coffee-feedback-intelligence/tree/main/.agents/skills/rafiq-business-xray",
+   "source": "https://github.com/Talal16/-coffee-feedback-intelligence/blob/main/.agents/skills/rafiq-business-xray/SKILL.md"
+  },
+  {
+   "id": "finance",
+   "name": "رفيق المال",
+   "english": "Rafiq Finance",
+   "status": "beta",
+   "description": "التخطيط المالي للأفراد وتمويل الشركات والاستثمار بضوابط الشريعة والأدلة.",
+   "tags": [
+    "finance",
+    "investment",
+    "sharia",
+    "budget",
+    "تمويل",
+    "استثمار"
+   ],
+   "url": "https://rafiq-finance-2027.brownscone1024.chatgpt.site/",
+   "source": "https://github.com/Talal16/-coffee-feedback-intelligence/blob/main/docs/product/RAFIQ_MIZAN.md",
+   "description_en": "Islamic financial planning for individuals, and financing for companies, with evidence."
+  },
+  {
+   "id": "business",
+   "name": "رفيق الأعمال",
+   "english": "Rafiq Business",
+   "status": "source",
+   "description": "تحويل الفيدباك إلى تحليلات وقرارات عملية لتحسين تجربة العملاء.",
+   "tags": [
+    "feedback",
+    "business",
+    "customer-experience",
+    "أعمال",
+    "عملاء"
+   ],
+   "url": "https://github.com/Talal16/-coffee-feedback-intelligence",
+   "source": "https://github.com/Talal16/-coffee-feedback-intelligence",
+   "description_en": "Turns customer feedback into analysis and practical decisions that improve the experience."
+  }
  ]
 }
