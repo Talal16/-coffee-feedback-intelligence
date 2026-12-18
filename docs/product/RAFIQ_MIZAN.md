@@ -104,3 +104,7 @@ Start [Rafiq Finance's guided companion](https://rafiq-finance-2027.brownscone10
 
 ## 2027 proactive follow-up (v3.4)
 Optional, independent monthly review and material-news watch through supported tasks in the user's own account; approval is needed once for each selected scope. The companion provides activation instructions and calendar fallback, and automatically sends only objective anonymous monthly completion signals after separate standing consent and real completion. No fabricated satisfaction, private information or transaction execution. See the [privacy policy](RAFIQ_MIZAN_PRIVACY.md) and [roadmap](RAFIQ_FINANCE_JOURNEY_2027.md).
+
+
+## v3.5 growth and improvement
+[All Rafiq products](https://rafiq-finance-2027.brownscone1024.chatgpt.site/products) · [Product registry](RAFIQ_PRODUCTS.json) · [R&D workflow](RAFIQ_RD_WORKFLOW.md) · [Public aggregate results](https://rafiq-finance-2027.brownscone1024.chatgpt.site/results). The public companion can prepare a ChatGPT conversation with the v3.5 instructions (tap Send; no copy/paste). The optional weekly event counters are site-only and not conversation telemetry or satisfaction. The private founder dashboard uses the platform identity gate. Product referrals must be relevant, come from the verified registry, and never move private data cross-product.

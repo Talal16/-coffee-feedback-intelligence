@@ -1,0 +1,9 @@
+# Rafiq R&D operating playbook
+## Weekly loop
+1. Collect the thresholded weekly public aggregate at https://rafiq-finance-2027.brownscone1024.chatgpt.site/api/weekly-summary and review approved repo changes. Founder may separately view exact aggregate counters at /founder after authenticated sign-in. Never inspect individual user chats or identify a visitor.
+2. Label missing/suppressed readings; compare matching periods only. Separate site interaction events, plan creation, prepared reminders, review completion, and explicitly submitted subjective ratings. Counts are not unique users, conversions, actual task creation or satisfaction.
+3. If a dedicated R&D agent is authorized, supply aggregate counts and public documentation only. No automatic sharing with an unknown agent or external provider. Propose max three changes prioritized by evidence, impact, effort, privacy and risk.
+4. Run synthetic quality gates for Sharia (riba, gharar, ownership, qabd, differing rulings), financial math and liquidity, citation provenance, product registry validation, opt-in, revocation, anonymous events, founder auth, low count suppression. Record coverage and limitations.
+5. Create reviewed proposals for the founder; do not automatically publish skill changes, contact users, or alter religious policy. Qualified review required for material Sharia methodology changes.
+## Registry contract
+schemaVersion, brand, public founder attribution, products[] (stable id, Arabic and English names, status, short description, tags, verified public url and source). Status beta or source; future status extensions require UI support. Add only released or actually available source projects, never speculative names. Verify public scope and links, update JSON in repo and site source, test and redeploy. Skills dynamically consult the public directory as relevant; never transfer profile information across products.

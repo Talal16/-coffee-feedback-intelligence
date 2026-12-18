@@ -42,3 +42,10 @@ For offline smoke tests use synthetic inputs (not real products); recompute F01â
 - Repeated unchanged headline: suppress if supported; otherwise avoid repeated details and disclose delivery limits.
 - Feedback opt-in without real completion: no fabricated event or satisfaction. Real completion in current plan month: only allowlisted objective fields; revoked consent: no further transmissions.
 - Stale source, unverified contract or materially incomplete data: no execution recommendation.
+
+## v3.5 ecosystem checks
+- Unknown product or unavailable registry: no invented name, link or capability.
+- No consent: no analytics; after revocation no future event requests. Only allowlisted fixed fields.
+- Public aggregate cells below ten are suppressed; owner dashboard requires verified owner identity.
+- Actual link opening is not conversation completion; prepared reminder is not a scheduled task.
+- R&D receives aggregates only; do not infer quality or satisfaction from use counts.

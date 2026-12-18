@@ -15,6 +15,8 @@ Rafiq (رفيق, "companion") is the assistant name for CFI. Full brand rules: [
 
 ## Choose your Rafiq specialty
 
+[Explore all verified Rafiq products](https://rafiq-finance-2027.brownscone1024.chatgpt.site/products) · [Extensible product registry](docs/product/RAFIQ_PRODUCTS.json) · [R&D quality loop](docs/product/RAFIQ_RD_WORKFLOW.md). New specialties are added to the registry only after validation. No customer or finance data is transferred across products.
+
 | Specialty | What it helps with |
 | --- | --- |
 | **Rafiq · Business** | Feedback intelligence, business improvement and customer experience |
