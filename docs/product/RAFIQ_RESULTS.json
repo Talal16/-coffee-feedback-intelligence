@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 1,
+  "results": [
+    {
+      "id": "advanced-business-diagnosis",
+      "status": "by_request",
+      "name": {
+        "ar": "تشخيص أعمال متقدم",
+        "en": "Advanced Business Diagnosis"
+      },
+      "problem": {
+        "ar": "عندك آراء وأرقام، ومش عارف إيه أهم حاجة تتصلح الأول.",
+        "en": "You have feedback and numbers but no agreed first priority."
+      },
+      "inputs": {
+        "ar": "تصدير الآراء، قائمة الفروع، وساعة مع صاحب القرار.",
+        "en": "A feedback export, the list of branches and one hour with the decision maker."
+      },
+      "deliverables": {
+        "ar": "تقرير مراجَع، أهم 3 أولويات، قياس البداية لكل واحدة، وجلسة قرار.",
+        "en": "A reviewed report, the top three priorities, a starting measure for each and a decision session."
+      },
+      "delivery": {
+        "ar": "يتحدد كتابة بعد ما نراجع المدخلات.",
+        "en": "Agreed in writing after the inputs are reviewed."
+      },
+      "evidence": {
+        "ar": "كل نتيجة مربوطة بمصدرها وتاريخها.",
+        "en": "Every finding links to its source and date."
+      },
+      "acceptance": {
+        "ar": "كل أولوية ليها دليل ومسؤول وقياس، واتراجعت معاك.",
+        "en": "Each priority has evidence, an owner and a measure, and has been reviewed with you."
+      },
+      "limitations": {
+        "ar": "محتاج 30 رأي على الأقل لصورة مفيدة. مفيش ضمان لزيادة إيراد.",
+        "en": "Needs at least 30 opinions to be useful. No increase in revenue is guaranteed."
+      },
+      "pricing_model": {
+        "ar": "سعر ثابت لمرة واحدة، يتأكد قبل البدء.",
+        "en": "Fixed one-time price, confirmed before work starts."
+      }
+    },
+    {
+      "id": "competitor-intelligence",
+      "status": "by_request",
+      "name": {
+        "ar": "تقرير المنافسين",
+        "en": "Competitor Intelligence Report"
+      },
+      "problem": {
+        "ar": "مش واضح العملاء بيختاروا غيرك ليه.",
+        "en": "It is unclear why customers choose others."
+      },
+      "inputs": {
+        "ar": "تأكيدك على قائمة المنافسين وأهم سؤال عندك.",
+        "en": "Your confirmed list of competitors and your main question."
+      },
+      "deliverables": {
+        "ar": "مقارنة بالمصادر ونقاط قوة وفجوات تقدر تشتغل عليها.",
+        "en": "A sourced comparison, strengths and gaps you can act on."
+      },
+      "delivery": {
+        "ar": "يتحدد كتابة بعد ما نراجع المدخلات.",
+        "en": "Agreed in writing after the inputs are reviewed."
+      },
+      "evidence": {
+        "ar": "كل نتيجة مربوطة بمصدرها وتاريخها.",
+        "en": "Every finding links to its source and date."
+      },
+      "acceptance": {
+        "ar": "كل مقارنة فيها عدد العينة والمصدر.",
+        "en": "Every comparison shows its sample size and source."
+      },
+      "limitations": {
+        "ar": "المصادر العامة المسموح بيها مش بتغطي كل اللي على الإنترنت.",
+        "en": "Permitted public sources do not cover everything online."
+      },
+      "pricing_model": {
+        "ar": "سعر ثابت لمرة واحدة، يتأكد قبل البدء.",
+        "en": "Fixed one-time price, confirmed before work starts."
+      }
+    },
+    {
+      "id": "brand-reputation",
+      "status": "by_request",
+      "name": {
+        "ar": "تقرير سمعة العلامة",
+        "en": "Brand Reputation Report"
+      },
+      "problem": {
+        "ar": "الآراء متفرقة ومحدش شايف الصورة كلها.",
+        "en": "Opinions are scattered and nobody sees the whole picture."
+      },
+      "inputs": {
+        "ar": "تصدير من الحسابات اللي تملكها.",
+        "en": "Exports from accounts you own."
+      },
+      "deliverables": {
+        "ar": "أهم الموضوعات، اتجاهها، وأمثلة من غير بيانات شخصية.",
+        "en": "Main themes, their direction and examples without personal data."
+      },
+      "delivery": {
+        "ar": "يتحدد كتابة بعد ما نراجع المدخلات.",
+        "en": "Agreed in writing after the inputs are reviewed."
+      },
+      "evidence": {
+        "ar": "كل نتيجة مربوطة بمصدرها وتاريخها.",
+        "en": "Every finding links to its source and date."
+      },
+      "acceptance": {
+        "ar": "كل موضوع يوصلك للآراء اللي وراه.",
+        "en": "Each theme leads to the opinions behind it."
+      },
+      "limitations": {
+        "ar": "المصادر العامة المسموح بيها مش بتغطي كل اللي على الإنترنت.",
+        "en": "Permitted public sources do not cover everything online."
+      },
+      "pricing_model": {
+        "ar": "سعر ثابت لمرة واحدة، يتأكد قبل البدء.",
+        "en": "Fixed one-time price, confirmed before work starts."
+      }
+    },
+    {
+      "id": "expansion-research",
+      "status": "by_request",
+      "name": {
+        "ar": "بحث التوسع",
+        "en": "Expansion Research"
+      },
+      "problem": {
+        "ar": "بتفكر في فرع أو منطقة جديدة.",
+        "en": "You are considering a new branch or area."
+      },
+      "inputs": {
+        "ar": "المناطق المرشحة وحدود الميزانية.",
+        "en": "Candidate areas and budget limits."
+      },
+      "deliverables": {
+        "ar": "مقارنة المناطق، الافتراضات، والأسئلة اللي لازم تتأكد على الأرض.",
+        "en": "An area comparison, the assumptions and what must be checked on site."
+      },
+      "delivery": {
+        "ar": "يتحدد كتابة بعد ما نراجع المدخلات.",
+        "en": "Agreed in writing after the inputs are reviewed."
+      },
+      "evidence": {
+        "ar": "كل نتيجة مربوطة بمصدرها وتاريخها.",
+        "en": "Every finding links to its source and date."
+      },
+      "acceptance": {
+        "ar": "الحقائق منفصلة عن الافتراضات.",
+        "en": "Facts are kept apart from assumptions."
+      },
+      "limitations": {
+        "ar": "مش بديل عن زيارة الموقع أو الاستشارة القانونية والمالية.",
+        "en": "Does not replace a site visit or legal and financial advice."
+      },
+      "pricing_model": {
+        "ar": "سعر حسب النطاق، يتأكد قبل البدء.",
+        "en": "Priced by scope, confirmed before work starts."
+      }
+    },
+    {
+      "id": "menu-intelligence",
+      "status": "by_request",
+      "name": {
+        "ar": "تحليل المنيو",
+        "en": "Menu Intelligence"
+      },
+      "problem": {
+        "ar": "المنيو كبير ومش واضح إيه يستحق التركيز.",
+        "en": "The menu is large and it is unclear what deserves attention."
+      },
+      "inputs": {
+        "ar": "المنيو، مبيعات الأصناف، وتكلفتها لو متاحة.",
+        "en": "The menu, sales by item and item costs if available."
+      },
+      "deliverables": {
+        "ar": "أصناف تتطور وأصناف تتراجع، وتجربة واحدة.",
+        "en": "Items to develop, items to review and one test."
+      },
+      "delivery": {
+        "ar": "يتحدد كتابة بعد ما نراجع المدخلات.",
+        "en": "Agreed in writing after the inputs are reviewed."
+      },
+      "evidence": {
+        "ar": "أرقامك إنت، مع توضيح الفترة.",
+        "en": "Your own figures, with the period stated."
+      },
+      "acceptance": {
+        "ar": "كل توصية ليها رقم من بياناتك.",
+        "en": "Each recommendation cites a figure from your data."
+      },
+      "limitations": {
+        "ar": "من غير التكلفة، الربحية تفضل غير معروفة.",
+        "en": "Without costs, profitability stays unknown."
+      },
+      "pricing_model": {
+        "ar": "سعر ثابت لمرة واحدة، يتأكد قبل البدء.",
+        "en": "Fixed one-time price, confirmed before work starts."
+      }
+    },
+    {
+      "id": "product-rd-report",
+      "status": "by_request",
+      "name": {
+        "ar": "تقرير بحث وتطوير منتج",
+        "en": "Product R&D Report"
+      },
+      "problem": {
+        "ar": "عندك فكرة أو مشكلة جودة محتاجة تجربة قبل الصرف.",
+        "en": "You have an idea or a quality problem to test before spending."
+      },
+      "inputs": {
+        "ar": "الفكرة، العميل المستهدف، وحدود التجربة.",
+        "en": "The idea, the target customer and the limits of the test."
+      },
+      "deliverables": {
+        "ar": "مراجعة أدلة، تصميم تجربة، وقاعدة قرار.",
+        "en": "An evidence review, a test design and a decision rule."
+      },
+      "delivery": {
+        "ar": "يتحدد كتابة بعد ما نراجع المدخلات.",
+        "en": "Agreed in writing after the inputs are reviewed."
+      },
+      "evidence": {
+        "ar": "كل نتيجة مربوطة بمصدرها وتاريخها.",
+        "en": "Every finding links to its source and date."
+      },
+      "acceptance": {
+        "ar": "القياس وقاعدة القرار متفق عليهم قبل التجربة.",
+        "en": "The measure and decision rule are agreed before the test."
+      },
+      "limitations": {
+        "ar": "النتيجة ممكن تقول ما تكملش.",
+        "en": "The result may be not to proceed."
+      },
+      "pricing_model": {
+        "ar": "سعر ثابت لمرة واحدة، يتأكد قبل البدء.",
+        "en": "Fixed one-time price, confirmed before work starts."
+      }
+    },
+    {
+      "id": "growth-opportunity",
+      "status": "by_request",
+      "name": {
+        "ar": "تقرير فرص النمو",
+        "en": "Growth Opportunity Report"
+      },
+      "problem": {
+        "ar": "عايز مصدر إيراد جديد يناسب فريقك وعملاءك.",
+        "en": "You want a new source of revenue that suits your team and customers."
+      },
+      "inputs": {
+        "ar": "آراء العملاء، الخدمات الحالية، وقدرة الفريق.",
+        "en": "Customer feedback, current services and team capacity."
+      },
+      "deliverables": {
+        "ar": "أفكار مرتبة بالدليل، وتجربة صغيرة لأهم فكرة.",
+        "en": "Ideas ranked by evidence and a small test for the first one."
+      },
+      "delivery": {
+        "ar": "يتحدد كتابة بعد ما نراجع المدخلات.",
+        "en": "Agreed in writing after the inputs are reviewed."
+      },
+      "evidence": {
+        "ar": "كل نتيجة مربوطة بمصدرها وتاريخها.",
+        "en": "Every finding links to its source and date."
+      },
+      "acceptance": {
+        "ar": "كل فكرة معاها دليل وتكلفة محتاجة تتأكد.",
+        "en": "Each idea shows its evidence and the costs to confirm."
+      },
+      "limitations": {
+        "ar": "مفيش ضمان لزيادة إيراد.",
+        "en": "No increase in revenue is guaranteed."
+      },
+      "pricing_model": {
+        "ar": "سعر ثابت لمرة واحدة، يتأكد قبل البدء.",
+        "en": "Fixed one-time price, confirmed before work starts."
+      }
+    },
+    {
+      "id": "platform-setup",
+      "status": "by_request",
+      "name": {
+        "ar": "تجهيز المنصة",
+        "en": "Business Platform Setup"
+      },
+      "problem": {
+        "ar": "عايز تشغّل رفيق لفروعك من غير فريق تقني.",
+        "en": "You want to run Rafiq for your branches without a technical team."
+      },
+      "inputs": {
+        "ar": "الفروع، الأدوار، وحساب استضافة باسمك.",
+        "en": "Branches, roles and a hosting account in your name."
+      },
+      "deliverables": {
+        "ar": "منصة شغالة، أكواد QR، وتدريب للفريق.",
+        "en": "A working platform, QR codes and team training."
+      },
+      "delivery": {
+        "ar": "يتحدد كتابة بعد ما نراجع المدخلات.",
+        "en": "Agreed in writing after the inputs are reviewed."
+      },
+      "evidence": {
+        "ar": "اختبارات التشغيل متسلمة معاك.",
+        "en": "Setup tests are handed over with it."
+      },
+      "acceptance": {
+        "ar": "رأي تجريبي يوصل من الكود للوحة وللمهمة.",
+        "en": "A test opinion travels from the QR code to the dashboard and a task."
+      },
+      "limitations": {
+        "ar": "تكلفة الاستضافة بتدفعها للمزود مباشرة.",
+        "en": "You pay the hosting provider directly."
+      },
+      "pricing_model": {
+        "ar": "سعر حسب النطاق، يتأكد قبل البدء.",
+        "en": "Priced by scope, confirmed before work starts."
+      }
+    },
+    {
+      "id": "managed-intelligence",
+      "status": "by_request",
+      "name": {
+        "ar": "متابعة أعمال مستمرة",
+        "en": "Managed Business Intelligence"
+      },
+      "problem": {
+        "ar": "النتايج بتتراجع مرة وبعدها تتنسي.",
+        "en": "Results are reviewed once and then forgotten."
+      },
+      "inputs": {
+        "ar": "منصة شغالة ومسؤول متابعة عندك.",
+        "en": "A running platform and a contact on your side."
+      },
+      "deliverables": {
+        "ar": "مراجعة شهرية، قياس قبل وبعد، وقرار واحد للشهر الجاي.",
+        "en": "A monthly review, before and after measures and one decision for the next month."
+      },
+      "delivery": {
+        "ar": "شهرياً.",
+        "en": "Monthly."
+      },
+      "evidence": {
+        "ar": "كل نتيجة مربوطة بمصدرها وتاريخها.",
+        "en": "Every finding links to its source and date."
+      },
+      "acceptance": {
+        "ar": "كل شهر فيه قياس وقرار مسجل.",
+        "en": "Each month has a recorded measure and decision."
+      },
+      "limitations": {
+        "ar": "قبل وبعد بيوضح ارتباط، مش سبب مؤكد.",
+        "en": "Before and after shows a correlation, not a proven cause."
+      },
+      "pricing_model": {
+        "ar": "اشتراك شهري، يتأكد قبل البدء.",
+        "en": "Monthly fee, confirmed before work starts."
+      }
+    },
+    {
+      "id": "employee-enablement",
+      "status": "by_request",
+      "name": {
+        "ar": "تمكين الموظفين بالذكاء الاصطناعي",
+        "en": "Employee AI Enablement"
+      },
+      "problem": {
+        "ar": "الفريق بيضيع وقت في شغل متكرر، أو قلقان من الذكاء الاصطناعي.",
+        "en": "The team spends time on repetitive work, or is worried about AI."
+      },
+      "inputs": {
+        "ar": "مهام الفريق الحالية ورأيهم فيها.",
+        "en": "The team's current tasks and their own view of them."
+      },
+      "deliverables": {
+        "ar": "تدريب عملي ودليل استخدام آمن لكل دور.",
+        "en": "Hands-on training and a safe-use guide for each role."
+      },
+      "delivery": {
+        "ar": "يتحدد كتابة بعد ما نراجع المدخلات.",
+        "en": "Agreed in writing after the inputs are reviewed."
+      },
+      "evidence": {
+        "ar": "رأي المشاركين قبل وبعد.",
+        "en": "Participants' feedback before and after."
+      },
+      "acceptance": {
+        "ar": "كل مشارك ينفذ مهمة حقيقية بنفسه.",
+        "en": "Each participant completes a real task on their own."
+      },
+      "limitations": {
+        "ar": "هدفنا تطوير الفريق. مش بنقدمها لتقليل عدد الموظفين.",
+        "en": "The aim is to develop the team. We do not offer it to reduce headcount."
+      },
+      "pricing_model": {
+        "ar": "سعر حسب النطاق، يتأكد قبل البدء.",
+        "en": "Priced by scope, confirmed before work starts."
+      }
+    },
+    {
+      "id": "enterprise-integrations",
+      "status": "by_request",
+      "name": {
+        "ar": "ربط الأنظمة للشركات",
+        "en": "Enterprise Integrations"
+      },
+      "problem": {
+        "ar": "بياناتك في أنظمة مش بتكلم بعض.",
+        "en": "Your data sits in systems that do not talk to each other."
+      },
+      "inputs": {
+        "ar": "توثيق الـ API وصلاحية وصول رسمية.",
+        "en": "API documentation and official access."
+      },
+      "deliverables": {
+        "ar": "ربط للقراءة فقط، اختبارات، وتوثيق.",
+        "en": "A read-only connection, tests and documentation."
+      },
+      "delivery": {
+        "ar": "يتحدد كتابة بعد ما نراجع المدخلات.",
+        "en": "Agreed in writing after the inputs are reviewed."
+      },
+      "evidence": {
+        "ar": "سجل مزامنة واختبارات.",
+        "en": "Sync records and tests."
+      },
+      "acceptance": {
+        "ar": "السجلات بتتطابق مع عينة من النظام الأصلي.",
+        "en": "Records match a sample from the original system."
+      },
+      "limitations": {
+        "ar": "حسب اللي النظام الأصلي بيسمح بيه.",
+        "en": "Limited to what the original system allows."
+      },
+      "pricing_model": {
+        "ar": "سعر حسب النطاق، يتأكد قبل البدء.",
+        "en": "Priced by scope, confirmed before work starts."
+      }
+    }
+  ]
+}

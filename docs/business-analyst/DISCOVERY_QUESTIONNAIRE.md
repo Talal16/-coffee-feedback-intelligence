@@ -27,3 +27,5 @@ Used by the Business Analyst skill (`.agents/skills/cfi-business-analyst/SKILL.m
 ## Output
 
 Summarize answers as a sanitized setup brief: outcome, branches and products, sources with status (approved / pending / declined), unknowns, and the next action. Do not include customer records or credentials.
+
+Follow the [Rafiq Manifesto](../product/RAFIQ_MANIFESTO.md): AI for growth, not replacement. In Round 2, also ask which repetitive work the team would like help with and which skills they want to build.

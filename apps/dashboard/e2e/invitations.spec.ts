@@ -25,6 +25,8 @@ function sessionCookie(value: string) {
 test("admin creates, lists and revokes an invitation; the accept page opens from the link", async ({ page, context, browser }) => {
   const { cookie } = seedAdminSession();
   await context.addCookies([sessionCookie(cookie)]);
+  // Specs share one workspace and another spec saves Arabic as its default, so pin this browser to English.
+  await context.addInitScript(() => window.localStorage.setItem("cfi-lang", "en"));
   const inviteeEmail = `e2e-invitee-${Date.now()}@example.com`;
 
   await page.goto(DASHBOARD);
