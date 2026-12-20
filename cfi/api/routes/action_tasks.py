@@ -69,6 +69,8 @@ def list_tasks(issue_id: str | None = Query(default=None, max_length=36),
                principal: TenantPrincipal = Depends(get_tenant_principal),
                db: Session = Depends(get_db)):
     query = db.query(ActionTask).filter_by(tenant_id=principal.tenant_id)
+    if principal.role == "staff":
+        query = query.filter_by(branch_id=principal.branch_id, assigned_role="staff")
     if issue_id:
         query = query.filter_by(issue_id=issue_id)
     if branch_id:
@@ -81,6 +83,10 @@ def done_task(task_id: str, payload: DoneRequest,
               principal: TenantPrincipal = Depends(get_tenant_principal),
               db: Session = Depends(get_db)):
     row = db.query(ActionTask).filter_by(id=task_id, tenant_id=principal.tenant_id).first()
+    if principal.role == "staff" and row and (
+        row.branch_id != principal.branch_id or row.assigned_role != "staff"
+    ):
+        row = None
     if row is None:
         raise HTTPException(status_code=404, detail="Task not found")
     actor = principal.api_key_id or principal.role

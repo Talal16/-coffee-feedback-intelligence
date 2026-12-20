@@ -258,3 +258,8 @@
 .research-problems dt{font-weight:750;margin-top:10px}
 .research-problems dd{margin:4px 0;font-size:14px}
 .research-results>h3{margin-top:18px}
+.work-board .team-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.team-progress button{background:#fffdf9;border:1px solid #ccdcd6;color:#125854;border-radius:18px;display:grid;gap:3px;padding:18px;text-align:start;font:inherit;cursor:pointer}
+.team-progress button[aria-pressed=true]{background:#0f5e5a;color:white;border-color:#0f5e5a}
+.team-progress strong{font-size:1.8rem;line-height:1.2}
+@media(max-width:540px){.team-progress button{padding:10px;font-size:12px}.team-progress strong{font-size:1.45rem}}

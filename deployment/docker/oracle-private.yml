@@ -1,0 +1,34 @@
+# Compose v2.24.4+ overlay. Access via SSH local forwarding only.
+x-private: &private
+  CFI_DASHBOARD_BASE_URL: http://localhost:8080
+  CFI_STAFF_PWA_BASE_URL: http://localhost:8082
+  CFI_EXTERNAL_AI_ENABLED: "false"
+  CFI_METRICS_ENABLED: "false"
+  CFI_GROWTH_COLLECTION_ENABLED: "false"
+  CFI_GROWTH_JOURNEY_ENABLED: "false"
+  CFI_CONNECTORS_ENABLED: ""
+  CFI_WEBHOOK_SECRETS: ""
+  OPENAI_API_KEY: ""
+  GEMINI_API_KEY: ""
+
+services:
+  migrate:
+    command: ["sh", "-ec", "alembic upgrade head && python -m cfi.bootstrap_pilot"]
+    environment: *private
+  api:
+    environment: *private
+    ports: !override ["127.0.0.1:8000:8000"]
+  worker:
+    environment: *private
+  dashboard:
+    ports: !override ["127.0.0.1:8080:80"]
+  customer-portal:
+    ports: !override ["127.0.0.1:8081:80"]
+  staff:
+    build:
+      context: ../../apps/staff-pwa
+      args:
+        VITE_CFI_API_URL: http://localhost:8000/api/v1
+    ports: ["127.0.0.1:8082:80"]
+    depends_on: [api]
+    restart: unless-stopped

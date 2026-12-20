@@ -199,6 +199,7 @@ export function ActionLoopPanel({ api, lang, request, role, branches, issues, re
   const sections = lanes.map(([value, label, Icon]) => ({ value, label, Icon, cards: cardsFor(value) }));
   const current = sections.find(section => section.value === stage) ?? sections[0];
 
+  const scopedTasks=(tasks??[]).filter(task=>!branchFilter||task.branch_id===branchFilter)
   return <section className="work-board" aria-label={tr(lang, "Action board")}>
     <div className="work-toolbar">
       <div><h2>{tr(lang, "Follow the work")}</h2><p>{tr(lang, "Choose a stage to see what needs to happen there.")}</p></div>
@@ -210,6 +211,13 @@ export function ActionLoopPanel({ api, lang, request, role, branches, issues, re
         {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
       </select></label>
     </div>
+    {tasks&&!loadFailed&&<div className="team-progress">
+      {(["todo","done","verified"] as const).map((status,index)=><button key={status}
+        aria-pressed={current.value===status} onClick={()=>setChosenStage(status)}>
+        <strong>{scopedTasks.filter(t=>t.status===status).length}</strong>
+        <span>{(lang==="ar"?["بانتظار التنفيذ","بانتظار المراجعة","تم التحقق من التنفيذ"]:["To do","Awaiting review","Execution verified"])[index]}</span>
+      </button>)}
+    </div>}
     {message && <p role="status">{message}</p>}
     {loadFailed ? <p role="alert">{tr(lang, "Could not load actions")}</p> : tasks === null ? <p role="status">{tr(lang, "Loading board…")}</p> :
       <div className="stage-layout">

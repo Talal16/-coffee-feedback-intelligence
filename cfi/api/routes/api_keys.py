@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
-from cfi.db.models import APIKey
+from cfi.db.models import APIKey, BusinessBranch
 from cfi.db.session import get_db
 from cfi.services.audit import record_audit_event
 
@@ -21,6 +21,7 @@ class APIKeyCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=120)
     role: str = Field(default="analyst", min_length=1, max_length=20)
+    branch_id: str | None = Field(default=None, min_length=1, max_length=100)
     expires_in_days: int | None = Field(default=None, ge=1, le=3650)
 
 
@@ -30,7 +31,7 @@ def _view(row: APIKey) -> dict:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
     return {
         "id": row.id, "name": row.name, "key_prefix": row.key_prefix,
-        "role": row.role, "expires_at": row.expires_at, "revoked_at": row.revoked_at,
+        "role": row.role, "branch_id": row.branch_id, "expires_at": row.expires_at, "revoked_at": row.revoked_at,
         "last_used_at": row.last_used_at, "created_at": row.created_at,
         "active": row.revoked_at is None and (
             expires_at is None or expires_at > datetime.now(timezone.utc)
@@ -44,10 +45,17 @@ def create_api_key(
     principal: TenantPrincipal = Depends(get_tenant_principal),
     db: Session = Depends(get_db),
 ):
-    if payload.role not in ROLES:
+    if payload.role == "staff":
+        if not payload.branch_id or not payload.expires_in_days or payload.expires_in_days > 30:
+            raise HTTPException(status_code=422, detail="Staff requires a branch and 1–30 days of access")
+        if not db.query(BusinessBranch.id).filter_by(
+            tenant_id=principal.tenant_id, id=payload.branch_id, active=True
+        ).first():
+            raise HTTPException(status_code=404, detail="Active branch not found")
+    elif payload.branch_id or payload.role not in ROLES:
         raise HTTPException(status_code=422, detail="Unsupported API key role")
     if principal.role == "admin" and payload.role in {"owner", "admin"}:
-        raise HTTPException(status_code=403, detail="Admins may create analyst or viewer keys only")
+        raise HTTPException(status_code=403, detail="Admins cannot create privileged keys")
     active_count = db.query(APIKey).filter_by(
         tenant_id=principal.tenant_id, revoked_at=None
     ).count()
@@ -62,7 +70,7 @@ def create_api_key(
         name=payload.name,
         key_prefix=raw_key[:12],
         key_hash=hashlib.sha256(raw_key.encode()).hexdigest(),
-        role=payload.role,
+        role=payload.role, branch_id=payload.branch_id,
         expires_at=now + timedelta(days=payload.expires_in_days)
         if payload.expires_in_days else None,
     )

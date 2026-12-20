@@ -8,7 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from cfi.core.config import get_settings
-from cfi.db.models import APIKey
+from cfi.db.models import APIKey, BusinessBranch
 from cfi.db.session import get_db
 from cfi.services.rate_limit import enforce_public_rate_limit
 
@@ -22,9 +22,21 @@ class TenantPrincipal:
     role: str = "owner"
     api_key_id: str | None = None
     auth_session_id: str | None = None
+    branch_id: str | None = None
 
 
 def _authorize_request(principal: TenantPrincipal, request: Request | None) -> None:
+    if principal.role == "staff":
+        if request is not None and principal.branch_id:
+            path = request.scope["path"]
+            if request.method == "GET" and path in {
+                "/api/v1/catalog/branches", "/api/v1/action-tasks"
+            }:
+                return
+            task_id = request.path_params.get("task_id")
+            if request.method == "POST" and task_id and path == f"/api/v1/action-tasks/{task_id}/done":
+                return
+        raise HTTPException(status_code=403, detail="Staff task access only")
     if request is None:
         return
     method = request.method.upper()
@@ -124,8 +136,13 @@ def get_tenant_principal(
                 expires_at = expires_at.replace(tzinfo=timezone.utc)
             if key.revoked_at is not None or (expires_at is not None and expires_at <= now):
                 raise HTTPException(status_code=401, detail="API key is revoked or expired")
+            if key.role == "staff":
+                if not key.branch_id or not expires_at or not db.query(BusinessBranch.id).filter_by(
+                    tenant_id=key.tenant_id, id=key.branch_id, active=True
+                ).first():
+                    raise HTTPException(status_code=401, detail="Inactive staff access")
             principal = TenantPrincipal(
-                tenant_id=key.tenant_id, role=key.role, api_key_id=key.id
+                tenant_id=key.tenant_id, role=key.role, api_key_id=key.id, branch_id=key.branch_id
             )
             _authorize_request(principal, request)
             key.last_used_at = now
