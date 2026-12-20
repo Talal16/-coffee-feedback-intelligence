@@ -1,6 +1,9 @@
 """Rafiq Business X-Ray: turn an owner's brief and their own feedback export into one evidence-linked report.
 
     python xray.py --brief brief.json --feedback feedback.csv --out report/
+    python xray.py --business "My Cafe" --permission --feedback reviews.xlsx --out report/   (quick mode)
+
+Feedback can be CSV UTF-8, Excel (.xlsx, first sheet) or plain text (.txt, one opinion per line).
 
 Standard library only. No network, no AI model and no database: the same input always gives the same report.
 Writes report.html and report.json. Every fact needs a source, anything missing is shown as missing, and nothing is
@@ -16,15 +19,20 @@ import io
 import json
 import re
 import sys
+import zipfile
 from collections import Counter
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import topics  # noqa: E402  (a copy of cfi/services/competitor_topics.py, kept identical by a test)
 
+IDENTITY = json.loads((Path(__file__).resolve().parent / "identity.json").read_text(encoding="utf-8"))
 MIN_OPINIONS, MIN_MENTIONS = 10, 3
+# A problem is worth offering Rafiq R&D when it is recurring: at least this many complaints, or this share of opinions.
+RD_MIN_COMPLAINTS, RD_MIN_SHARE = 5, 0.2
 WEAK, STRONG = 0.4, 0.6
 MAX_ROWS, MAX_TEXT, MAX_FILE = 10_000, 5_000, 5 * 1024 * 1024
 PROJECT = "https://github.com/Talal16/-coffee-feedback-intelligence"
@@ -32,6 +40,22 @@ REQUEST = re.compile(
     r"ياريت|نفسي|محتاجين|لو فيه|لو تعملوا|ممكن تضيفوا|\bwish\b|would love|please add|do you have|should offer", re.I)
 _SCRUB = (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), re.compile(r"(?:https?://|www\.)\S+", re.I),
           re.compile(r"(?<![\w@])@[\w.]{2,}"), re.compile(r"\+?\d[\d\s().-]{7,}\d"))
+
+# topic: how to measure the improvement. Fixed wording, so feedback text can never write a measure.
+MEASURE = {
+    "speed": ("متوسط وقت تجهيز الطلب ساعة الزحمة، قبل وبعد.", "Average order preparation time at peak hours, before and after."),
+    "staff": ("عدد شكاوى المعاملة لكل 100 رأي، قبل وبعد.", "Complaints about service per 100 opinions, before and after."),
+    "quality": ("نسبة الآراء السلبية عن جودة المنتج، قبل وبعد.", "Share of negative opinions about product quality, before and after."),
+    "price": ("نسبة الآراء اللي بتقول إن السعر مش مناسب، ومبيعات اختيار القيمة.",
+              "Share of opinions calling the price poor value, and sales of the value option."),
+    "cleanliness": ("عدد الشكاوى عن النظافة لكل 100 رأي، ونسبة تنفيذ جدول النظافة.",
+                    "Cleanliness complaints per 100 opinions, and how often the checklist is completed."),
+    "comfort": ("عدد الشكاوى عن راحة المكان في الأوقات المحددة، قبل وبعد.", "Comfort complaints at the named times, before and after."),
+    "wifi": ("سرعة النت المقاسة وقت الزحمة، وعدد شكاوى الواي فاي.", "Measured internet speed at busy hours, and Wi-Fi complaints."),
+    "parking": ("عدد الشكاوى عن الركن والوصول، قبل وبعد.", "Parking and access complaints, before and after."),
+    "delivery": ("متوسط وقت التوصيل ونسبة الطلبات اللي وصلت بحالة سليمة.", "Average delivery time and share of orders arriving intact."),
+    "variety": ("عدد طلبات الصنف الجديد في فترة التجربة.", "Orders of the new item during the trial."),
+}
 
 # topic: (improvement, how the team is supported). Fixed wording, so feedback text can never write a recommendation.
 ADVICE = {
@@ -99,6 +123,11 @@ TEXT = {
     "coach": ("العملاء بيمدحوا الفريق. شاركهم الكلام ده، وخلي اللي شاطر يدرّب زمايله.",
               "Customers praise your team. Share it with them, and let your strongest people coach others."),
     "principle": ("الذكاء الاصطناعي للنمو، وليس للاستغناء عن البشر.", "AI for growth, not replacement."),
+    "measure": ("القياس", "Measure"), "problem": ("المشكلة", "Problem"),
+    "rd": ("المشكلة دي متكررة. نقدر نجرّب الحل السريع، أو نفعّل Rafiq R&D ونبحث في الدراسات العلمية وتجارب "
+           "أسواق تانية قبل ما نقرر. القرار ليك.",
+           "This problem keeps coming back. We can try the quick fix, or turn on Rafiq R&D to look at research and "
+           "experience from other markets before deciding. Your choice."),
     "undated": ("بدون تاريخ", "undated"), "confidence": ("الثقة", "Confidence"),
 }
 LEVELS = {"none": ("غير كافية", "not enough data"), "low": ("منخفضة", "low"), "moderate": ("متوسطة", "moderate"),
@@ -181,20 +210,95 @@ def check_brief(brief: dict) -> dict[str, dict]:
     return sources
 
 
-def read_feedback(path: Path) -> tuple[list[dict], Counter]:
-    """Read rating/text rows. Invalid and repeated rows are counted, never repaired."""
-    if path.stat().st_size > MAX_FILE:
-        raise BriefError("feedback: the file is larger than 5 MB")
+_XL = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+
+
+def _xlsx_table(path: Path) -> list[list[str]]:
+    """The first sheet of an .xlsx file as rows of text, with the standard library only. Formulas are not run."""
+    try:
+        book = zipfile.ZipFile(path)
+    except zipfile.BadZipFile:
+        raise BriefError("feedback: this is not a readable .xlsx file; save it as Excel Workbook or CSV UTF-8") from None
+    with book:
+        names = book.namelist()
+        if sum(book.getinfo(n).file_size for n in names) > 10 * MAX_FILE:
+            raise BriefError("feedback: the Excel file is too large once opened")
+        shared = []
+        if "xl/sharedStrings.xml" in names:
+            for item in ElementTree.fromstring(book.read("xl/sharedStrings.xml")).iter(f"{_XL}si"):
+                shared.append("".join(node.text or "" for node in item.iter(f"{_XL}t")))
+        sheets = sorted(n for n in names if n.startswith("xl/worksheets/sheet") and n.endswith(".xml"))
+        if not sheets:
+            raise BriefError("feedback: the Excel file has no sheet")
+        sheet = "xl/worksheets/sheet1.xml" if "xl/worksheets/sheet1.xml" in names else sheets[0]
+        table = []
+        for row in ElementTree.fromstring(book.read(sheet)).iter(f"{_XL}row"):
+            cells: dict[int, str] = {}
+            for cell in row.iter(f"{_XL}c"):
+                ref = re.match(r"[A-Z]+", cell.get("r", "A"))
+                col = 0
+                for ch in ref.group(0) if ref else "A":
+                    col = col * 26 + ord(ch) - 64
+                kind, value = cell.get("t"), cell.find(f"{_XL}v")
+                if kind == "s" and value is not None:
+                    text = shared[int(value.text)] if value.text and value.text.isdigit() and int(value.text) < len(shared) else ""
+                elif kind == "inlineStr":
+                    text = "".join(node.text or "" for node in cell.iter(f"{_XL}t"))
+                else:
+                    text = value.text if value is not None and value.text else ""
+                    if re.fullmatch(r"\d+\.0", text):
+                        text = text[:-2]
+                cells[col] = text
+            if cells:
+                table.append([cells.get(c, "") for c in range(1, max(cells) + 1)])
+        return table
+
+
+def _excel_date(value: str) -> str:
+    """Excel stores dates as day numbers; turn a plain day number into YYYY-MM-DD."""
+    if re.fullmatch(r"\d{5}(\.\d+)?", value):
+        return date.fromordinal(date(1899, 12, 30).toordinal() + int(float(value))).isoformat()
+    return value
+
+
+def _records(path: Path):
+    """Yield dicts with lower-case column names from CSV, Excel (.xlsx) or plain text (.txt)."""
+    suffix = path.suffix.lower()
+    if suffix == ".xlsx":
+        table = _xlsx_table(path)
+        if not table:
+            raise BriefError("feedback: the Excel sheet is empty")
+        header = [(h or "").strip().lower() for h in table[0]]
+        if not {"text", "rating"} & set(header):
+            raise BriefError("feedback: the first row needs a 'text' or 'rating' column")
+        for line in table[1:]:
+            record = dict(zip(header, line + [""] * (len(header) - len(line))))
+            if record.get("occurred_at"):
+                record["occurred_at"] = _excel_date(record["occurred_at"])
+            yield record
+        return
     try:
         text = path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
-        raise BriefError("feedback: save the file as 'CSV UTF-8' and try again") from None
+        raise BriefError("feedback: save the file as 'CSV UTF-8' (or UTF-8 text) and try again") from None
+    if suffix == ".txt":
+        # Pasted reviews: one opinion per line, no rating, no date.
+        for line in text.splitlines():
+            yield {"text": line}
+        return
     reader = csv.DictReader(io.StringIO(text, newline=""))
     reader.fieldnames = [(h or "").strip().lower() for h in reader.fieldnames or []]
     if not {"text", "rating"} & set(reader.fieldnames):
         raise BriefError("feedback: the file needs a 'text' or 'rating' column")
+    yield from reader
+
+
+def read_feedback(path: Path) -> tuple[list[dict], Counter]:
+    """Read rating/text rows. Invalid and repeated rows are counted, never repaired."""
+    if path.stat().st_size > MAX_FILE:
+        raise BriefError("feedback: the file is larger than 5 MB")
     rows, skipped, seen, used = [], Counter(), set(), set()
-    for n, raw in enumerate(reader, 1):
+    for n, raw in enumerate(_records(path), 1):
         if n > MAX_ROWS:
             raise BriefError(f"feedback: more than {MAX_ROWS} rows")
         cell = {k: (raw.get(k) or "").strip() for k in ("id", "rating", "text", "branch", "occurred_at")}
@@ -281,7 +385,33 @@ def analyse(brief: dict, rows: list[dict], skipped: Counter | None = None) -> di
         "average_rating": round(sum(ratings) / len(ratings), 2) if enough and ratings else None,
         "topics": measured, "quality": [m["topic"] for m in weak[:3]], "strengths": [m["topic"] for m in strong[:3]],
         "revenue": revenue,
+        "cards": cards(weak[:3], n),
+        "identity_version": IDENTITY["version"],
     }
+
+
+def cards(weak: list[dict], opinions: int) -> list[dict]:
+    """One result card per problem: problem, evidence, proposed action, measure, and whether R&D is worth offering.
+
+    Every field is either counted from the feedback or fixed wording; feedback text never writes a recommendation.
+    """
+    out = []
+    for m in weak:
+        share = m["negative"] / opinions if opinions else 0
+        recurring = m["negative"] >= RD_MIN_COMPLAINTS or share >= RD_MIN_SHARE
+        out.append({
+            "problem": {"topic": m["topic"], "ar": topics.TOPICS[m["topic"]][0], "en": topics.TOPICS[m["topic"]][1]},
+            "evidence": {"complaints": m["negative"], "mentions": m["mentions"], "opinions": opinions,
+                         "share_of_opinions": round(share, 3), "feedback_ids": m["complaint_ids"][:10]},
+            "action": {"ar": ADVICE[m["topic"]][0][0], "en": ADVICE[m["topic"]][0][1]},
+            "team": {"ar": ADVICE[m["topic"]][1][0], "en": ADVICE[m["topic"]][1][1]},
+            "measure": {"ar": MEASURE[m["topic"]][0], "en": MEASURE[m["topic"]][1]},
+            "rd_offer": {"recommended": recurring,
+                         "reason": "recurring" if recurring else "quick_fix_first",
+                         "rule": f">= {RD_MIN_COMPLAINTS} complaints or >= {RD_MIN_SHARE:.0%} of opinions"},
+            "status": "proposed",
+        })
+    return out
 
 
 def revenue_text(item: dict, lang: str) -> tuple[str, str, str]:
@@ -346,6 +476,9 @@ h2{color:var(--teal);font-size:23px;margin:38px 0 10px}h3{font-size:18px;margin:
 .muted{color:var(--muted);font-size:14px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
 th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line)}td.n{font-variant-numeric:tabular-nums}
 blockquote{margin:8px 0;padding:0 12px;border-inline-start:3px solid var(--gold)}a{color:var(--teal)}ol,ul{padding-inline-start:22px}
+.rafiq a{display:inline-block;font-weight:800;color:var(--teal);text-decoration:none;padding:4px 0}
+.rafiq a:hover,.rafiq a:focus-visible{text-decoration:underline}a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.rd{background:#eef4f1;border-inline-start:3px solid var(--teal);padding:8px 12px;border-radius:6px}
 footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;font-size:14px;color:var(--muted)}
 @media print{body{background:#fff}.item{break-inside:avoid}}"""
 
@@ -379,6 +512,9 @@ def render(brief: dict, rows: list[dict], result: dict, lang: str) -> str:
            '<meta name="viewport" content="width=device-width,initial-scale=1">'
            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">'
            f'<title>{v(brief["business"]["name"])} | {t("title")}</title><style>{CSS}</style></head><body><main>']
+    brand = IDENTITY["headers"]["feedback-intelligence"][lang]
+    out.append(f'<header class="rafiq"><a href="{e(IDENTITY["destination"])}" rel="noopener noreferrer" '
+               f'aria-label="{e(brand)}">{e(brand)}</a></header>')
     if brief["data_mode"] != "owner":
         out.append(f'<p class="banner">{t(brief["data_mode"])}</p>')
     out.append(f'<p class="muted">{t("title")}</p><h1>{v(brief["business"]["name"])}</h1>'
@@ -418,8 +554,11 @@ def render(brief: dict, rows: list[dict], result: dict, lang: str) -> str:
                f'{m["negative"]} negative of {m["mentions"]} mentions')
         quotes = "".join(f'<blockquote dir="auto">{e(scrub(by_id[x]["text"])[:180])} <span class="muted">({e(x)})</span></blockquote>'
                          for x in m["complaint_ids"][:2])
-        body += (f'<div class="item"><h3>{label(topic)}</h3><p><b>{t("why")}:</b> {why}</p>{quotes}'
-                 f'<p><b>{t("do")}:</b> {e(ADVICE[topic][0][i])}</p></div>')
+        card = next(c for c in result["cards"] if c["problem"]["topic"] == topic)
+        rd = f'<p class="rd">{t("rd")}</p>' if card["rd_offer"]["recommended"] else ""
+        body += (f'<div class="item"><h3>{t("problem")}: {label(topic)}</h3><p><b>{t("why")}:</b> {why}</p>{quotes}'
+                 f'<p><b>{t("do")}:</b> {e(ADVICE[topic][0][i])}</p>'
+                 f'<p><b>{t("measure")}:</b> {e(MEASURE[topic][i])}</p>{rd}</div>')
     out.append(section("quality", body, "none_quality"))
 
     body = ""
@@ -450,15 +589,31 @@ def render(brief: dict, rows: list[dict], result: dict, lang: str) -> str:
         title = f'<a href="{e(s["url"])}" rel="noopener noreferrer">{v(s["title"])}</a>' if s.get("url") else v(s["title"])
         items += f'<li id="s{order[sid]}">{title} <span class="muted">({v(s.get("date")) or t("undated")})</span></li>'
     out.append(section("evidence", f"<ol>{items}</ol>" if items else "", "none_evidence"))
-    out.append(f'<footer><a href="{PROJECT}">Powered by Coffee Feedback Intelligence</a></footer></main></body></html>')
+    sign = IDENTITY["signatures"]["feedback-intelligence"][lang]
+    out.append(f'<footer><p>{e(sign)}</p><a href="{PROJECT}">Powered by Coffee Feedback Intelligence</a></footer>'
+               '</main></body></html>')
     return "".join(out)
 
 
-def run(brief_path: Path, feedback_path: Path | None, out: Path, language: str | None = None) -> dict:
-    try:
-        brief = json.loads(Path(brief_path).read_text(encoding="utf-8-sig"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise BriefError(f"brief: not valid JSON ({exc})") from None
+def quick_brief(business: str, language: str, permission: bool) -> dict:
+    """A minimal owner brief for feedback-only analysis: no market or competitor claims at all."""
+    return {"schema": 1, "language": language, "data_mode": "owner", "feedback_permission": permission,
+            "business": {"name": business, "facts": []}, "market": [], "competitors": [],
+            "sources": [{"id": "owner", "title": {"ar": "ملف الآراء من صاحب النشاط", "en": "Feedback file from the owner"},
+                         "date": date.today().isoformat()}]}
+
+
+def run(brief_path: Path | None, feedback_path: Path | None, out: Path, language: str | None = None,
+        business: str | None = None, permission: bool = False) -> dict:
+    if brief_path is None:
+        if not business:
+            raise BriefError("give --brief, or --business with the business name for a feedback-only report")
+        brief = quick_brief(business, language or "ar", permission)
+    else:
+        try:
+            brief = json.loads(Path(brief_path).read_text(encoding="utf-8-sig"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise BriefError(f"brief: not valid JSON ({exc})") from None
     check_brief(brief)
     lang = language or brief.get("language", "ar")
     if lang not in ("ar", "en"):
@@ -475,13 +630,18 @@ def run(brief_path: Path, feedback_path: Path | None, out: Path, language: str |
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Create a Rafiq Business X-Ray report on this computer.")
-    ap.add_argument("--brief", required=True, type=Path)
-    ap.add_argument("--feedback", type=Path, help="CSV with rating and text; optional id, branch, occurred_at")
+    ap.add_argument("--brief", type=Path, help="brief.json; leave out for a feedback-only report with --business")
+    ap.add_argument("--business", help="business name, for a feedback-only report without brief.json")
+    ap.add_argument("--permission", action="store_true",
+                    help="the owner confirms they may use this feedback (needed with --business)")
+    ap.add_argument("--feedback", type=Path,
+                    help="CSV UTF-8 or Excel .xlsx with rating and/or text (optional id, branch, occurred_at), "
+                         "or .txt with one opinion per line")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--language", choices=("ar", "en"))
     args = ap.parse_args(argv)
     try:
-        result = run(args.brief, args.feedback, args.out, args.language)
+        result = run(args.brief, args.feedback, args.out, args.language, args.business, args.permission)
     except (BriefError, OSError) as exc:
         print(f"X-Ray stopped: {exc}", file=sys.stderr)
         return 2
@@ -489,6 +649,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Report: {args.out / 'report.html'}")
     print(f"Opinions: {cov['opinions']}  Confidence: {cov['level']}  Improvements: {len(result['quality'])}  "
           f"Revenue ideas: {len(result['revenue'])}")
+    for card in result["cards"]:
+        print(f"Problem: {card['problem']['en']} | complaints {card['evidence']['complaints']} of "
+              f"{card['evidence']['opinions']} opinions | R&D worth offering: {card['rd_offer']['recommended']}")
     return 0
 
 

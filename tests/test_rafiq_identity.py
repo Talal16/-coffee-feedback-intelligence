@@ -100,3 +100,11 @@ def test_python_identity_matches_canonical_and_reports_are_branded():
     signed = rafiq.sign("body", language="en")
     assert signed.endswith(rafiq.ATTRIBUTION) and "✦ by Rafiq — Feedback Intelligence" in signed
     assert rafiq.sign(signed) == signed  # signed once only
+
+
+def test_identity_kit_comes_first_so_direct_invocation_is_branded():
+    for skill in build.SKILLS_DIR.glob("*/SKILL.md"):
+        text = skill.read_text(encoding="utf-8")
+        sections = [m.start() for m in __import__("re").finditer(r"^## ", text, __import__("re").M)]
+        assert sections and text[sections[0]:].startswith("## Rafiq identity kit"), skill.parent.name
+        assert "also when this skill is invoked directly" in text, skill.parent.name

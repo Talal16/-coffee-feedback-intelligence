@@ -1,7 +1,7 @@
 # Input guide
 
-## feedback.csv
-Save as CSV UTF-8. Columns: `rating` (1 to 5) and `text`; at least one is needed. Optional: `id`, `branch`, `occurred_at` (YYYY-MM-DD).
+## feedback file
+CSV UTF-8, Excel (`.xlsx`, first sheet, header in row 1) or `.txt` with one opinion per line (no rating or date). For CSV and Excel, save as CSV UTF-8 or Excel Workbook. Columns: `rating` (1 to 5) and `text`; at least one is needed. Optional: `id`, `branch`, `occurred_at` (YYYY-MM-DD).
 
 ## brief.json
 Any text can be a plain string or `{"ar": "...", "en": "..."}`. Every fact, market statement, competitor and offer needs at least one source id.

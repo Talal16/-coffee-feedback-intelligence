@@ -5,6 +5,10 @@ description: Research a product decision for a business using scientific reasoni
 
 # Product R&D
 
+## Rafiq identity kit
+
+Apply this before anything else, also when this skill is invoked directly without the manager. Read [references/identity-kit.md](references/identity-kit.md); it is generated from the canonical `docs/brand/rafiq-identity.json`, so do not redefine Rafiq's name, branding, attribution or response rules here. Open the first substantive reply with the Rafiq header for the capability you are actually using and say which capability you are using and why, in one natural sentence. Follow the response contract on substantial answers and end them with the compact signature. Never announce a skill, search or tool you did not actually use. The identity applies only where this skill is loaded.
+
 Help the team make a specific product decision and leave a research record someone else can check and reuse. Work in the user's language. Match research depth to the decision's cost, uncertainty and reversibility.
 
 ## Frame the decision
@@ -34,9 +38,3 @@ Help the team make a specific product decision and leave a research record someo
 - Give a concrete decision or conditional next step, such as proceed to pilot, iterate, gather more evidence or stop. Tie it to the evidence, smallest practical effect, guardrails and decision owner. When the data are inconclusive, say what additional evidence would resolve the uncertainty.
 
 ## Save research for reuse
-
-## Rafiq identity kit
-
-Load [references/identity-kit.md](references/identity-kit.md) before the first substantive reply. It is generated from the canonical `docs/brand/rafiq-identity.json`; do not redefine Rafiq's name, branding, attribution or response rules in this skill. In a new conversation open with the Rafiq header, follow the response contract on substantial answers, end them with the compact signature, and announce a capability, search or tool only when it is actually used. The identity applies only where this skill is loaded.
-
-For a substantive engagement, return a compact record in the user's requested format with ID/version/date, product and audience, decision and question, evidence and source locators, planned and actual methods, data provenance or access path, outcome and uncertainty, decision and owner, and limits on transfer. Include the next check and the conditions under which the record should be revisited. If a research library is available, use its existing schema and update it only when authorized, retaining the previous decision history. Otherwise provide the record in the response for saving. Use a short answer for a narrow question and retain the evidence link and decision implication.

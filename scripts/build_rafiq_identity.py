@@ -25,6 +25,9 @@ CANONICAL = ROOT / "docs" / "brand" / "rafiq-identity.json"
 SKILLS_DIR = ROOT / ".agents" / "skills"
 PY_DATA = ROOT / "cfi" / "services" / "rafiq_identity_data.py"
 SITE_TS = ROOT / "examples" / "rafiq-finance-journey" / "app" / "identity.ts"
+# Identity for standalone skill scripts that run on the owner's computer (they cannot import the cfi package).
+SCRIPT_IDENTITY = [SKILLS_DIR / "rafiq-business-xray" / "scripts" / "identity.json",
+                   SKILLS_DIR / "rafiq-rd" / "scripts" / "identity.json"]
 # The finance copy, referenced by tests and docs.
 SKILL_REF = SKILLS_DIR / "financial-advisor" / "references" / "identity-kit.md"
 
@@ -164,10 +167,27 @@ export const RAFIQ_IDENTITY = {body} as const;
 """
 
 
+def script_identity(identity: dict) -> str:
+    data = {
+        "_generated": GENERATED_NOTE,
+        "version": identity["identity_version"],
+        "promise": identity["promise"],
+        "headers": {k: {"ar": header(identity, k, "ar"), "en": header(identity, k, "en")}
+                    for k, p in identity["products"].items() if not p.get("internal")},
+        "signatures": {k: {"ar": signature(identity, k, "ar"), "en": signature(identity, k, "en")}
+                       for k, p in identity["products"].items() if not p.get("internal")},
+        "destination": destination(identity, "feedback-intelligence"),
+        "attribution": identity["attribution"],
+    }
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
 def targets(identity: dict) -> dict[Path, str]:
     out = {SKILLS_DIR / s / "references" / "identity-kit.md": skill_reference(identity, s)
            for s in identity["skills"]}
     out[PY_DATA] = py_data(identity)
+    for path in SCRIPT_IDENTITY:
+        out[path] = script_identity(identity)
     out[SITE_TS] = site_ts(identity)
     return out
 

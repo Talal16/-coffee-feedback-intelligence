@@ -3,7 +3,7 @@
   "skills": [
     {
       "id": "rafiq-business-xray",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "path": ".agents/skills/rafiq-business-xray",
       "name": {
         "ar": "أشعة رفيق للأعمال",
@@ -44,11 +44,11 @@
       "data_handling": "The report is built on your computer with no network calls. Anything you paste into the chat is handled by the AI service you use.",
       "pricing": "free",
       "documentation": ".agents/skills/rafiq-business-xray/references/input-guide.md",
-      "sha256": "edd102965176f98c99875428ceec9884df1762fda1ebcf16b8402e5ad2bf73b6"
+      "sha256": "4ed6b3270371984315198361b2339f6bee6239f9002f9adccdccdcb6ab36fde0"
     },
     {
       "id": "rafiq-manager",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "path": ".agents/skills/rafiq-manager",
       "name": {
         "ar": "مدير رفيق",
@@ -75,11 +75,11 @@
       "data_handling": "Handled by the AI service you use. Rafiq receives nothing.",
       "pricing": "free",
       "documentation": ".agents/skills/rafiq-manager/SKILL.md",
-      "sha256": "dc7fdfca25aa215f701c765970b2b50ca3a0cd6cbf7f18d066f535abe8b3d4f7"
+      "sha256": "3cba33d7718cbf8e485490f7ff6d5f4f834031ff8dffc04e947509c176655259"
     },
     {
       "id": "cfi-business-analyst",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "path": ".agents/skills/cfi-business-analyst",
       "name": {
         "ar": "محلل الأعمال",
@@ -109,11 +109,11 @@
       "data_handling": "The platform stores data in your own database. Handled by the AI service you use. Rafiq receives nothing.",
       "pricing": "free",
       "documentation": "START_HERE.md",
-      "sha256": "17d0a9213cd94a652428103d334ff83dcdb175e52dae2ae1b306ee1277a4baee"
+      "sha256": "4344e9476286334208fdba688517e5a7104c35bbcb2459b166d4f982804045d2"
     },
     {
       "id": "rafiq-business-developer",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "path": ".agents/skills/rafiq-business-developer",
       "name": {
         "ar": "مطور الأعمال",
@@ -141,11 +141,11 @@
       "data_handling": "Works on your own workspace. Handled by the AI service you use. Rafiq receives nothing.",
       "pricing": "free",
       "documentation": ".agents/skills/rafiq-business-developer/SKILL.md",
-      "sha256": "0b78787f2e809907414e7c6ea6bb302509ba1c1481dd9a8b6a2f2e5709e510d6"
+      "sha256": "d66bab71ea68b4f7ab0f27c03740793c909be109f1b27c2d6b42b67d788c11c2"
     },
     {
       "id": "rafiq-rd",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "path": ".agents/skills/rafiq-rd",
       "name": {
         "ar": "رفيق للبحث والتطوير",
@@ -183,11 +183,11 @@
       "data_handling": "Handled by the AI service you use. Rafiq receives nothing.",
       "pricing": "free",
       "documentation": "docs/product/RAFIQ_RD_WORKFLOW.md",
-      "sha256": "cbfc7731389d9b1a7f633746edb21569c9310b3d83db90e5e50ea4ad02dd06a7"
+      "sha256": "859bfaad3d8309535cbe4fdcf84159796f8587d16ab4dd98089a622dbc69d3e3"
     },
     {
       "id": "product-rd",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "path": ".agents/skills/product-rd",
       "name": {
         "ar": "منهج أبحاث المنتج",
@@ -225,11 +225,11 @@
       "data_handling": "Handled by the AI service you use. Rafiq receives nothing.",
       "pricing": "free",
       "documentation": ".agents/skills/product-rd/SKILL.md",
-      "sha256": "c3a0344d55526bf4fdc6b080b0a78ab83c5127649e234fe18204cbd23de5d601"
+      "sha256": "00dca97e93894a65d3d851895042f8ac82706e69882e8e44bde2969f25bb1c04"
     },
     {
       "id": "financial-advisor",
-      "version": "3.5.0",
+      "version": "3.5.1",
       "path": ".agents/skills/financial-advisor",
       "name": {
         "ar": "رفيق المال",
@@ -267,7 +267,7 @@
       "data_handling": "Handled by the AI service you use. Rafiq receives nothing.",
       "pricing": "free",
       "documentation": "docs/product/RAFIQ_MIZAN.md",
-      "sha256": "e98d7f455283ea4a39cbe9a5fd4455096a2b95dd13f1c40fd2fb0b7815220627"
+      "sha256": "ef39521833749b28c235b097706e5d929176ce9f5009b1b9c01c0c7b3cdc679b"
     }
   ]
 }

@@ -123,6 +123,10 @@
     "financial-advisor": {
       "product": "finance",
       "role": "Islamic finance specialist"
+    },
+    "rafiq-business-xray": {
+      "product": "feedback-intelligence",
+      "role": "standalone feedback analysis and business X-Ray, no server needed"
     }
   },
   "announcements": {
