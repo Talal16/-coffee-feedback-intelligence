@@ -15,6 +15,24 @@
 - **Not verified:** the skill run by a signed-in model, other platforms, topic word lists on real reviews, the access control of the live Finance site's founder link.
 - **Known gap:** the live Finance site is ahead of `examples/rafiq-finance-journey`. Export its source before changing either.
 - **Next:** Talal picks hosting, then the first X-Ray with a real owner's own export.
+## Rafiq identity kit for all skills + Growth Intelligence (2026-12-20, branches `feat/rafiq-finance-identity-kit` → `feat/rafiq-growth-intelligence`, stacked)
+
+Identity (PR #102 branch): `docs/brand/rafiq-identity.json` now lists every skill; `scripts/build_rafiq_identity.py` writes `references/identity-kit.md` for all six skills, `cfi/services/rafiq_identity_data.py` and the Rafiq Finance site constants; `--check` fails on stale copies, unlinked SKILL.md files and skills missing from the registry. `rafiq.header()/signature()`; MCP server info, persona and `get_report` carry the identity. Host matrix: `docs/product/RAFIQ_HOST_MATRIX.md` (no host fresh-session tested yet).
+Growth Intelligence (stacked branch): versioned schema `cfi/services/growth_schema.py` (closed values, privacy classes, UTM mapping); `cfi/services/growth_intelligence.py` (dedup receipts, daily aggregates only, rate limit, retention purge, summary with cohort suppression, deterministic insights, verified claims); routes `/api/v1/growth-intelligence/*` with token-protected, audited founder dashboard (`cfi/assets/growth/founder.html`) and page snippet `client.js`; migration `0032_growth_intelligence`; server hooks in analysis jobs, on-demand analysis, action approval, issue completion/outcome and MCP tool calls (demo tenants skipped, no tenant id stored). Collection is OFF by default. Data inventory: `docs/privacy/GROWTH_DATA_INVENTORY.md`.
+Tests: full pytest 448 passed / 8 skipped; ruff clean; attribution check passed; identity `--check` passed; alembic upgrade/downgrade 0032 on SQLite OK (`alembic check` shows only pre-existing index drift unrelated to growth tables); founder dashboard rendered in headless Chrome with sample events (wrong token shows an error).
+Not done: no deployment, collection not enabled, no legal review, no host fresh-session tests, no in-host telemetry, MCP Apps UI cards not built, Rafiq Finance site not wired to `client.js` (it runs on ChatGPT Sites with its own D1 counters), manager/registry changes left to PR #101 to avoid conflicts, sections after 6 of the brief not received.
+Next action: founder reviews PR #102 then the growth PR; completes the checklist in GROWTH_DATA_INVENTORY.md before enabling collection.
+
+## Rafiq identity kit for Rafiq Finance (2026-12-20, branch `feat/rafiq-finance-identity-kit`)
+
+Scope: every new Rafiq Finance visitor and every new conversation started from the site gets the Rafiq identity kit.
+- Canonical identity `docs/brand/rafiq-identity.json` (v1.0.0); generator `scripts/build_rafiq_identity.py` writes `.agents/skills/financial-advisor/references/identity-kit.md` and `examples/rafiq-finance-journey/app/identity.ts` (`--check` detects drift).
+- `financial-advisor/SKILL.md` inherits the kit (header, first-reply welcome, response contract, signature, announce-only-when-used).
+- Site overlay: `app/rafiq-brand.tsx` (clickable logo header, first-visit welcome card, card header, signature, footer with attribution, start-chat prompt + copy fallback); pages, feedback and results use it; CSS added.
+- Palette: kept the approved teal palette; the proposed emerald palette is recorded as `proposed_palette` and not applied (founder decision). Canonical platform URL left `null` (not confirmed); logo falls back to the site home.
+Tests: `pytest tests/test_rafiq_identity.py` 6 passed; ruff clean on new Python; `scripts/check_attribution.py` passed; `tsc --strict` on the overlay app files passed; rendered desktop/mobile/plan screens in headless Chrome, welcome hides after dismissal, logo href `/`. Full pytest not run here (dependencies not installed in this sandbox).
+Not done: the live chatgpt.site companion is NOT republished (the repo overlay was already behind the live site: products/why/sources sections are missing here); other Rafiq skills (manager, R&D, business developer) not yet wired to the kit.
+Next action: founder reviews the PR, then republishes the overlay on ChatGPT Sites, merging the identity block into the live start-chat prompt.
 
 ## Rafiq Finance journey and anonymous feedback (2026-12-18)
 

@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from cfi.db.models import Issue
+from cfi.services.growth_intelligence import record_server_event
 
 
 class ApprovalError(Exception):
@@ -21,4 +22,6 @@ def decide_issue(db: Session, issue: Issue, role: str, approver: str, approve: b
     issue.approval_status = "approved" if approve else "rejected"
     issue.approved_by = approver
     issue.approved_at = datetime.now(timezone.utc)
+    if approve:
+        record_server_event(db, "action_approved", tenant_id=issue.tenant_id)
     return issue

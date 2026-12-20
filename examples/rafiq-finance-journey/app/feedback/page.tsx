@@ -1,2 +1,3 @@
 import FeedbackWidget from "../feedback-widget";
-export default function Feedback(){return <main className="wrap"><header className="header"><div className="brand"><img src="/rafiq.png" alt="شعار رفيق"/>رفيق المال</div><a href="/">العودة إلى الرحلة</a></header><section className="section"><h2>تقييم رفيق المال</h2><FeedbackWidget/></section><footer className="foot">Powered by <a href="https://github.com/Talal16/-coffee-feedback-intelligence">Coffee Feedback Intelligence</a></footer></main>}
+import {RafiqHeader,RafiqFooter} from "../rafiq-brand";
+export default function Feedback(){return <main className="wrap"><RafiqHeader><a href="/">العودة إلى الرحلة</a></RafiqHeader><section className="section"><h2>تقييم رفيق المال</h2><FeedbackWidget/></section><RafiqFooter/></main>}
