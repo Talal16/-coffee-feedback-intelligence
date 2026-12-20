@@ -7,6 +7,17 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## Rafiq identity kit for Rafiq Finance (2026-12-20, branch `feat/rafiq-finance-identity-kit`)
+
+Scope: every new Rafiq Finance visitor and every new conversation started from the site gets the Rafiq identity kit.
+- Canonical identity `docs/brand/rafiq-identity.json` (v1.0.0); generator `scripts/build_rafiq_identity.py` writes `.agents/skills/financial-advisor/references/identity-kit.md` and `examples/rafiq-finance-journey/app/identity.ts` (`--check` detects drift).
+- `financial-advisor/SKILL.md` inherits the kit (header, first-reply welcome, response contract, signature, announce-only-when-used).
+- Site overlay: `app/rafiq-brand.tsx` (clickable logo header, first-visit welcome card, card header, signature, footer with attribution, start-chat prompt + copy fallback); pages, feedback and results use it; CSS added.
+- Palette: kept the approved teal palette; the proposed emerald palette is recorded as `proposed_palette` and not applied (founder decision). Canonical platform URL left `null` (not confirmed); logo falls back to the site home.
+Tests: `pytest tests/test_rafiq_identity.py` 6 passed; ruff clean on new Python; `scripts/check_attribution.py` passed; `tsc --strict` on the overlay app files passed; rendered desktop/mobile/plan screens in headless Chrome, welcome hides after dismissal, logo href `/`. Full pytest not run here (dependencies not installed in this sandbox).
+Not done: the live chatgpt.site companion is NOT republished (the repo overlay was already behind the live site: products/why/sources sections are missing here); other Rafiq skills (manager, R&D, business developer) not yet wired to the kit.
+Next action: founder reviews the PR, then republishes the overlay on ChatGPT Sites, merging the identity block into the live start-chat prompt.
+
 ## Rafiq Finance journey and anonymous feedback (2026-12-18)
 
 Published a public companion at https://rafiq-finance-2027.brownscone1024.chatgpt.site; personal/business onboarding, local-only optional figures, 12-month checklist, calendar export, voluntary feedback with aggregate D1 counters, no individual response rows, public thresholded aggregate results. Source overlay in examples/rafiq-finance-journey/; app TypeScript build and aggregate SQL migration/increment validated, live publication succeeded. Native push, automated submission and app-store release are not implemented. Update privacy and skill with separate opt-in safeguards; directory review still pending verification.
