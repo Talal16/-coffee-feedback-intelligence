@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     # Rafiq Growth Intelligence (aggregate product analytics, no tenant data). Off until the founder has
     # published the disclosure; see docs/privacy/GROWTH_DATA_INVENTORY.md.
     cfi_growth_collection_enabled: bool = False
+    # Public, data-free MCP endpoint (/api/v1/mcp/public) that only displays Rafiq cards. Off until approved.
+    cfi_public_mcp_enabled: bool = False
     # SHA-256 hex digest of the founder's dashboard token. Empty disables the founder dashboard.
     cfi_growth_founder_token_sha256: str = ""
     # Segments with fewer events than this are suppressed in the dashboard and claims.

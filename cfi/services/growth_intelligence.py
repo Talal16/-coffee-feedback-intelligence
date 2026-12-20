@@ -89,7 +89,7 @@ def record_server_event(db: Session, event_name: str, source_platform: str = "wo
         return "failed"
 
 
-def consume_rate_limit(db: Session, client_address: str) -> None:
+def consume_rate_limit(db: Session, client_address: str, scope: str = "growth", limit: int | None = None) -> None:
     settings = get_settings()
     secret = settings.cfi_rate_limit_secret or (
         "cfi-development-rate-limit-only" if settings.app_env == "development" else "")
@@ -97,13 +97,13 @@ def consume_rate_limit(db: Session, client_address: str) -> None:
         raise RuntimeError("CFI_RATE_LIMIT_SECRET must be configured outside development")
     now = datetime.now(timezone.utc)
     minute = now.strftime("%Y%m%d%H%M")
-    key = hmac.new(secret.encode(), f"growth:{minute}:{client_address}".encode(), hashlib.sha256).hexdigest()
+    key = hmac.new(secret.encode(), f"{scope}:{minute}:{client_address}".encode(), hashlib.sha256).hexdigest()
     table = GrowthRateBucket.__table__
     db.execute(delete(table).where(table.c.updated_at < now - timedelta(days=1)))
     _upsert(db, table, {"bucket_key": key, "request_count": 1, "updated_at": now}, "bucket_key",
             {"request_count": table.c.request_count + 1, "updated_at": now})
     count = db.execute(select(table.c.request_count).where(table.c.bucket_key == key)).scalar_one()
-    if count > settings.cfi_growth_events_per_minute:
+    if count > (limit or settings.cfi_growth_events_per_minute):
         raise RateLimited()
 
 

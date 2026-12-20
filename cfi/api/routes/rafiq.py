@@ -13,7 +13,7 @@ from cfi.api.dependencies import ROLE_RANK, TenantPrincipal, get_tenant_principa
 from cfi.core.config import get_settings
 from cfi.db.models import APIKey
 from cfi.db.session import get_db
-from cfi.services import mcp_server, rafiq
+from cfi.services import growth_intelligence, mcp_server, rafiq
 from cfi.services.audit import record_audit_event
 from cfi.services.collection import ensure_tenant
 from cfi.services.rate_limit import enforce_public_rate_limit
@@ -125,6 +125,40 @@ async def mcp_endpoint(request: Request, db: Session = Depends(get_db)):
     if response is None:
         return Response(status_code=202)
     return JSONResponse(response)
+
+
+@router.post("/mcp/public")
+async def mcp_public_endpoint(request: Request, db: Session = Depends(get_db)):
+    """Public, data-free MCP endpoint for hosts that cannot send a tenant token (ChatGPT, Claude connectors).
+
+    It only renders Rafiq cards from what the caller passes in; it reads no tenant data and stores nothing except a
+    per-minute rate-limit bucket keyed by an HMAC of the client address. Off unless CFI_PUBLIC_MCP_ENABLED=true.
+    """
+    if not get_settings().cfi_public_mcp_enabled:
+        return JSONResponse({"error": "Not enabled"}, status_code=404)
+    if not _origin_allowed(request):
+        return JSONResponse({"error": "Origin not allowed"}, status_code=403)
+    try:
+        growth_intelligence.consume_rate_limit(db, request.client.host if request.client else "unknown",
+                                               scope="public-mcp", limit=60)
+    except growth_intelligence.RateLimited:
+        db.commit()
+        return JSONResponse({"error": "Too many requests"}, status_code=429, headers={"Retry-After": "60"})
+    db.commit()
+    raw = await request.body()
+    if len(raw) > MAX_BODY_BYTES:
+        return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Too large"}},
+                            status_code=413)
+    try:
+        message = json.loads(raw)
+    except ValueError:
+        return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}},
+                            status_code=400)
+    if isinstance(message, list):
+        return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Batches not supported"}},
+                            status_code=400)
+    response = mcp_server.handle_public(message)
+    return Response(status_code=202) if response is None else JSONResponse(response)
 
 
 @router.get("/mcp")

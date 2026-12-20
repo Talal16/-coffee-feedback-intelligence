@@ -106,7 +106,7 @@ def test_initialize_carries_rafiq_persona_and_attribution(env):
                                                 "clientInfo": {"name": "t", "version": "1"}}).json()["result"]
     assert result["protocolVersion"] == "2025-06-18"
     assert "Rafiq" in result["instructions"] and rafiq.ATTRIBUTION in result["instructions"]
-    assert set(result["capabilities"]) == {"tools", "prompts"}
+    assert set(result["capabilities"]) == {"tools", "prompts", "resources"}
     notification = client.post("/api/v1/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"},
                                headers={"Authorization": f"Bearer {token}"})
     assert notification.status_code == 202
@@ -120,7 +120,8 @@ def test_tools_are_read_only_tenant_scoped_and_never_return_feedback_text(env):
     tools = _rpc(client, token, "tools/list").json()["result"]["tools"]
     assert {t["name"] for t in tools} == {"list_branches", "get_insights", "get_trends",
                                           "get_improvement_status", "get_report", "list_competitors",
-                                          "compare_competitors", "get_competitor_actions"}
+                                          "compare_competitors", "get_competitor_actions", "show_rafiq",
+                                          "show_feedback_results", "show_action_plan", "show_rd_solutions"}
     assert all(t["annotations"]["readOnlyHint"] for t in tools)
     before = (db.query(Issue).count(), db.query(Feedback).count())
     texts = []

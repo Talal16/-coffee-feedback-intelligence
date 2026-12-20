@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rafiq</title>
+<style>
+:root{--brand:#0F5E5A;--surface:#F5EDE3;--ink:#2B1E17;--accent:#D99A1E;--success:#3F7D5A;--danger:#B3412E;--muted:#5f5e59;--line:#ddd6cb;--card:#fffdf9}
+*{box-sizing:border-box}html,body{margin:0;background:transparent;color:var(--ink);font:15px/1.6 "IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.wrap{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;max-width:760px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.logo{display:inline-flex;align-items:center;gap:8px;font-weight:800;color:var(--brand);text-decoration:none;background:none;border:0;padding:4px;border-radius:10px;font:inherit;font-weight:800;cursor:pointer}
+.logo img{width:28px;height:28px;border-radius:7px}.logo:hover span{text-decoration:underline}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.cap{font-size:12.5px;color:var(--muted)}
+h2{margin:6px 0 4px;color:var(--brand);font-size:17px}.item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:#fff}
+.row{margin:3px 0}.row b{color:var(--ink)}.muted{color:var(--muted);font-size:13px}
+.pill{display:inline-block;border-radius:20px;padding:1px 9px;font-size:12px;font-weight:700;background:#e5eee9;color:var(--brand)}
+.pill.warn{background:#f7efdf;color:#7a5410}.pill.bad{background:#f5e1dc;color:var(--danger)}
+ol,ul{margin:4px 0;padding-inline-start:20px}a{color:var(--brand)}
+.sig{margin-top:10px;font-size:13px;color:var(--muted)}.empty{color:var(--muted)}
+@media (prefers-color-scheme:dark){:root{--card:#1d2321;--ink:#eef1ec;--muted:#b6bdb6;--line:#34403b}.item{background:#232b28}.pill{background:#24413a;color:#cfe6dc}}
+</style>
+</head>
+<body>
+<div class="wrap" id="card" aria-live="polite"><p class="empty">…</p></div>
+<script>
+(function () {
+  "use strict";
+  var MARK = "__RAFIQ_MARK__";
+  var nextId = 1, inHost = window.parent && window.parent !== window, data = null;
+
+  function rpc(method, params) {
+    if (!inHost) return;
+    window.parent.postMessage({jsonrpc: "2.0", id: nextId++, method: method, params: params || {}}, "*");
+  }
+  function notify(method, params) {
+    if (inHost) window.parent.postMessage({jsonrpc: "2.0", method: method, params: params || {}}, "*");
+  }
+  function el(tag, text, cls) {
+    var node = document.createElement(tag);
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    if (cls) node.className = cls;
+    return node;
+  }
+  function pick(value, lang) {
+    if (value && typeof value === "object" && !Array.isArray(value)) return value[lang] || value.en || value.ar || "";
+    return value === undefined || value === null ? "" : String(value);
+  }
+  function row(parent, label, value) {
+    if (value === undefined || value === null || value === "") return;
+    var p = el("p", null, "row");
+    p.appendChild(el("b", label + ": "));
+    p.appendChild(document.createTextNode(value));
+    parent.appendChild(p);
+  }
+
+  function header(d, lang) {
+    var head = el("div", null, "head");
+    // Clickable Rafiq logo: asks the host to open the platform link (ui/open-link); a plain link outside a host.
+    var link = el(inHost ? "button" : "a", null, "logo");
+    link.setAttribute("aria-label", (lang === "ar" ? "افتح منصة رفيق: " : "Open the Rafiq platform: ") + d.identity.destination);
+    if (!inHost) { link.href = d.identity.destination; link.target = "_blank"; link.rel = "noopener noreferrer"; }
+    else link.type = "button";
+    var img = el("img"); img.src = MARK; img.alt = "";
+    link.appendChild(img);
+    link.appendChild(el("span", d.identity.header));
+    link.addEventListener("click", function (e) {
+      if (inHost) { e.preventDefault(); rpc("ui/open-link", {url: d.identity.destination}); }
+    });
+    head.appendChild(link);
+    if (d.capability) head.appendChild(el("span", d.capability, "cap"));
+    return head;
+  }
+
+  var L = {
+    ar: {problem: "المشكلة", evidence: "الدليل", action: "الحل المقترح", measure: "القياس", status: "الحالة",
+         insight: "ما تقوله الأبحاث", cost: "التكلفة", effort: "المجهود", sources: "المراجع", pilot: "خطة التجربة",
+         next: "الخطوة التالية", steps: "خطوات التنفيذ", kpi: "مؤشر النجاح", baseline: "القياس الحالي",
+         target: "الهدف", outcome: "النتيجة", none: "لا توجد بيانات كافية بعد.", unverified: "DOI غير متحقق منه",
+         verified: "DOI متحقق منه"},
+    en: {problem: "Problem", evidence: "Evidence", action: "Proposed action", measure: "Measure", status: "Status",
+         insight: "Research insight", cost: "Cost", effort: "Effort", sources: "Sources", pilot: "Pilot plan",
+         next: "Next step", steps: "Implementation steps", kpi: "Success measure", baseline: "Baseline",
+         target: "Target", outcome: "Outcome", none: "Not enough data yet.", unverified: "DOI not verified",
+         verified: "DOI verified"}
+  };
+
+  var EXP = {
+    ar: {hypothesis: "الفرضية", baseline: "القياس الحالي", intervention: "التغيير", comparison: "المقارنة",
+         duration: "المدة", metrics: "المؤشرات", data_collection: "جمع البيانات", decision_rule: "قاعدة القرار",
+         confounders: "عوامل مؤثرة", stop_conditions: "شروط الإيقاف", owner_approval: "موافقة صاحب النشاط"},
+    en: {hypothesis: "Hypothesis", baseline: "Baseline", intervention: "Intervention", comparison: "Comparison",
+         duration: "Duration", metrics: "Metrics", data_collection: "Data collection", decision_rule: "Decision rule",
+         confounders: "Confounders", stop_conditions: "Stop conditions", owner_approval: "Owner approval"}
+  };
+
+  function render(d) {
+    var lang = d.language === "en" ? "en" : "ar", t = L[lang], root = document.getElementById("card");
+    document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    root.textContent = "";
+    root.appendChild(header(d, lang));
+    if (d.title) root.appendChild(el("h2", d.title));
+    var items = d.items || [];
+    if (d.card !== "identity" && !items.length) root.appendChild(el("p", t.none, "empty"));
+    items.forEach(function (it) {
+      var box = el("div", null, "item");
+      if (d.card === "feedback") {
+        box.appendChild(el("h2", it.problem));
+        row(box, t.evidence, it.evidence);
+        row(box, t.action, it.action);
+        row(box, t.measure, it.measure);
+        if (it.status) box.appendChild(el("span", it.status, "pill"));
+      } else if (d.card === "action") {
+        box.appendChild(el("h2", it.title));
+        if (it.steps && it.steps.length) {
+          box.appendChild(el("b", t.steps));
+          var ol = el("ol"); it.steps.forEach(function (s) { ol.appendChild(el("li", s)); }); box.appendChild(ol);
+        }
+        row(box, t.kpi, it.metric);
+        row(box, t.baseline, it.baseline);
+        row(box, t.target, it.target);
+        row(box, t.outcome, it.outcome);
+        if (it.status) box.appendChild(el("span", it.status, it.verified ? "pill" : "pill warn"));
+      } else if (d.card === "rd") {
+        box.appendChild(el("h2", pick(it.problem, lang)));
+        row(box, t.insight, pick(it.research_insight, lang));
+        row(box, t.action, pick(it.proposed_action, lang));
+        row(box, t.cost, pick(it.cost, lang));
+        row(box, t.effort, pick(it.effort, lang));
+        row(box, t.measure, pick(it.measurement, lang));
+        if (it.sources && it.sources.length) {
+          box.appendChild(el("b", t.sources));
+          var ul = el("ul");
+          it.sources.forEach(function (s) {
+            var li = el("li");
+            li.appendChild(el("span", s.title + (s.year ? " (" + s.year + ")" : "")));
+            li.appendChild(document.createTextNode(" "));
+            li.appendChild(el("span", s.verified ? t.verified : t.unverified, s.verified ? "pill" : "pill bad"));
+            if (s.doi) li.appendChild(el("div", "doi:" + s.doi, "muted"));
+            ul.appendChild(li);
+          });
+          box.appendChild(ul);
+        }
+        if (it.experiment) {
+          box.appendChild(el("b", t.pilot));
+          var pl = el("ul");
+          Object.keys(it.experiment).forEach(function (k) {
+            pl.appendChild(el("li", ((EXP[lang] || {})[k] || k) + ": " + pick(it.experiment[k], lang)));
+          });
+          box.appendChild(pl);
+        }
+        row(box, t.next, pick(it.next_step, lang));
+      }
+      root.appendChild(box);
+    });
+    if (d.note) root.appendChild(el("p", d.note, "muted"));
+    var sig = el("p", null, "sig");
+    sig.appendChild(document.createTextNode(d.identity.signature + " · "));
+    sig.appendChild(el("span", d.identity.attribution));
+    root.appendChild(sig);
+    notify("ui/notifications/size-changed", {width: root.scrollWidth, height: root.scrollHeight + 4});
+  }
+
+  window.addEventListener("message", function (event) {
+    if (event.source !== window.parent) return;
+    var msg = event.data || {};
+    if (msg.method === "ui/notifications/tool-result" && msg.params) {
+      var sc = msg.params.structuredContent;
+      if (sc && sc.identity) { data = sc; render(sc); }
+    } else if (msg.id && msg.result && msg.result.protocolVersion) {
+      notify("ui/notifications/initialized", {});
+    }
+  });
+  if (inHost) {
+    rpc("ui/initialize", {appCapabilities: {}, appInfo: {name: "rafiq-card", version: "1.0.0"},
+                          protocolVersion: "2026-01-26"});
+  } else if (window.RAFIQ_PREVIEW) {
+    render(window.RAFIQ_PREVIEW);
+  }
+})();
+</script>
+</body>
+</html>
