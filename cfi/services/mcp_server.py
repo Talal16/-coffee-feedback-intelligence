@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
 from cfi.db.models import ActionTask, AnalysisRun, BusinessBranch, Feedback, Issue, Tenant
-from cfi.services import rafiq
+from cfi.services import mcp_cards, rafiq
 from cfi.services.action_measurement import measure_branch
 from cfi.services.competitor_actions import suggest_actions
 from cfi.services.competitor_analysis import compare
@@ -66,6 +66,7 @@ TOOLS = [
 ]
 for _tool in TOOLS:
     _tool["annotations"] = _READ_ONLY
+TOOLS += mcp_cards.TOOLS  # branded MCP Apps cards; they carry their own _meta.ui and annotations
 
 PROMPTS = [
     {"name": "weekly_report", "title": "Weekly report from Rafiq",
@@ -245,6 +246,10 @@ def call_tool(db: Session, tenant_id: str, name: str, args: dict) -> dict:
         return _text(compare_competitors(db, tenant_id))
     if name == "get_competitor_actions":
         return _text(get_competitor_actions(db, tenant_id))
+    if name in mcp_cards.NAMES:
+        if args.get("language", "ar") not in ("ar", "en"):
+            raise RpcError(-32602, "language must be ar or en")
+        return mcp_cards.call(db, tenant_id, name, args)
     raise RpcError(-32602, f"Unknown tool: {name}")
 
 
@@ -264,6 +269,54 @@ def get_prompt(name: str, args: dict) -> dict:
                           f"{rafiq.PERSONA}\n\n{ask} Reply in {reply_in}."}}]}
 
 
+PUBLIC_INSTRUCTIONS = (
+    f"You are {rafiq.DISPLAY_NAME}. This public Rafiq server has no business data: it only displays Rafiq cards "
+    "from results the user's own agent produced (a local X-Ray report or Rafiq R&D solution cards). Never pass "
+    "customer names, phone numbers or review text to it. Use the Rafiq header and signature from the cards. "
+    f"End every report with the line: {rafiq.ATTRIBUTION}")
+
+
+def handle_public(message: dict) -> dict | None:
+    """The public, data-free MCP endpoint: card tools that display what the caller passes in. No tenant, no DB."""
+    if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid request"}}
+    if "id" not in message:
+        return None
+    method, params, msg_id = message["method"], message.get("params") or {}, message["id"]
+    try:
+        if not isinstance(params, dict):
+            raise RpcError(-32602, "params must be an object")
+        if method == "initialize":
+            requested = params.get("protocolVersion")
+            result = {"protocolVersion": requested if requested in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[0],
+                      "capabilities": {"tools": {"listChanged": False}, "resources": {"listChanged": False}},
+                      "serverInfo": {**SERVER_INFO, "name": "cfi-rafiq-public"},
+                      "instructions": PUBLIC_INSTRUCTIONS}
+        elif method == "ping":
+            result = {}
+        elif method == "tools/list":
+            result = {"tools": mcp_cards.PUBLIC_TOOLS}
+        elif method == "tools/call":
+            name, args = params.get("name", ""), params.get("arguments") or {}
+            if name not in mcp_cards.PUBLIC_NAMES:
+                raise RpcError(-32602, f"Unknown tool: {name}")
+            if not isinstance(args, dict) or args.get("language", "ar") not in ("ar", "en"):
+                raise RpcError(-32602, "arguments must be an object; language must be ar or en")
+            result = mcp_cards.call(None, "", name, args)
+        elif method == "resources/list":
+            result = {"resources": [mcp_cards.RESOURCE]}
+        elif method == "resources/read":
+            if params.get("uri") != mcp_cards.CARD_URI:
+                raise RpcError(-32602, "Unknown resource")
+            result = {"contents": [{"uri": mcp_cards.CARD_URI, "mimeType": mcp_cards.MIME,
+                                    "text": mcp_cards.card_html(), "_meta": mcp_cards.RESOURCE["_meta"]}]}
+        else:
+            raise RpcError(-32601, f"Method not found: {method}")
+    except RpcError as exc:
+        return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": exc.code, "message": exc.message}}
+    return {"jsonrpc": "2.0", "id": msg_id, "result": result}
+
+
 def handle(db: Session, tenant_id: str, message: dict) -> dict | None:
     """Handle one JSON-RPC message. Returns the response, or None for a notification."""
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
@@ -279,7 +332,8 @@ def handle(db: Session, tenant_id: str, message: dict) -> dict | None:
             requested = params.get("protocolVersion")
             result = {
                 "protocolVersion": requested if requested in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[0],
-                "capabilities": {"tools": {"listChanged": False}, "prompts": {"listChanged": False}},
+                "capabilities": {"tools": {"listChanged": False}, "prompts": {"listChanged": False},
+                                 "resources": {"listChanged": False}},
                 "serverInfo": SERVER_INFO,
                 "instructions": rafiq.PERSONA,
             }
@@ -290,6 +344,13 @@ def handle(db: Session, tenant_id: str, message: dict) -> dict | None:
         elif method == "tools/call":
             result = call_tool(db, tenant_id, params.get("name", ""), params.get("arguments") or {})
             record_server_event(db, "skill_invoked", source_platform="mcp", tenant_id=tenant_id)
+        elif method == "resources/list":
+            result = {"resources": [mcp_cards.RESOURCE]}
+        elif method == "resources/read":
+            if params.get("uri") != mcp_cards.CARD_URI:
+                raise RpcError(-32602, "Unknown resource")
+            result = {"contents": [{"uri": mcp_cards.CARD_URI, "mimeType": mcp_cards.MIME,
+                                    "text": mcp_cards.card_html(), "_meta": mcp_cards.RESOURCE["_meta"]}]}
         elif method == "prompts/list":
             result = {"prompts": PROMPTS}
         elif method == "prompts/get":

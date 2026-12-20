@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Minimal MCP Apps host (test only)</title></head>
+<body style="margin:0;padding:16px;background:#eee">
+<iframe id="view" sandbox="allow-scripts" style="width:100%;height:900px;border:0"></iframe>
+<script>
+/* A tiny stand-in for an MCP Apps host: answers ui/initialize, pushes one tool result, records what the view asks. */
+window.hostLog = [];
+window.loadCard = function (html, toolResult) {
+  var frame = document.getElementById("view");
+  window.addEventListener("message", function (event) {
+    if (event.source !== frame.contentWindow) return;
+    var msg = event.data || {};
+    window.hostLog.push(msg);
+    if (msg.method === "ui/initialize") {
+      frame.contentWindow.postMessage({jsonrpc: "2.0", id: msg.id, result: {protocolVersion: "2026-01-26",
+        hostCapabilities: {openLinks: {}}, hostInfo: {name: "test-host", version: "1"},
+        hostContext: {theme: "light", displayMode: "inline"}}}, "*");
+    } else if (msg.method === "ui/notifications/initialized") {
+      frame.contentWindow.postMessage({jsonrpc: "2.0", method: "ui/notifications/tool-result", params: toolResult}, "*");
+    } else if (msg.method === "ui/open-link") {
+      frame.contentWindow.postMessage({jsonrpc: "2.0", id: msg.id, result: {}}, "*");
+    }
+  });
+  frame.srcdoc = html;
+};
+</script>
+</body></html>
