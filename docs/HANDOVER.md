@@ -7,6 +7,15 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## Private Oracle pilot and team tasks
+
+Branch `rafiq/oracle-private-staff-access` based on `746a911`. Review and CI are linked from [the branch PR](https://github.com/Talal16/-coffee-feedback-intelligence/pulls?q=is%3Apr+head%3Arafiq%2Foracle-private-staff-access).
+
+- Owner setup and task progress in `apps/dashboard`, bilingual team board and private cache rules in `apps/staff-pwa`. The API restricts expiring staff keys to team tasks for one active branch. Admin or owner verification is separate from proof of a business outcome.
+- Apply migration `0034_staff_branch` before issuing keys. Avoid mixed API versions. Downgrading revokes staff keys before dropping the branch field.
+- Local checks passed on the integration branch. Ran `ruff check .`, `python scripts/check_attribution.py`, both frontend builds with `npm run build`, `python scripts/check_staff_access.py` with Chromium and SQLite, `python scripts/oracle_private.py` and `python scripts/check_private_postgres.py` with a disposable PostgreSQL 16 database.
+- No deployment. See `deployment/docker/ORACLE-AR.md` for private staging. Use synthetic data and confirm cost and region before provisioning. Keep #5 open for production readiness, including recovery and a real-device test. Collection and external AI stay disabled in the private overlay.
+
 ## Public hub, Business X-Ray, skill registry (2026-12-18, branch `feat/rafiq-hub-xray`)
 
 - **Added:** [manifesto](product/RAFIQ_MANIFESTO.md), [hub](product/HUB.md), `rafiq-business-xray` skill, skill and result registries, `scripts/rafiq_install.py`, `scripts/build_hub.py`, two example reports (an invented café, and Cilantro from public sources only).

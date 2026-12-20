@@ -39,6 +39,8 @@ def list_branches(
     db: Session = Depends(get_db),
 ):
     query = db.query(BusinessBranch).filter_by(tenant_id=principal.tenant_id)
+    if principal.role == "staff":
+        query = query.filter_by(id=principal.branch_id, active=True)
     if not include_inactive:
         query = query.filter_by(active=True)
     return query.order_by(BusinessBranch.name.asc()).all()

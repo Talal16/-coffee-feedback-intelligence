@@ -1,3 +1,4 @@
+import { StaffAccess } from "./StaffAccess";
 import { useEffect, useRef, useState } from "react";
 import { Activity, AlertCircle, ArrowUpRight, CheckCircle2, Coffee, Database, MessageSquare, QrCode, RefreshCw, ShieldCheck, Sparkles, Store, Users } from "lucide-react";
 
@@ -617,6 +618,7 @@ export default function App() {
           openEvidence={id=>{setEvidenceId(id);setTab("feedback");}} navigate={navigate} onCompleted={()=>void load()} />}
       {tab==="setup" && <SetupPanel api={API} apiKey={apiKey} lang={lang} request={authFetch} />}
       {tab==="setup" && <AIChoicePanel api={API} lang={lang} request={authFetch} />}
+      {tab==="setup" && dashboard && visibleTabs("setup") && <StaffAccess key={tenantSession.current} api={API} lang={lang} request={authFetch} branches={branches} />}
       {tab==="setup" && <InvitesPanel api={API} lang={lang} request={authFetch} />}
       {tab==="integrations" && <IntegrationsPanel api={API} apiKey={apiKey} lang={lang} request={authFetch} />}
       {tab==="whatsapp" && <WhatsAppPanel api={API} lang={lang} request={authFetch} role={role} />}

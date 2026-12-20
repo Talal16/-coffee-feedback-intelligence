@@ -20,7 +20,7 @@ def _render(result, shot=None, width=760):
     with playwright.sync_playwright() as p:
         browser = p.chromium.launch(executable_path=CHROME)
         page = browser.new_page(viewport={"width": width, "height": 1000})
-        page.goto(HOST.as_uri())
+        page.set_content(HOST.read_text(encoding="utf-8"))
         page.evaluate("([html, result]) => window.loadCard(html, result)", [mcp_cards.card_html(), result])
         frame = page.frame_locator("#view")
         frame.locator(".head").wait_for(timeout=5000)

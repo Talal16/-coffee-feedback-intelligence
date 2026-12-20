@@ -139,3 +139,65 @@ def test_other_tenant_cannot_see_tasks():
         assert TestClient(app).get("/api/v1/action-tasks").json() == []
     finally:
         _close(db, engine)
+
+
+def test_staff_credential_lifecycle(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from cfi.core.config import Settings
+    from cfi.db.models import APIKey
+
+    settings = Settings(app_env="production", cfi_tenant_api_keys="owner-a=test-bootstrap",
+                        cfi_rate_limit_secret="test-only-rate-limit-secret-123456789")
+    monkeypatch.setattr("cfi.api.dependencies.get_settings", lambda: settings)
+    monkeypatch.setattr("cfi.services.rate_limit.get_settings", lambda: settings)
+    db, engine, issue = _setup()
+    app.dependency_overrides.pop(get_tenant_principal)
+    try:
+        client = TestClient(app)
+        owner = {"Authorization": "Bearer test-bootstrap"}
+        keys = "/api/v1/api-keys"
+        tasks = "/api/v1/action-tasks"
+        payload = dict(name="Shift A", role="staff", branch_id="br-1", expires_in_days=7)
+        for override, expected in [
+            (dict(branch_id="br-x"), 404), (dict(branch_id=None), 422),
+            (dict(expires_in_days=31), 422), (dict(expires_in_days=None), 422),
+            (dict(role="analyst"), 422),
+        ]:
+            assert client.post(keys, headers=owner, json=payload | override).status_code == expected
+        access = client.post(keys, headers=owner, json=payload).json()
+        staff = {"Authorization": "Bearer " + access["api_key"]}
+        rows = client.post(f"/api/v1/issues/{issue}/tasks", headers=owner, json={
+            "branch_ids": ["br-1", "br-2"], "roles": ["staff", "branch_manager"]
+        }).json()["tasks"]
+        assert len(rows) == 4
+        branches = client.get("/api/v1/catalog/branches?include_inactive=true", headers=staff)
+        assert [b["id"] for b in branches.json()] == ["br-1"]
+        visible = client.get(tasks, headers=staff).json()
+        assert visible == [t for t in rows if t["branch_id"] == "br-1" and t["assigned_role"] == "staff"]
+        assert client.get(tasks + "?branch_id=br-2", headers=staff).json() == []
+        for path in (keys, "/api/v1/issues", "/api/v1/dashboard/summary"):
+            assert client.get(path, headers=staff).status_code == 403
+        for task in rows:
+            if task not in visible:
+                assert client.post(f"{tasks}/{task['id']}/done", headers=staff, json={}).status_code == 404
+        path = tasks + "/" + visible[0]["id"]
+        assert client.post(path + "/done", headers=staff, json={}).json()["done_by"] == access["id"]
+        assert client.post(path + "/verify", headers=staff).status_code == 403
+        assert client.post(path + "/verify", headers=owner).status_code == 200
+        branch = db.get(BusinessBranch, ("br-1", "owner-a"))
+        branch.active = False
+        db.commit()
+        assert client.get(tasks, headers=staff).status_code == 401
+        branch.active = True
+        key = db.get(APIKey, access["id"])
+        expiry = key.expires_at
+        key.expires_at = datetime.now(timezone.utc) - timedelta(days=1)
+        db.commit()
+        assert client.get(tasks, headers=staff).status_code == 401
+        key.expires_at = expiry
+        db.commit()
+        assert client.get(tasks, headers=staff).status_code == 200
+        assert client.delete(keys + "/" + access["id"], headers=owner).status_code == 204
+        assert client.get(tasks, headers=staff).status_code == 401
+    finally:
+        _close(db, engine)

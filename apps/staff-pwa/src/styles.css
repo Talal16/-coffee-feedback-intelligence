@@ -13,3 +13,22 @@ button.ghost { background: transparent; color: #0F5E5A; border: 1px solid #0F5E5
 .pill { font-size: .8rem; padding: 2px 8px; border-radius: 999px; background: #e6f1ef; color: #0F5E5A; }
 .warn { color: #8a2e1f; margin: 0; }
 .empty, footer { color: #5c6b68; font-size: .85rem; text-align: center; }
+body{background:linear-gradient(#e6f1ec,#faf6ef 400px);min-height:100vh;color:#193e39}
+.shell{max-width:680px;gap:18px;padding:24px 16px}
+header{flex-wrap:wrap}
+h1{font-size:1.45rem}
+.overview{background:linear-gradient(145deg,#116964,#062e31);padding:22px;border-radius:26px;color:#fff;box-shadow:0 12px 36px #09292818}
+.overview .ghost{border-color:#ffffff66;color:white}
+.segments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}
+.segments button{display:grid;background:#ffffff14;border:1px solid #ffffff40;padding:12px 6px;gap:6px;font-size:.9rem}
+.segments b{font-size:1.85rem;line-height:1.2}
+.segments button[aria-pressed=true]{background:#ffcd78;color:#062e31}
+.card{border:1px solid #d5e3dc;padding:20px;border-radius:20px;gap:14px;overflow-wrap:anywhere}
+.card[data-state=todo]{border-inline-start:4px solid #d99a1e}
+.pill{white-space:nowrap}
+button,select,input{min-height:46px;border-radius:14px}
+label{display:grid;gap:8px}
+a{color:#0f5e5a}
+:focus-visible{outline:3px solid #d99a1e;outline-offset:3px}
+
+.install{padding:15px 0;border-top:1px solid #d5dfda;color:#0f5e5a}.install summary{font-weight:650;cursor:pointer}

@@ -11,7 +11,7 @@ from cfi.db.models import ActionTask, BusinessBranch, Issue
 
 ASSIGNABLE_ROLES = ("branch_manager", "staff")
 MAX_TASKS_PER_SPLIT = 50
-DONE_ROLES = ("analyst", "admin", "owner")
+DONE_ROLES = ("staff", "analyst", "admin", "owner")
 VERIFY_ROLES = ("admin", "owner")
 
 
