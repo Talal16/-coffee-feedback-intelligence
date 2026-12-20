@@ -33,6 +33,7 @@ HERE = Path(__file__).resolve().parent
 IDENTITY = json.loads((HERE / "identity.json").read_text(encoding="utf-8"))
 USER_AGENT = "RafiqRD/1.0 (+https://github.com/Talal16/-coffee-feedback-intelligence)"
 DOI = re.compile(r"^10\.\d{4,9}/\S+$")
+MAX_RESPONSE = 5_000_000  # bytes; a scholarly metadata page is far smaller
 PAUSE = 1.1  # seconds between calls, under Crossref's public list-query limit
 OLD_AFTER_YEARS = 10
 
@@ -48,9 +49,11 @@ LEVELS = {
 }
 _RULES = (
     ("systematic_review", r"systematic review|meta-?analys|scoping review|umbrella review"),
-    ("experiment", r"randomi[sz]ed|controlled trial|field experiment|\bexperiment(al)?\b|a/b test|\brct\b"),
+    # Natural and quasi-experiments use observational data: graded as observational, never as experiments.
+    ("observational", r"natural experiment|quasi[ -]?experiment|difference[ -]in[ -]differences|regression discontinuity"),
+    ("experiment", r"randomi[sz]ed|controlled trial|field experiment|lab(oratory)? experiment|a/b test|\brct\b"),
     ("case_study", r"case study|case of|a case"),
-    ("observational", r"cohort|cross-sectional|panel data|survey|observational|difference-in-differences|regression"),
+    ("observational", r"cohort|cross-sectional|panel data|survey|observational|regression"),
 )
 BANNED_METRICS = re.compile(r"layoff|lay off|headcount reduction|fewer (staff|employees)|تسريح|تقليل العمالة", re.I)
 
@@ -63,7 +66,10 @@ def fetch_json(url: str, timeout: float = 20) -> dict:
     """GET a JSON document. Replaced in tests; the only network function in this file."""
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
     with urlopen(request, timeout=timeout) as response:  # noqa: S310 (fixed https hosts only)
-        return json.loads(response.read().decode("utf-8"))
+        body = response.read(MAX_RESPONSE + 1)
+    if len(body) > MAX_RESPONSE:
+        raise ValueError("response too large")
+    return json.loads(body.decode("utf-8"))
 
 
 def normalize(text: str) -> str:
@@ -278,6 +284,10 @@ def check_cards(cards: list[dict], sources: list[dict]) -> list[str]:
     return problems
 
 
+GUESS = {"ar": "(تقدير من بيانات النشر، اقرأ الورقة للتأكد؛ DOI متحقق منه = الورقة موجودة، مش إن الادعاء صحيح)",
+         "en": "(estimated from metadata, confirm by reading; a verified DOI means the paper exists, not that the claim holds)"}
+
+
 def render_cards(cards: list[dict], sources: list[dict], lang: str = "ar") -> str:
     e, by_id = html.escape, {s["id"]: s for s in sources}
     head = IDENTITY["headers"]["rd"][lang]
@@ -302,7 +312,7 @@ def render_cards(cards: list[dict], sources: list[dict], lang: str = "ar") -> st
         refs = "".join(
             f'<li><a href="https://doi.org/{e(by_id[r]["doi"])}" rel="noopener noreferrer">{e(by_id[r]["title"])}</a> '
             f'<span class="muted">({e(str(by_id[r].get("year") or ""))}, '
-            f'{e(LEVELS[by_id[r]["evidence_level"]])}{"; " + e("; ".join(by_id[r]["flags"])) if by_id[r]["flags"] else ""})'
+            f'{e(LEVELS[by_id[r]["evidence_level"]])} {e(GUESS[lang])}{"; " + e("; ".join(by_id[r]["flags"])) if by_id[r]["flags"] else ""})'
             '</span></li>' for r in card["evidence"])
         rows = [(labels[1], text(card["research_insight"])), (labels[2], text(card["proposed_action"])),
                 (labels[3], text(card["cost"])), (labels[4], text(card["effort"])), (labels[5], text(card["measurement"]))]
