@@ -14,6 +14,7 @@ from uuid import uuid4
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from cfi.core.config import get_settings
@@ -61,7 +62,12 @@ def record(db: Session, event: GrowthEvent, origin: str = "server") -> str:
         raise ValueError("business categories can only be recorded by a server-side integration")
     if db.get(GrowthEventReceipt, event.event_id) is not None:
         return "duplicate"
-    db.add(GrowthEventReceipt(event_id=event.event_id, received_at=datetime.now(timezone.utc)))
+    try:
+        with db.begin_nested():
+            db.add(GrowthEventReceipt(event_id=event.event_id, received_at=datetime.now(timezone.utc)))
+            db.flush()
+    except IntegrityError:  # the same event arrived twice at the same moment
+        return "duplicate"
     dims = {name: getattr(event, name) for name in DIMENSIONS}
     day = event.occurred_at.astimezone(timezone.utc).date().isoformat()
     key = hashlib.sha256("|".join([day, *dims.values()]).encode()).hexdigest()
@@ -84,7 +90,11 @@ def _contributor(db: Session, event: GrowthEvent, tenant_id: str) -> None:
     rows are purged with the aggregates. No tenant id is stored.
     """
     month = event.occurred_at.astimezone(timezone.utc).strftime("%Y-%m")
-    secret = get_settings().cfi_rate_limit_secret or "cfi-development-rate-limit-only"
+    settings = get_settings()
+    secret = settings.cfi_rate_limit_secret or (
+        "cfi-development-rate-limit-only" if settings.app_env == "development" else "")
+    if not secret:
+        return  # without a server secret the hash could be guessed: record nothing, segments stay suppressed
     contributor = hmac.new(secret.encode(), f"contributor:{month}:{tenant_id}".encode(), hashlib.sha256).hexdigest()
     table = GrowthSegmentContributor.__table__
     for dimension in BUSINESS_DIMENSIONS:
@@ -228,10 +238,7 @@ def _value(n: int, min_cohort: int) -> dict:
     return {"value": n, "suppressed": False} if n >= min_cohort else {"value": None, "suppressed": True}
 
 
-_CONTRIBUTORS: dict = {}
-
-
-def _by(rows, dimension: str, events, min_cohort: int) -> list[dict]:
+def _by(rows, dimension: str, events, min_cohort: int, contributors: dict | None = None) -> list[dict]:
     """One-dimension breakdown with suppression.
 
     - a segment needs at least min_cohort events;
@@ -244,7 +251,8 @@ def _by(rows, dimension: str, events, min_cohort: int) -> list[dict]:
         if r.event_name in events:
             totals[getattr(r, dimension)] += r.count
     totals.pop("none", None)
-    distinct = _CONTRIBUTORS.get(dimension, {}) if dimension in BUSINESS_DIMENSIONS else None
+    # Business dimensions without contributor data are suppressed (fail closed).
+    distinct = (contributors or {}).get(dimension, {}) if dimension in BUSINESS_DIMENSIONS else None
     ok = sorted(((k, v) for k, v in totals.items()
                  if v >= min_cohort and (distinct is None or distinct.get(k, 0) >= min_cohort)), key=lambda kv: -kv[1])
     hidden = sum(totals.values()) - sum(v for _, v in ok)
@@ -254,7 +262,7 @@ def _by(rows, dimension: str, events, min_cohort: int) -> list[dict]:
     return shown + ([{dimension: "suppressed_small_segments", "count": None}] if hidden else [])
 
 
-def _load_contributors(db: Session, start: date, end: date) -> None:
+def _load_contributors(db: Session, start: date, end: date) -> dict:
     """Max distinct businesses per (dimension, value) over the months in the period (a lower bound)."""
     table = GrowthSegmentContributor.__table__
     rows = db.execute(select(table.c.month, table.c.dimension, table.c.value, func.count())
@@ -263,8 +271,7 @@ def _load_contributors(db: Session, start: date, end: date) -> None:
     best: dict = defaultdict(dict)
     for _, dimension, value, n in rows:
         best[dimension][value] = max(best[dimension].get(value, 0), n)
-    _CONTRIBUTORS.clear()
-    _CONTRIBUTORS.update(best)
+    return dict(best)
 
 
 def _rate(num: int, den: int, min_cohort: int) -> float | None:
@@ -281,7 +288,7 @@ def coverage(rows) -> dict:
 def summary(db: Session, start: date, end: date) -> dict:
     min_cohort = get_settings().cfi_growth_min_cohort
     rows = _rows(db, start, end)
-    _load_contributors(db, start, end)
+    contributors = _load_contributors(db, start, end)
     period = {"start": start.isoformat(), "end": end.isoformat(), "timezone": "UTC"}
     metrics = {name: {**_value(_sum(rows, spec["events"]), min_cohort), "definition": spec["definition"],
                       "kind": spec["kind"], "source": spec["source"], "unit": spec["unit"], "period": period}
@@ -314,31 +321,31 @@ def summary(db: Session, start: date, end: date) -> dict:
                                              "completed_research", "selected_solutions", "verified_improvements")},
         "distribution": {
             "funnel_by_platform": funnel,
-            "campaigns": _by(rows, "campaign_id", ("landing_opened", "install_clicked"), min_cohort),
-            "channels": _by(rows, "distribution_channel", ("landing_opened",), min_cohort),
+            "campaigns": _by(rows, "campaign_id", ("landing_opened", "install_clicked"), min_cohort, contributors),
+            "channels": _by(rows, "distribution_channel", ("landing_opened",), min_cohort, contributors),
             "install_clicks": metrics["install_clicks"], "confirmed_installs": metrics["confirmed_installs"],
         },
         "skills": {"by_skill": skills,
                    "most_selected": _by(rows, "skill_id", ("quick_win_selected", "research_solution_selected"),
                                         min_cohort)},
         "business_problems": {
-            "problem_categories": _by(rows, "problem_category", ("problem_identified",), min_cohort),
-            "industries": _by(rows, "industry_category", ("feedback_analysis_completed",), min_cohort),
+            "problem_categories": _by(rows, "problem_category", ("problem_identified",), min_cohort, contributors),
+            "industries": _by(rows, "industry_category", ("feedback_analysis_completed",), min_cohort, contributors),
             "research_demand": _by(rows, "research_category", ("research_offered", "research_accepted"),
                                    min_cohort),
             "selected_solution_categories": _by(rows, "problem_category",
-                                                ("quick_win_selected", "research_solution_selected"), min_cohort),
+                                                ("quick_win_selected", "research_solution_selected"), min_cohort, contributors),
         },
         "research": {
             **{e: _value(_sum(rows, (e,)), min_cohort)["value"] for e in research_events},
-            "experiments": _by(rows, "experiment_status", ("measurement_started", "outcome_verified"), min_cohort),
+            "experiments": _by(rows, "experiment_status", ("measurement_started", "outcome_verified"), min_cohort, contributors),
         },
         "product_feedback": {
             "positive": _value(_sum(rows, ("result_feedback_positive",)), min_cohort)["value"],
             "negative": _value(_sum(rows, ("result_feedback_negative",)), min_cohort)["value"],
             "failures": _by(rows, "event_name", tuple({r.event_name for r in rows if r.event_status == "failed"
-                                                      or r.event_name.endswith("_failed")}), min_cohort),
-            "abandonment": _by(rows, "skill_id", ("workflow_abandoned",), min_cohort),
+                                                      or r.event_name.endswith("_failed")}), min_cohort, contributors),
+            "abandonment": _by(rows, "skill_id", ("workflow_abandoned",), min_cohort, contributors),
         },
         "metrics": metrics,
         "unavailable": UNAVAILABLE,

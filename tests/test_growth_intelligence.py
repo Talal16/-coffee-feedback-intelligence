@@ -290,3 +290,21 @@ def test_complementary_suppression_hides_a_second_segment():
     out = gi._by(rows, "distribution_channel", ("landing_opened",), 5)
     assert out == [{"distribution_channel": "instagram", "count": 40},
                    {"distribution_channel": "suppressed_small_segments", "count": None}]
+
+
+def test_contributor_hash_needs_a_server_secret_outside_development(env, monkeypatch):
+    _, db = env
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("CFI_RATE_LIMIT_SECRET", "")
+    get_settings.cache_clear()
+    for n in range(6):
+        gi.record_server_event(db, "problem_identified", tenant_id=f"c{n}", problem_category="staff")
+    db.commit()
+    assert db.query(gi.GrowthSegmentContributor).count() == 0
+    rows = gi.summary(db, TODAY, TODAY)["business_problems"]["problem_categories"]
+    assert all(r["problem_category"] != "staff" for r in rows)  # fails closed: suppressed
+
+
+def test_summary_has_no_shared_state_between_calls(env):
+    _, db = env
+    assert not hasattr(gi, "_CONTRIBUTORS")
