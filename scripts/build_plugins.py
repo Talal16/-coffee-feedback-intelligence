@@ -20,7 +20,6 @@ import json
 import re
 import shutil
 import sys
-import tempfile
 import zipfile
 from pathlib import Path
 
