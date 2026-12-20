@@ -20,6 +20,7 @@ from cfi.services.action_measurement import measure_branch
 from cfi.services.competitor_actions import suggest_actions
 from cfi.services.competitor_analysis import compare
 from cfi.services.competitors import list_records
+from cfi.services.growth_intelligence import record_server_event
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SERVER_INFO = {"name": "cfi-rafiq", "title": rafiq.DISPLAY_NAME, "version": "1.0.0",
@@ -288,6 +289,7 @@ def handle(db: Session, tenant_id: str, message: dict) -> dict | None:
             result = {"tools": TOOLS}
         elif method == "tools/call":
             result = call_tool(db, tenant_id, params.get("name", ""), params.get("arguments") or {})
+            record_server_event(db, "skill_invoked", source_platform="mcp", tenant_id=tenant_id)
         elif method == "prompts/list":
             result = {"prompts": PROMPTS}
         elif method == "prompts/get":

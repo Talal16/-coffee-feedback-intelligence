@@ -716,3 +716,61 @@ class CompetitorItem(Base):
     occurred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     content_hash: Mapped[str] = mapped_column(String(64))
+
+
+# --- Rafiq Growth Intelligence -------------------------------------------------------------------------------
+# Logically isolated from customer data: no tenant_id, no free text, no visitor or user identifiers.
+
+
+class GrowthEventReceipt(Base):
+    """Short-lived dedup record: an event_id seen recently. Purged after the receipt retention window."""
+    __tablename__ = "growth_event_receipts"
+
+    event_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, index=True)
+
+
+class GrowthDailyCount(Base):
+    """Aggregate counter per UTC day and dimension combination. The only long-lived growth data."""
+    __tablename__ = "growth_daily_counts"
+    __table_args__ = (UniqueConstraint("dimension_key", name="uq_growth_daily_counts_dimension_key"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    dimension_key: Mapped[str] = mapped_column(String(64))
+    day: Mapped[str] = mapped_column(String(10), index=True)
+    event_name: Mapped[str] = mapped_column(String(40), index=True)
+    source_platform: Mapped[str] = mapped_column(String(30))
+    distribution_channel: Mapped[str] = mapped_column(String(30))
+    campaign_id: Mapped[str] = mapped_column(String(40))
+    product_id: Mapped[str] = mapped_column(String(30))
+    skill_id: Mapped[str] = mapped_column(String(40))
+    event_status: Mapped[str] = mapped_column(String(20))
+    problem_category: Mapped[str] = mapped_column(String(30))
+    industry_category: Mapped[str] = mapped_column(String(30))
+    research_category: Mapped[str] = mapped_column(String(30))
+    experiment_status: Mapped[str] = mapped_column(String(20))
+    language: Mapped[str] = mapped_column(String(5))
+    identity_version: Mapped[str] = mapped_column(String(20))
+    package_version: Mapped[str] = mapped_column(String(20))
+    count: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+
+
+class GrowthRateBucket(Base):
+    """Per-minute rate-limit bucket keyed by an HMAC of the client address. Purged after one day."""
+    __tablename__ = "growth_rate_buckets"
+
+    bucket_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    request_count: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, index=True)
+
+
+class GrowthAccessLog(Base):
+    """Audit log of privileged founder-dashboard operations."""
+    __tablename__ = "growth_access_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, index=True)
+    action: Mapped[str] = mapped_column(String(40))
+    outcome: Mapped[str] = mapped_column(String(20))
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)

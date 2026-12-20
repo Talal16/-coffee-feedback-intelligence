@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from cfi.db.models import AnalysisJob, AnalysisRun, now_utc
+from cfi.services.growth_intelligence import record_server_event
 
 
 def enqueue_baseline_analysis(db: Session, tenant_id: str, dedupe_key: str) -> AnalysisJob:
@@ -141,6 +142,7 @@ def finish_job_with_analysis(
         records_covered=result["records_covered"],
         result=result,
     ))
+    record_server_event(db, "feedback_analysis_completed", tenant_id=job.tenant_id)
     db.commit()
     return True
 
@@ -154,6 +156,7 @@ def fail_job(db: Session, job_id: str, worker_id: str, error: Exception) -> None
     job.locked_by = None
     if job.attempts >= job.max_attempts:
         job.status = "failed"
+        record_server_event(db, "feedback_analysis_failed", tenant_id=job.tenant_id, event_status="failed")
     else:
         job.status = "pending"
         job.available_at = now_utc() + timedelta(seconds=min(3600, 2 ** job.attempts * 15))

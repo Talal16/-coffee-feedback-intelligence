@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>رفيق | Growth Intelligence</title>
+<style>
+:root{--brand:#0F5E5A;--surface:#F5EDE3;--ink:#2B1E17;--accent:#D99A1E;--success:#3F7D5A;--danger:#B3412E;--muted:#5f625c;--line:#ddd6cb;--card:#fffdf9}
+*{box-sizing:border-box}body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.6 "IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:0 20px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--line)}
+.mark{font-weight:800;color:var(--brand);text-decoration:none;font-size:18px}.mark span{color:var(--accent)}
+form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input,select,button{font:inherit;padding:8px 10px;border-radius:9px;border:1px solid #a9b3a8}
+button{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h2{color:var(--brand);margin:26px 0 8px;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card b{display:block;font-size:24px;color:var(--brand)}.card b.hidden{font-size:14px;color:var(--muted);font-weight:600}.def{color:var(--muted);font-size:12.5px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}th{background:#ece4d8}
+.note{border-right:3px solid var(--accent);background:#f7efdf;padding:10px 14px;border-radius:6px;font-size:13.5px}
+.status{min-height:22px}.error{color:var(--danger);font-weight:700}
+footer{margin:34px 0;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{color:var(--brand)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="mark" href="./founder" aria-label="رفيق — لوحة Growth Intelligence">✦ رفيق | Growth Intelligence</a>
+  <form id="auth">
+    <label for="token">رمز المؤسس</label>
+    <input id="token" type="password" autocomplete="off" required>
+    <label for="days">الفترة</label>
+    <select id="days"><option value="7">7 أيام</option><option value="30" selected>30 يوم</option><option value="90">90 يوم</option><option value="365">سنة</option></select>
+    <button type="submit">اعرض</button>
+  </form>
+</header>
+<p class="note">لوحة خاصة. الأرقام تجميعية فقط، والفئات الأقل من حد العينة بتظهر «مخفية». الرمز مش بيتحفظ في المتصفح، وكل طلب بيتسجل في سجل الوصول.</p>
+<p id="status" class="status" role="status"></p>
+<main id="out"></main>
+<footer>✦ بواسطة رفيق — Growth Intelligence · <a href="https://github.com/Talal16/-coffee-feedback-intelligence" rel="noreferrer">Powered by Coffee Feedback Intelligence</a></footer>
+</div>
+<script>
+(function(){
+  "use strict";
+  var out=document.getElementById("out"),status=document.getElementById("status");
+  var LABELS={landing_views:"مشاهدات الصفحات",activations:"تفعيلات",completed_analyses:"تحليلات مكتملة",completed_research:"جلسات بحث مكتملة",selected_solutions:"حلول اختارها أصحاب الأعمال",verified_improvements:"تحسينات متحقق منها"};
+  function el(tag,text,cls){var e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=String(text);if(cls)e.className=cls;return e}
+  function show(v){return v===null||v===undefined?"مخفي (عينة صغيرة)":v}
+  function section(title){var s=el("section");s.appendChild(el("h2",title));out.appendChild(s);return s}
+  function table(parent,rows,cols){
+    if(!rows||!rows.length){parent.appendChild(el("p","لا توجد بيانات كافية في الفترة.","def"));return}
+    var t=el("table"),h=el("tr");cols.forEach(function(c){h.appendChild(el("th",c[1]))});t.appendChild(h);
+    rows.forEach(function(r){var tr=el("tr");cols.forEach(function(c){tr.appendChild(el("td",show(r[c[0]])))});t.appendChild(tr)});
+    parent.appendChild(t)}
+  function get(path,token,days){
+    return fetch("./founder/"+path+"?days="+days,{headers:{Authorization:"Bearer "+token},credentials:"omit"})
+      .then(function(r){if(r.status===401)throw new Error("auth");if(!r.ok)throw new Error("http");return r.json()})}
+  document.getElementById("auth").addEventListener("submit",function(e){
+    e.preventDefault();var token=document.getElementById("token").value,days=document.getElementById("days").value;
+    status.textContent="جاري التحميل…";status.className="status";out.textContent="";
+    Promise.all([get("summary",token,days),get("insights",token,days),get("claims",token,days)]).then(function(r){
+      var s=r[0],ins=r[1],cl=r[2];status.textContent="الفترة "+s.period.start+" ← "+s.period.end+" (UTC) · حد العينة "+s.min_cohort;
+      var ov=section("نظرة عامة"),g=el("div",null,"grid");ov.appendChild(g);
+      Object.keys(s.overview).forEach(function(k){var m=s.overview[k],c=el("div",null,"card");c.appendChild(el("span",LABELS[k]||k));c.appendChild(el("b",show(m.value),m.value===null?"hidden":""));c.appendChild(el("span",m.definition,"def"));g.appendChild(c)});
+      ov.appendChild(el("p",s.coverage.note+" المنصات المُبلِّغة: "+(s.coverage.source_platforms_reporting.join("، ")||"لا شيء"),"note"));
+      var d=section("التوزيع");table(d,s.distribution.funnel_by_platform,[["source_platform","المنصة"],["landing_views","مشاهدات"],["install_clicks","نقرات تثبيت"],["confirmed_installs","تثبيت مؤكد"],["activations","تفعيل"],["activation_per_click","تفعيل/نقرة"]]);
+      d.appendChild(el("h3","القنوات"));table(d,s.distribution.channels,[["distribution_channel","القناة"],["count","مشاهدات"]]);
+      d.appendChild(el("h3","الحملات"));table(d,s.distribution.campaigns,[["campaign_id","الحملة"],["count","أحداث"]]);
+      var k=section("المهارات");table(k,s.skills.by_skill,[["skill_id","المهارة"],["invoked","استخدام"],["completion_rate","معدل الإكمال"],["failure_rate","معدل الفشل"]]);
+      var b=section("مشاكل الأعمال");table(b,s.business_problems.problem_categories,[["problem_category","فئة المشكلة"],["count","عدد"]]);table(b,s.business_problems.industries,[["industry_category","القطاع"],["count","تحليلات"]]);table(b,s.business_problems.research_demand,[["research_category","مجال البحث"],["count","طلبات"]]);
+      var rd=section("ذكاء البحث");table(rd,[s.research],[["research_offered","عُرض"],["research_accepted","قُبل"],["research_started","بدأ"],["research_completed","اكتمل"],["research_source_verified","مصادر متحقق منها"]]);table(rd,s.research.experiments,[["experiment_status","حالة التجربة"],["count","عدد"]]);
+      var pf=section("رأي المستخدمين في المنتج");table(pf,[s.product_feedback],[["positive","مفيد"],["negative","محتاج تحسين"]]);table(pf,s.product_feedback.failures,[["event_name","نوع الفشل"],["count","عدد"]]);table(pf,s.product_feedback.abandonment,[["skill_id","توقف في"],["count","عدد"]]);
+      var i=section("اقتراحات تحسين تلقائية");if(!ins.insights.length)i.appendChild(el("p","لا توجد إشارات تتخطى حد العينة.","def"));
+      ins.insights.forEach(function(x){var c=el("div",null,"card");c.appendChild(el("strong",x.metric));c.appendChild(el("p",x.evidence+" · العينة "+x.sample_size));c.appendChild(el("p","القيد: "+x.limitation,"def"));c.appendChild(el("p","الخطوة: "+x.suggested_next_action));i.appendChild(c)});
+      var mk=section("عبارات تسويق مدعومة بالبيانات");if(!cl.publishable.length)mk.appendChild(el("p","لا توجد عبارة تتخطى حد العينة في الفترة.","def"));
+      cl.publishable.forEach(function(x){var c=el("div",null,"card");c.appendChild(el("p",x.text_ar));c.appendChild(el("p",x.definition+" · "+x.coverage,"def"));mk.appendChild(c)});
+      cl.not_allowed.forEach(function(x){mk.appendChild(el("p","✗ "+x,"def"))});
+      var u=section("مقاييس غير متاحة");table(u,s.unavailable,[["metric","المقياس"],["reason","السبب"]]);
+    }).catch(function(err){status.textContent=err.message==="auth"?"الرمز غير صحيح أو اللوحة غير مفعلة.":"تعذّر التحميل.";status.className="status error"});
+  });
+})();
+</script>
+</body>
+</html>

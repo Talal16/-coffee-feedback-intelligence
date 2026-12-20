@@ -7,6 +7,14 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## Rafiq identity kit for all skills + Growth Intelligence (2026-12-20, branches `feat/rafiq-finance-identity-kit` → `feat/rafiq-growth-intelligence`, stacked)
+
+Identity (PR #102 branch): `docs/brand/rafiq-identity.json` now lists every skill; `scripts/build_rafiq_identity.py` writes `references/identity-kit.md` for all six skills, `cfi/services/rafiq_identity_data.py` and the Rafiq Finance site constants; `--check` fails on stale copies, unlinked SKILL.md files and skills missing from the registry. `rafiq.header()/signature()`; MCP server info, persona and `get_report` carry the identity. Host matrix: `docs/product/RAFIQ_HOST_MATRIX.md` (no host fresh-session tested yet).
+Growth Intelligence (stacked branch): versioned schema `cfi/services/growth_schema.py` (closed values, privacy classes, UTM mapping); `cfi/services/growth_intelligence.py` (dedup receipts, daily aggregates only, rate limit, retention purge, summary with cohort suppression, deterministic insights, verified claims); routes `/api/v1/growth-intelligence/*` with token-protected, audited founder dashboard (`cfi/assets/growth/founder.html`) and page snippet `client.js`; migration `0032_growth_intelligence`; server hooks in analysis jobs, on-demand analysis, action approval, issue completion/outcome and MCP tool calls (demo tenants skipped, no tenant id stored). Collection is OFF by default. Data inventory: `docs/privacy/GROWTH_DATA_INVENTORY.md`.
+Tests: full pytest 448 passed / 8 skipped; ruff clean; attribution check passed; identity `--check` passed; alembic upgrade/downgrade 0032 on SQLite OK (`alembic check` shows only pre-existing index drift unrelated to growth tables); founder dashboard rendered in headless Chrome with sample events (wrong token shows an error).
+Not done: no deployment, collection not enabled, no legal review, no host fresh-session tests, no in-host telemetry, MCP Apps UI cards not built, Rafiq Finance site not wired to `client.js` (it runs on ChatGPT Sites with its own D1 counters), manager/registry changes left to PR #101 to avoid conflicts, sections after 6 of the brief not received.
+Next action: founder reviews PR #102 then the growth PR; completes the checklist in GROWTH_DATA_INVENTORY.md before enabling collection.
+
 ## Rafiq identity kit for Rafiq Finance (2026-12-20, branch `feat/rafiq-finance-identity-kit`)
 
 Scope: every new Rafiq Finance visitor and every new conversation started from the site gets the Rafiq identity kit.

@@ -20,6 +20,8 @@ from cfi.services.jobs import enqueue_baseline_analysis
 from cfi.services.ai_governance import consume_ai_request
 from cfi.services import customer_thread
 from cfi.services.audit import record_audit_event
+from cfi.services.growth_intelligence import record_server_event
+from cfi.services.outcome_verification import verify_outcome
 
 router = APIRouter(tags=["operations"])
 
@@ -125,6 +127,7 @@ def run_analysis(
         result=result,
     )
     db.add(run)
+    record_server_event(db, "feedback_analysis_completed", tenant_id=principal.tenant_id)
     db.commit()
     return {"run_id": run.id, "provider": provider, "model": model, **result}
 
@@ -300,10 +303,17 @@ def update_issue(
         if issue.baseline_value is None or issue.target_value is None:
             raise HTTPException(status_code=422, detail="Set a measurable baseline and target before recording an outcome")
         changes["outcome_recorded_at"] = datetime.now(timezone.utc)
+    was_done = issue.status in customer_thread.DONE_STATUSES
+    was_met = issue.outcome_value is not None and verify_outcome(issue)["status"] == "target_met"
     for key, value in changes.items():
         setattr(issue, key, value)
     record_audit_event(db, principal.tenant_id, "issue.updated", "issue", issue.id,
                        {"changed_fields": sorted(k for k in changes if k != "outcome_recorded_at")})
+    if not was_done and changes.get("status") in customer_thread.DONE_STATUSES:
+        record_server_event(db, "action_completed", tenant_id=principal.tenant_id)
+    if not was_met and changes.get("outcome_value") is not None \
+            and verify_outcome(issue)["status"] == "target_met":
+        record_server_event(db, "outcome_verified", tenant_id=principal.tenant_id, experiment_status="verified")
     if changes.get("status") in customer_thread.DONE_STATUSES:
         # Close the loop: tell the customers behind this improvement that it is fixed (app + gated WhatsApp).
         customer_thread.notify_fixed(db, issue, principal.api_key_id or principal.role)

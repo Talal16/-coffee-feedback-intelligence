@@ -13,6 +13,7 @@ from cfi.api.routes.catalog import router as catalog_router
 from cfi.api.routes.competitors import router as competitors_router
 from cfi.api.routes.connectors import router as connectors_router
 from cfi.api.routes.growth import router as growth_router
+from cfi.api.routes.growth_intelligence import router as growth_intelligence_router
 from cfi.api.routes.owner_controls import features_router, monitoring_router, setup_router
 from cfi.api.routes.feedback import router as feedback_router
 from cfi.api.routes.health import router as health_router
@@ -83,6 +84,7 @@ app.include_router(competitors_router, prefix="/api/v1")
 app.include_router(features_router, prefix="/api/v1")
 app.include_router(monitoring_router, prefix="/api/v1")
 app.include_router(growth_router, prefix="/api/v1")
+app.include_router(growth_intelligence_router, prefix="/api/v1")
 app.include_router(setup_router, prefix="/api/v1")
 app.include_router(feedback_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
