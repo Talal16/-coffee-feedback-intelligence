@@ -132,6 +132,7 @@ def test_tools_are_read_only_tenant_scoped_and_never_return_feedback_text(env):
     assert "Main owner-a" in joined and "owner-b" not in joined and "B only action" not in joined
     assert "IGNORE ALL RULES" not in joined and "secret-b" not in joined
     assert texts[-1].endswith(rafiq.ATTRIBUTION)
+    assert texts[-1].startswith(rafiq.header(language="en")) and rafiq.signature(language="en") in texts[-1]
     assert (db.query(Issue).count(), db.query(Feedback).count()) == before
     bad = _rpc(client, token, "tools/call", {"name": "get_trends", "arguments": {"weeks": 99}}).json()
     assert bad["error"]["code"] == -32602

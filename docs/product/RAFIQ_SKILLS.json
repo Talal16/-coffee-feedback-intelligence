@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "id": "rafiq-business-xray",
+      "version": "1.1.0",
+      "path": ".agents/skills/rafiq-business-xray",
+      "name": {
+        "ar": "أشعة رفيق للأعمال",
+        "en": "Rafiq Business X-Ray"
+      },
+      "description": {
+        "ar": "تقرير واحد عن نشاطك: السوق والمنافسين وصوت العميل وفرص التحسين وخطة 30 يوم.",
+        "en": "One report on your business: market, competitors, customer voice, improvements and a 30-day plan."
+      },
+      "outcome": {
+        "ar": "تعرف تبدأ منين، وبأي دليل.",
+        "en": "Know where to start, and on what evidence."
+      },
+      "standalone": true,
+      "installation": "scripts/rafiq_install.py",
+      "platforms": {
+        "claude-code": {
+          "status": "verified",
+          "reference": "https://code.claude.com/docs/en/skills"
+        },
+        "codex": {
+          "status": "documented",
+          "reference": "https://learn.chatgpt.com/docs/build-skills"
+        },
+        "antigravity": {
+          "status": "documented",
+          "reference": "https://antigravity.google/docs/skills"
+        }
+      },
+      "dependencies": [
+        "Python 3.12 or later"
+      ],
+      "permissions": [
+        "web search, if your agent has it",
+        "read the files you choose",
+        "run a local Python script that writes the report"
+      ],
+      "data_handling": "The report is built on your computer with no network calls. Anything you paste into the chat is handled by the AI service you use.",
+      "pricing": "free",
+      "documentation": ".agents/skills/rafiq-business-xray/references/input-guide.md",
+      "sha256": "4ed6b3270371984315198361b2339f6bee6239f9002f9adccdccdcb6ab36fde0"
+    },
+    {
+      "id": "rafiq-manager",
+      "version": "1.2.0",
+      "path": ".agents/skills/rafiq-manager",
+      "name": {
+        "ar": "مدير رفيق",
+        "en": "Rafiq Manager"
+      },
+      "description": {
+        "ar": "بيفهم طلبك ويوجهه للمهارة المناسبة، ويقولك استخدم إيه.",
+        "en": "Understands your request, routes it to the right skill and says which one it used."
+      },
+      "outcome": {
+        "ar": "محادثة واحدة بدل ما تختار بين الأدوات.",
+        "en": "One conversation instead of choosing between tools."
+      },
+      "standalone": false,
+      "installation": "clone the repository and open it in the agent",
+      "platforms": {},
+      "dependencies": [
+        "a clone of the repository"
+      ],
+      "permissions": [
+        "read the repository's skills",
+        "whatever the chosen skill needs, with your approval"
+      ],
+      "data_handling": "Handled by the AI service you use. Rafiq receives nothing.",
+      "pricing": "free",
+      "documentation": ".agents/skills/rafiq-manager/SKILL.md",
+      "sha256": "3cba33d7718cbf8e485490f7ff6d5f4f834031ff8dffc04e947509c176655259"
+    },
+    {
+      "id": "cfi-business-analyst",
+      "version": "1.0.1",
+      "path": ".agents/skills/cfi-business-analyst",
+      "name": {
+        "ar": "محلل الأعمال",
+        "en": "Business Analyst"
+      },
+      "description": {
+        "ar": "بيجهز نشاطك على المنصة ويجمع الآراء من مصادر مسموح بيها.",
+        "en": "Sets up your business on the platform and gathers feedback from authorized sources."
+      },
+      "outcome": {
+        "ar": "آراء عملائك في مكان واحد وبدليل.",
+        "en": "Your customers' feedback in one place, with evidence."
+      },
+      "standalone": false,
+      "installation": "clone the repository and open it in the agent",
+      "platforms": {},
+      "dependencies": [
+        "a clone of the repository",
+        "Python 3.12 or later"
+      ],
+      "permissions": [
+        "web search",
+        "read files you choose",
+        "run the local platform",
+        "connect sources you approve"
+      ],
+      "data_handling": "The platform stores data in your own database. Handled by the AI service you use. Rafiq receives nothing.",
+      "pricing": "free",
+      "documentation": "START_HERE.md",
+      "sha256": "4344e9476286334208fdba688517e5a7104c35bbcb2459b166d4f982804045d2"
+    },
+    {
+      "id": "rafiq-business-developer",
+      "version": "1.0.1",
+      "path": ".agents/skills/rafiq-business-developer",
+      "name": {
+        "ar": "مطور الأعمال",
+        "en": "Business Developer"
+      },
+      "description": {
+        "ar": "بيحول النتائج لإجراءات ليها مسؤول وقياس.",
+        "en": "Turns findings into actions with an owner and a measure."
+      },
+      "outcome": {
+        "ar": "تحسينات بتخلص وبتتقاس.",
+        "en": "Improvements that get finished and measured."
+      },
+      "standalone": false,
+      "installation": "clone the repository and open it in the agent",
+      "platforms": {},
+      "dependencies": [
+        "a clone of the repository",
+        "a running platform"
+      ],
+      "permissions": [
+        "read your workspace",
+        "propose actions for your approval"
+      ],
+      "data_handling": "Works on your own workspace. Handled by the AI service you use. Rafiq receives nothing.",
+      "pricing": "free",
+      "documentation": ".agents/skills/rafiq-business-developer/SKILL.md",
+      "sha256": "d66bab71ea68b4f7ab0f27c03740793c909be109f1b27c2d6b42b67d788c11c2"
+    },
+    {
+      "id": "rafiq-rd",
+      "version": "1.0.1",
+      "path": ".agents/skills/rafiq-rd",
+      "name": {
+        "ar": "رفيق للبحث والتطوير",
+        "en": "Rafiq R&D"
+      },
+      "description": {
+        "ar": "بيحول شكوى أو فكرة لتجربة صغيرة وقرار.",
+        "en": "Turns a complaint or an idea into a small test and a decision."
+      },
+      "outcome": {
+        "ar": "تجرب قبل ما تصرف.",
+        "en": "Test before you spend."
+      },
+      "standalone": true,
+      "installation": "scripts/rafiq_install.py",
+      "platforms": {
+        "claude-code": {
+          "status": "documented",
+          "reference": "https://code.claude.com/docs/en/skills"
+        },
+        "codex": {
+          "status": "documented",
+          "reference": "https://learn.chatgpt.com/docs/build-skills"
+        },
+        "antigravity": {
+          "status": "documented",
+          "reference": "https://antigravity.google/docs/skills"
+        }
+      },
+      "dependencies": [],
+      "permissions": [
+        "read files you choose",
+        "web search, if your agent has it"
+      ],
+      "data_handling": "Handled by the AI service you use. Rafiq receives nothing.",
+      "pricing": "free",
+      "documentation": "docs/product/RAFIQ_RD_WORKFLOW.md",
+      "sha256": "859bfaad3d8309535cbe4fdcf84159796f8587d16ab4dd98089a622dbc69d3e3"
+    },
+    {
+      "id": "product-rd",
+      "version": "1.0.1",
+      "path": ".agents/skills/product-rd",
+      "name": {
+        "ar": "منهج أبحاث المنتج",
+        "en": "Product R&D method"
+      },
+      "description": {
+        "ar": "تصميم تجارب ومراجعة أدلة وتحليل نتائج لفرق المنتج.",
+        "en": "Experiment design, evidence review and analysis for product teams."
+      },
+      "outcome": {
+        "ar": "قرار منتج يقدر غيرك يراجعه.",
+        "en": "A product decision someone else can check."
+      },
+      "standalone": true,
+      "installation": "scripts/rafiq_install.py",
+      "platforms": {
+        "claude-code": {
+          "status": "documented",
+          "reference": "https://code.claude.com/docs/en/skills"
+        },
+        "codex": {
+          "status": "documented",
+          "reference": "https://learn.chatgpt.com/docs/build-skills"
+        },
+        "antigravity": {
+          "status": "documented",
+          "reference": "https://antigravity.google/docs/skills"
+        }
+      },
+      "dependencies": [],
+      "permissions": [
+        "read files you choose",
+        "web search, if your agent has it"
+      ],
+      "data_handling": "Handled by the AI service you use. Rafiq receives nothing.",
+      "pricing": "free",
+      "documentation": ".agents/skills/product-rd/SKILL.md",
+      "sha256": "00dca97e93894a65d3d851895042f8ac82706e69882e8e44bde2969f25bb1c04"
+    },
+    {
+      "id": "financial-advisor",
+      "version": "3.5.1",
+      "path": ".agents/skills/financial-advisor",
+      "name": {
+        "ar": "رفيق المال",
+        "en": "Rafiq Finance"
+      },
+      "description": {
+        "ar": "تخطيط مالي وتمويل بضوابط الشريعة والأدلة. مش فتوى ولا تنفيذ معاملات.",
+        "en": "Financial planning and financing with Sharia rules and evidence. Not a ruling, and it makes no transactions."
+      },
+      "outcome": {
+        "ar": "صورة مالية أوضح قبل القرار.",
+        "en": "A clearer financial picture before you decide."
+      },
+      "standalone": true,
+      "installation": "scripts/rafiq_install.py",
+      "platforms": {
+        "claude-code": {
+          "status": "documented",
+          "reference": "https://code.claude.com/docs/en/skills"
+        },
+        "codex": {
+          "status": "documented",
+          "reference": "https://learn.chatgpt.com/docs/build-skills"
+        },
+        "antigravity": {
+          "status": "documented",
+          "reference": "https://antigravity.google/docs/skills"
+        }
+      },
+      "dependencies": [],
+      "permissions": [
+        "web search, if your agent has it",
+        "read files you choose"
+      ],
+      "data_handling": "Handled by the AI service you use. Rafiq receives nothing.",
+      "pricing": "free",
+      "documentation": "docs/product/RAFIQ_MIZAN.md",
+      "sha256": "ef39521833749b28c235b097706e5d929176ce9f5009b1b9c01c0c7b3cdc679b"
+    }
+  ]
+}

@@ -13,6 +13,18 @@ CFI starts with cafés and is designed for restaurants, retail, education, clini
 
 Rafiq (رفيق, "companion") is the assistant name for CFI. Full brand rules: [docs/brand/README.md](docs/brand/README.md).
 
+## Start with a free Business X-Ray
+
+One evidence-linked report on your market, competitors, customer voice and next 30 days. It runs on your computer and needs only Python 3.12:
+
+```
+python .agents/skills/rafiq-business-xray/scripts/xray.py --brief examples/business-xray/nile-bean/brief.json --feedback examples/business-xray/nile-bean/feedback.csv --out my-report --language en
+```
+
+The example uses an invented café. For your own business, follow the [input guide](.agents/skills/rafiq-business-xray/references/input-guide.md), or [install the skill](docs/product/HUB.md#skills-and-the-installer) in your agent. The [public hub](docs/product/HUB.md) shows all products, skills and services.
+
+**AI for growth, not replacement. / الذكاء الاصطناعي للنمو، وليس للاستغناء عن البشر.** Read the [manifesto](docs/product/RAFIQ_MANIFESTO.md).
+
 ## Choose your Rafiq specialty
 
 [Explore all verified Rafiq products](https://rafiq-finance-2027.brownscone1024.chatgpt.site/products) · [Extensible product registry](docs/product/RAFIQ_PRODUCTS.json) · [R&D quality loop](docs/product/RAFIQ_RD_WORKFLOW.md). New specialties are added to the registry only after validation. No customer or finance data is transferred across products.

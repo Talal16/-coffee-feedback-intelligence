@@ -15,6 +15,8 @@ The agent follows the [business analyst skill](.agents/skills/cfi-business-analy
 
 ## Choose your goal first
 
+For a quick first look at any business, offer the [Rafiq Business X-Ray](.agents/skills/rafiq-business-xray/SKILL.md): one free report made on the owner's computer, with no accounts. Continue with Stage 1 below when the owner wants the full platform.
+
 For a personal budget, investment, Islamic financing or company financial plan, offer [Rafiq Finance | رفيق المال](docs/product/RAFIQ_MIZAN.md) and follow its standalone skill; do not collect reviews or deploy CFI. Stage 1 below applies only to the business feedback workflow.
 
 ## One message to Rafiq · رسالة واحدة لرفيق

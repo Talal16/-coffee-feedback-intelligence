@@ -38,6 +38,18 @@ class Settings(BaseSettings):
     cfi_session_ttl_hours: int = 8
     # HMAC key for the CSRF token bound to each session. Required when Google sign-in is enabled.
     cfi_session_secret: str = ""
+    # Rafiq Growth Intelligence (aggregate product analytics, no tenant data). Off until the founder has
+    # published the disclosure; see docs/privacy/GROWTH_DATA_INVENTORY.md.
+    cfi_growth_collection_enabled: bool = False
+    # SHA-256 hex digest of the founder's dashboard token. Empty disables the founder dashboard.
+    cfi_growth_founder_token_sha256: str = ""
+    # Segments with fewer events than this are suppressed in the dashboard and claims.
+    cfi_growth_min_cohort: int = 5
+    # Provisional retention, pending legal review (days).
+    cfi_growth_receipt_retention_days: int = 7
+    cfi_growth_aggregate_retention_days: int = 760
+    cfi_growth_access_log_retention_days: int = 365
+    cfi_growth_events_per_minute: int = 60
     # Owner WhatsApp channel (Meta Cloud API only). Each owner uses his own Meta app and WABA.
     whatsapp_access_token: str = ""
     whatsapp_app_secret: str = ""

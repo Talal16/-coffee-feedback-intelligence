@@ -2,6 +2,12 @@
 
 This page distinguishes implemented and tested code from planned product scope.
 
+## Public hub, Business X-Ray and skill installer (2026-12-18)
+
+- Implemented and tested: bilingual static hub, local X-Ray report, skill registry, installer with approval, integrity check, rollback and removal. See [HUB.md](product/HUB.md).
+- Installing the X-Ray skill was tested with Claude Code only. Codex and Antigravity use documented folders that have not been tried.
+- Not done: hosting, payments, customer sign-in on the hub, founder workspace, Value Engine and Radar.
+
 ## Quality Journey and authorized research
 
 - The bilingual dashboard follows Feedback, Intelligence, Action and Improvement. It includes a tenant-scoped evidence inbox, a database-backed overview, an action board and a research handoff with before/after measurement guidance.
