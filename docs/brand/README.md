@@ -38,3 +38,6 @@ Copies live in `apps/dashboard/public/brand/`, `apps/customer-portal/public/bran
 - Do not recolour the marks, add effects or stretch them.
 - Show "Powered by Coffee Feedback Intelligence" with a link to https://github.com/Talal16/-coffee-feedback-intelligence wherever a dashboard, portal or report is shown. Do not remove it.
 - Do not use an expression to claim a result that has not been verified. Celebrate only after a verified improvement.
+
+## Brand philosophy and future design direction
+Read [Brand DNA](BRAND_DNA.md) and [Arabic-first design principles](DESIGN_PRINCIPLES.md). These guide future work without replacing the approved assets above.
