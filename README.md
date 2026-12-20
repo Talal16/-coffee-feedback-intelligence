@@ -87,3 +87,11 @@ Initiated and led by **Talal Ibrahim**: [LinkedIn](https://www.linkedin.com/in/t
 
 ## Attribution
 Every deployment must visibly display **Powered by Coffee Feedback Intelligence**. See [Branding](docs/BRANDING.md) and [License](LICENSE).
+
+## Our philosophy | فلسفتنا
+
+**Grow Business. Empower People. | نُنمّي الأعمال، ونُمكّن الإنسان.**
+
+We build intelligence to improve quality, unlock new revenue, empower teams and enable sustainable growth — not to promote layoffs. نؤمن بأن الطريق الأفضل لزيادة الأرباح هو صناعة المزيد من الفرص، لا الاستغناء عن الإنسان.
+
+[Brand DNA](docs/brand/BRAND_DNA.md) · [Arabic-first design principles](docs/brand/DESIGN_PRINCIPLES.md) · [Manifesto](docs/product/RAFIQ_MANIFESTO.md)
