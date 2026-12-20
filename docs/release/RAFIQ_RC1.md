@@ -7,10 +7,11 @@ and no telemetry enabled.
 
 The stack is linear: `main ← #104 (merges #101, #102, #103) ← #105 ← #106 ← #107 ← #108 ← #109 ← #110`.
 
-1. Merge **#104 with a merge commit** (not squash, not rebase). Because #104 contains the merge commits of #101,
-   #102 and #103, GitHub then marks those three as merged. Merging #101, #102, #103 one by one instead also works,
-   but #102 then conflicts with #101 in `docs/HANDOVER.md` (keep both entries).
-2. For each of #105 → #110 in order: change the base to `main`, check "no conflicts", merge with a merge commit.
+1. Do not merge #104 on its own: its CI `python` job fails by design, because it shows the two integration
+   problems (X-Ray missing from the identity registry, stale registry digests) that #105 fixes. Instead change
+   **#105's base to `main`** and merge it **with a merge commit**. That brings #101, #102, #103 and #104 in one green
+   step, and GitHub marks those four as merged (their commits are inside #105).
+2. Then for #106 → #110 in order: change the base to `main`, wait for green CI, merge with a merge commit.
 3. Do **not squash** any PR in the stack: squashing rewrites history and every later PR then shows duplicate
    changes and conflicts.
 4. No rebase is needed today: `main` has not moved since the stack was built (`816a43e`). If it moves, merge
