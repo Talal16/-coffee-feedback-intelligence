@@ -1,0 +1,23 @@
+{
+  "name": "rafiq-feedback-intelligence",
+  "displayName": "Rafiq Feedback Intelligence | رفيق",
+  "version": "1.0.0",
+  "description": {
+    "en": "Rafiq Feedback Intelligence: analyse your own customer feedback on your computer into problems with evidence, a practical action and a measure, with optional Rafiq R&D research. No server or account needed.",
+    "ar": "رفيق لآراء العملاء: حلّل آراء عملائك على جهازك وطلّع المشكلة بالدليل وحل عملي وطريقة قياس، ومعاه Rafiq R&D للبحث العلمي لو احتجت. من غير سيرفر أو حساب."
+  },
+  "skills": ["rafiq-business-xray", "rafiq-rd", "product-rd"],
+  "author": {"name": "Talal Ibrahim", "url": "https://github.com/Talal16"},
+  "homepage": "https://github.com/Talal16/-coffee-feedback-intelligence",
+  "repository": "https://github.com/Talal16/-coffee-feedback-intelligence",
+  "support": "https://github.com/Talal16/-coffee-feedback-intelligence/issues",
+  "license": "LicenseRef-CFI-Source-Available",
+  "keywords": ["customer feedback", "small business", "reviews", "research", "arabic"],
+  "category": "Productivity",
+  "brandColor": "#0F5E5A",
+  "network_hosts": ["api.openalex.org", "api.crossref.org"],
+  "mcp": {
+    "status": "pending deployment approval",
+    "public_card_endpoint": null
+  }
+}

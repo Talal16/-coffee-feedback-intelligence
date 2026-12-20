@@ -1,0 +1,7 @@
+interface:
+  display_name: "رفيق"
+  short_description: "مساعد البحث والتطوير لتحسين جودة المنتجات"
+  icon_small: "./assets/rafiq-mark.svg"
+  icon_large: "./assets/rafiq-mark.svg"
+  brand_color: "#0F5E5A"
+  default_prompt: "استخدم $rafiq-rd لمراجعة ملاحظات عملائنا وتصميم تجربة تقيس هل التغيير المقترح يحسّن جودة المنتج."
