@@ -19,6 +19,7 @@ from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.orm import Session
 
+from cfi.core.config import get_settings
 from cfi.db.session import get_db
 from cfi.services import growth_intelligence as gi
 from cfi.services import growth_schema as schema
@@ -39,8 +40,15 @@ def collect(batch: EventBatch, request: Request, db: Session = Depends(get_db)):
     if not gi.enabled():
         # Say plainly that nothing was saved, so no page can claim it was.
         return {"recorded": 0, "duplicates": 0, "status": "collection_disabled"}
+    allowed = {o.strip() for o in get_settings().cfi_growth_allowed_origins.split(",") if o.strip()}
+    if request.headers.get("origin") not in allowed:
+        # Browser events come only from listed Rafiq pages. A missing or unknown Origin is refused.
+        raise HTTPException(status_code=403, detail="Origin not allowed for Rafiq events")
+    client = request.client.host if request.client else "unknown"
     try:
-        gi.consume_rate_limit(db, request.client.host if request.client else "unknown")
+        gi.consume_rate_limit(db, client)
+        gi.consume_rate_limit(db, client, scope="growth-day", limit=get_settings().cfi_growth_events_per_day,
+                              window="day")
     except gi.RateLimited:
         db.commit()
         raise HTTPException(status_code=429, detail="Too many events", headers={"Retry-After": "60"})
@@ -93,6 +101,12 @@ def founder(request: Request, authorization: str | None = Header(default=None),
             db: Session = Depends(get_db)) -> Session:
     token = authorization.removeprefix("Bearer ").strip() if authorization else None
     action = request.url.path.rsplit("/", 1)[-1]
+    try:
+        gi.consume_rate_limit(db, request.client.host if request.client else "unknown", scope="founder", limit=20)
+    except gi.RateLimited:
+        gi.log_access(db, action, "rate_limited")
+        db.commit()
+        raise HTTPException(status_code=429, detail="Too many requests", headers={"Retry-After": "60"})
     if not gi.founder_token_ok(token):
         gi.log_access(db, action, "denied")
         db.commit()
@@ -102,8 +116,15 @@ def founder(request: Request, authorization: str | None = Header(default=None),
     return db
 
 
+ALLOWED_DAYS = (7, 30, 90, 365)
+
+
 def _period(days: int, end: date | None) -> tuple[date, date]:
-    end = end or datetime.now(timezone.utc).date()
+    """Fixed window lengths ending on a completed UTC day, to limit differencing between overlapping windows."""
+    if days not in ALLOWED_DAYS:
+        raise HTTPException(status_code=422, detail=f"days must be one of {ALLOWED_DAYS}")
+    last_complete = datetime.now(timezone.utc).date() - timedelta(days=1)
+    end = min(end or last_complete, last_complete)
     return end - timedelta(days=days - 1), end
 
 

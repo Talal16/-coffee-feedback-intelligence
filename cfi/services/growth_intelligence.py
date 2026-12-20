@@ -17,12 +17,19 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from cfi.core.config import get_settings
-from cfi.db.models import GrowthAccessLog, GrowthDailyCount, GrowthEventReceipt, GrowthRateBucket
+from cfi.db.models import (
+    GrowthAccessLog, GrowthDailyCount, GrowthEventReceipt, GrowthRateBucket, GrowthSegmentContributor,
+)
 from cfi.services.growth_schema import CLIENT_EVENTS, GrowthEvent
 
 DIMENSIONS = ("event_name", "source_platform", "distribution_channel", "campaign_id", "product_id", "skill_id",
               "event_status", "problem_category", "industry_category", "research_category", "experiment_status",
               "language", "identity_version", "package_version")
+
+
+# Dimensions that describe a business. A segment is shown only when enough distinct businesses contributed to it,
+# not just enough events: one busy business can produce many events in one category.
+BUSINESS_DIMENSIONS = ("problem_category", "industry_category", "research_category", "experiment_status")
 
 
 class RateLimited(Exception):
@@ -50,6 +57,8 @@ def record(db: Session, event: GrowthEvent, origin: str = "server") -> str:
         return "disabled"
     if origin == "client" and event.event_name not in CLIENT_EVENTS:
         raise ValueError(f"{event.event_name} can only be recorded by a server-side integration")
+    if origin == "client" and any(getattr(event, d) != "none" for d in BUSINESS_DIMENSIONS):
+        raise ValueError("business categories can only be recorded by a server-side integration")
     if db.get(GrowthEventReceipt, event.event_id) is not None:
         return "duplicate"
     db.add(GrowthEventReceipt(event_id=event.event_id, received_at=datetime.now(timezone.utc)))
@@ -68,6 +77,25 @@ def is_demo_tenant(tenant_id: str | None) -> bool:
     return bool(tenant_id) and (tenant_id == "demo-cafe" or tenant_id.startswith("demo-"))
 
 
+def _contributor(db: Session, event: GrowthEvent, tenant_id: str) -> None:
+    """Remember, per month, that one (pseudonymous) business contributed to a business-dimension segment.
+
+    The hash uses a key that changes every month, so the same business cannot be linked across months, and the
+    rows are purged with the aggregates. No tenant id is stored.
+    """
+    month = event.occurred_at.astimezone(timezone.utc).strftime("%Y-%m")
+    secret = get_settings().cfi_rate_limit_secret or "cfi-development-rate-limit-only"
+    contributor = hmac.new(secret.encode(), f"contributor:{month}:{tenant_id}".encode(), hashlib.sha256).hexdigest()
+    table = GrowthSegmentContributor.__table__
+    for dimension in BUSINESS_DIMENSIONS:
+        value = getattr(event, dimension)
+        if value == "none":
+            continue
+        key = hashlib.sha256(f"{month}|{dimension}|{value}|{contributor}".encode()).hexdigest()
+        _upsert(db, table, {"row_key": key, "month": month, "dimension": dimension, "value": value,
+                            "contributor": contributor}, "row_key", {"month": month})
+
+
 def record_server_event(db: Session, event_name: str, source_platform: str = "workspace",
                         product_id: str = "feedback-intelligence", tenant_id: str | None = None,
                         **dimensions) -> str:
@@ -84,19 +112,23 @@ def record_server_event(db: Session, event_name: str, source_platform: str = "wo
                             event_id=str(uuid4()), source_platform=source_platform, product_id=product_id,
                             **dimensions)
         with db.begin_nested():
-            return record(db, event, origin="server")
+            outcome = record(db, event, origin="server")
+            if outcome == "recorded" and tenant_id:
+                _contributor(db, event, tenant_id)
+            return outcome
     except Exception:  # analytics must never break the owner's workflow
         return "failed"
 
 
-def consume_rate_limit(db: Session, client_address: str, scope: str = "growth", limit: int | None = None) -> None:
+def consume_rate_limit(db: Session, client_address: str, scope: str = "growth", limit: int | None = None,
+                       window: str = "minute") -> None:
     settings = get_settings()
     secret = settings.cfi_rate_limit_secret or (
         "cfi-development-rate-limit-only" if settings.app_env == "development" else "")
     if not secret:
         raise RuntimeError("CFI_RATE_LIMIT_SECRET must be configured outside development")
     now = datetime.now(timezone.utc)
-    minute = now.strftime("%Y%m%d%H%M")
+    minute = now.strftime("%Y%m%d" if window == "day" else "%Y%m%d%H%M")
     key = hmac.new(secret.encode(), f"{scope}:{minute}:{client_address}".encode(), hashlib.sha256).hexdigest()
     table = GrowthRateBucket.__table__
     db.execute(delete(table).where(table.c.updated_at < now - timedelta(days=1)))
@@ -115,6 +147,7 @@ def purge_expired(db: Session, now: datetime | None = None) -> dict:
         GrowthEventReceipt.__table__.c.received_at < now - timedelta(days=settings.cfi_growth_receipt_retention_days)))
     cutoff = (now - timedelta(days=settings.cfi_growth_aggregate_retention_days)).date().isoformat()
     counts = db.execute(delete(GrowthDailyCount.__table__).where(GrowthDailyCount.__table__.c.day < cutoff))
+    db.execute(delete(GrowthSegmentContributor.__table__).where(GrowthSegmentContributor.__table__.c.month < cutoff[:7]))
     logs = db.execute(delete(GrowthAccessLog.__table__).where(
         GrowthAccessLog.__table__.c.occurred_at < now - timedelta(days=settings.cfi_growth_access_log_retention_days)))
     return {"receipts": receipts.rowcount, "daily_counts": counts.rowcount, "access_log": logs.rowcount}
@@ -134,26 +167,29 @@ def founder_token_ok(token: str | None) -> bool:
 
 # --- Reporting -------------------------------------------------------------------------------------------------
 
+UNIT = "events (not people, businesses or solved problems)"
+BROWSER = "browser-reported on Rafiq pages; can be inflated by repeated visits or automated requests"
+SERVER = "observed by the Rafiq server (workspace API or MCP server); synthetic demo businesses excluded"
 METRICS = {
-    "landing_views": {"events": ("landing_opened",), "kind": "confirmed",
+    "landing_views": {"events": ("landing_opened",), "kind": "confirmed", "source": BROWSER, "unit": UNIT,
                       "definition": "Observed page-view events on Rafiq-owned pages. Not people or users."},
-    "install_clicks": {"events": ("install_clicked",), "kind": "confirmed",
+    "install_clicks": {"events": ("install_clicked",), "kind": "confirmed", "source": BROWSER, "unit": UNIT,
                        "definition": "Clicks on installation links. Not installations."},
-    "confirmed_installs": {"events": ("install_confirmed",), "kind": "confirmed",
+    "confirmed_installs": {"events": ("install_confirmed",), "kind": "confirmed", "source": SERVER, "unit": UNIT,
                            "definition": "Installations confirmed by a platform or Rafiq's installer."},
-    "activations": {"events": ("activation_completed",), "kind": "confirmed",
+    "activations": {"events": ("activation_completed",), "kind": "confirmed", "source": SERVER, "unit": UNIT,
                     "definition": "First completed Rafiq workflow after installation."},
-    "completed_analyses": {"events": ("feedback_analysis_completed",), "kind": "confirmed",
+    "completed_analyses": {"events": ("feedback_analysis_completed",), "kind": "confirmed", "source": SERVER, "unit": UNIT,
                            "definition": "Feedback analysis operations that completed."},
-    "completed_research": {"events": ("research_completed",), "kind": "confirmed",
+    "completed_research": {"events": ("research_completed",), "kind": "confirmed", "source": SERVER, "unit": UNIT,
                            "definition": "Completed R&D workflows, not R&D suggestions or plans."},
-    "selected_solutions": {"events": ("quick_win_selected", "research_solution_selected"), "kind": "confirmed",
+    "selected_solutions": {"events": ("quick_win_selected", "research_solution_selected"), "kind": "confirmed", "source": BROWSER + " / " + SERVER, "unit": UNIT,
                            "definition": "Solutions an owner selected. Not implemented solutions."},
-    "approved_actions": {"events": ("action_approved",), "kind": "confirmed",
+    "approved_actions": {"events": ("action_approved",), "kind": "confirmed", "source": SERVER, "unit": UNIT,
                          "definition": "Improvement actions the owner approved."},
-    "completed_actions": {"events": ("action_completed",), "kind": "confirmed",
+    "completed_actions": {"events": ("action_completed",), "kind": "confirmed", "source": SERVER, "unit": UNIT,
                           "definition": "Improvement actions marked complete. Not verified improvements."},
-    "verified_improvements": {"events": ("outcome_verified",), "kind": "confirmed",
+    "verified_improvements": {"events": ("outcome_verified",), "kind": "confirmed", "source": SERVER, "unit": UNIT,
                               "definition": "Measured outcomes that met their target (a correlation, not a "
                                             "proven cause)."},
 }
@@ -192,15 +228,43 @@ def _value(n: int, min_cohort: int) -> dict:
     return {"value": n, "suppressed": False} if n >= min_cohort else {"value": None, "suppressed": True}
 
 
+_CONTRIBUTORS: dict = {}
+
+
 def _by(rows, dimension: str, events, min_cohort: int) -> list[dict]:
+    """One-dimension breakdown with suppression.
+
+    - a segment needs at least min_cohort events;
+    - a business dimension also needs at least min_cohort distinct businesses in one month of the period;
+    - complementary suppression: if the hidden remainder is non-zero but below min_cohort, the next-smallest shown
+      segment is hidden too, so a single small segment cannot be worked out by subtraction from the shown ones.
+    """
     totals: dict[str, int] = defaultdict(int)
     for r in rows:
         if r.event_name in events:
             totals[getattr(r, dimension)] += r.count
-    shown = [{dimension: k, "count": v} for k, v in sorted(totals.items(), key=lambda kv: -kv[1])
-             if v >= min_cohort and k != "none"]
-    hidden = sum(v for k, v in totals.items() if v < min_cohort and k != "none")
+    totals.pop("none", None)
+    distinct = _CONTRIBUTORS.get(dimension, {}) if dimension in BUSINESS_DIMENSIONS else None
+    ok = sorted(((k, v) for k, v in totals.items()
+                 if v >= min_cohort and (distinct is None or distinct.get(k, 0) >= min_cohort)), key=lambda kv: -kv[1])
+    hidden = sum(totals.values()) - sum(v for _, v in ok)
+    while ok and 0 < hidden < min_cohort:
+        hidden += ok.pop()[1]
+    shown = [{dimension: k, "count": v} for k, v in ok]
     return shown + ([{dimension: "suppressed_small_segments", "count": None}] if hidden else [])
+
+
+def _load_contributors(db: Session, start: date, end: date) -> None:
+    """Max distinct businesses per (dimension, value) over the months in the period (a lower bound)."""
+    table = GrowthSegmentContributor.__table__
+    rows = db.execute(select(table.c.month, table.c.dimension, table.c.value, func.count())
+                      .where(table.c.month >= start.isoformat()[:7], table.c.month <= end.isoformat()[:7])
+                      .group_by(table.c.month, table.c.dimension, table.c.value)).all()
+    best: dict = defaultdict(dict)
+    for _, dimension, value, n in rows:
+        best[dimension][value] = max(best[dimension].get(value, 0), n)
+    _CONTRIBUTORS.clear()
+    _CONTRIBUTORS.update(best)
 
 
 def _rate(num: int, den: int, min_cohort: int) -> float | None:
@@ -217,9 +281,10 @@ def coverage(rows) -> dict:
 def summary(db: Session, start: date, end: date) -> dict:
     min_cohort = get_settings().cfi_growth_min_cohort
     rows = _rows(db, start, end)
+    _load_contributors(db, start, end)
     period = {"start": start.isoformat(), "end": end.isoformat(), "timezone": "UTC"}
     metrics = {name: {**_value(_sum(rows, spec["events"]), min_cohort), "definition": spec["definition"],
-                      "kind": spec["kind"], "period": period}
+                      "kind": spec["kind"], "source": spec["source"], "unit": spec["unit"], "period": period}
                for name, spec in METRICS.items()}
     funnel = []
     for platform in sorted({r.source_platform for r in rows}):

@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     cfi_growth_aggregate_retention_days: int = 760
     cfi_growth_access_log_retention_days: int = 365
     cfi_growth_events_per_minute: int = 60
+    cfi_growth_events_per_day: int = 300
+    # Rafiq-owned page origins allowed to send browser events. Empty refuses all browser events.
+    cfi_growth_allowed_origins: str = ""
     # Owner WhatsApp channel (Meta Cloud API only). Each owner uses his own Meta app and WABA.
     whatsapp_access_token: str = ""
     whatsapp_app_secret: str = ""
