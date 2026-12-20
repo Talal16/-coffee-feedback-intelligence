@@ -86,7 +86,7 @@ def test_rd_card_flags_unverified_sources_and_refuses_bad_input(env):
     result = _call(client, token, "show_rd_solutions", {"cards": cards, "sources": sources})
     shown = result["structuredContent"]["items"][0]["sources"]
     assert [s["verified"] for s in shown] == [True, False, False]
-    assert "UNVERIFIED" in result["content"][0]["text"] and result["structuredContent"]["identity"]["header"].endswith("R&D")
+    assert "DOI NOT VERIFIED" in result["content"][0]["text"] and result["structuredContent"]["identity"]["header"].endswith("R&D")
     bad = _rpc(client, token, "tools/call", {"name": "show_rd_solutions", "arguments": {"cards": []}}).json()
     assert bad["error"]["code"] == -32602
     cut = _rpc(client, token, "tools/call", {"name": "show_rd_solutions", "arguments": {
