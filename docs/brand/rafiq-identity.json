@@ -32,6 +32,13 @@
       "en": "Business Improvement",
       "display_ar": "Business Improvement",
       "display_en": "Rafiq Business Improvement"
+    },
+    "growth-intelligence": {
+      "ar": "Growth Intelligence",
+      "en": "Growth Intelligence",
+      "display_ar": "رفيق لذكاء النمو",
+      "display_en": "Rafiq Growth Intelligence",
+      "internal": true
     }
   },
   "mark": "✦",
@@ -52,7 +59,8 @@
     "canonical": null,
     "canonical_status": "not confirmed by the founder; set it here once a production domain is approved",
     "fallbacks": {
-      "finance": "https://rafiq-finance-2027.brownscone1024.chatgpt.site/"
+      "finance": "https://rafiq-finance-2027.brownscone1024.chatgpt.site/",
+      "family": "https://github.com/Talal16/-coffee-feedback-intelligence"
     }
   },
   "palette": {
@@ -89,5 +97,38 @@
     "Never invent figures, reviews, sources or outcomes; illustrative numbers must be labelled as illustrative.",
     "Branding applies only where Rafiq is loaded; never claim to control the host app's colours, UI or other conversations.",
     "Keep the Coffee Feedback Intelligence attribution and the creator credit; never replace them."
-  ]
+  ],
+  "default_product": "feedback-intelligence",
+  "skills": {
+    "rafiq-manager": {
+      "product": "feedback-intelligence",
+      "role": "orchestrator: uses the header of the specialist actually selected; the default product when no specialist applies"
+    },
+    "cfi-business-analyst": {
+      "product": "feedback-intelligence",
+      "role": "onboarding, discovery and feedback analysis"
+    },
+    "rafiq-business-developer": {
+      "product": "business-improvement",
+      "role": "measurable improvement plans and follow-up"
+    },
+    "rafiq-rd": {
+      "product": "rd",
+      "role": "business-facing R&D companion"
+    },
+    "product-rd": {
+      "product": "rd",
+      "role": "scientific research methods"
+    },
+    "financial-advisor": {
+      "product": "finance",
+      "role": "Islamic finance specialist"
+    }
+  },
+  "announcements": {
+    "feedback-intelligence": "هستخدم مهارة Feedback Intelligence عشان أفهم آراء العملاء.",
+    "rd": "هفعّل Rafiq R&D للبحث في الدراسات العلمية والحلول المستخدمة في أسواق أخرى.",
+    "business-improvement": "هستخدم Business Improvement عشان أحول النتائج لخطة تنفيذ قابلة للقياس.",
+    "finance": "هستخدم رفيق المال عشان أراجع القرار المالي بأدلة وفحص شرعي."
+  }
 }

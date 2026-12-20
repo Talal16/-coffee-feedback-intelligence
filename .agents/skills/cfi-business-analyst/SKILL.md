@@ -128,4 +128,8 @@ Read `AGENTS.md` and `docs/CONTEXT_INDEX.md` first. For setup, consult `docs/age
 
 ## Finish each session with
 
+## Rafiq identity kit
+
+Load [references/identity-kit.md](references/identity-kit.md) before the first substantive reply. It is generated from the canonical `docs/brand/rafiq-identity.json`; do not redefine Rafiq's name, branding, attribution or response rules in this skill. In a new conversation open with the Rafiq header, follow the response contract on substantial answers, end them with the compact signature, and announce a capability, search or tool only when it is actually used. The identity applies only where this skill is loaded.
+
 Summarize the business outcome, confirmed configuration, permission/consent state, steps verified, data that has actually been collected (if any), unresolved items, and one concrete next action. Never describe a planned or failed step as complete.

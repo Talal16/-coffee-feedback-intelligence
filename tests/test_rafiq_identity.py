@@ -67,3 +67,36 @@ def test_brand_components_keep_attribution_and_accessible_logo_link():
     assert "aria-label=" in source
     assert "ID.attribution.url" in source and "ID.attribution.text" in source
     assert "NEXT_PUBLIC_RAFIQ_PLATFORM_URL" in source
+
+
+def test_every_rafiq_skill_inherits_the_same_identity_version():
+    identity = json.loads(build.CANONICAL.read_text(encoding="utf-8"))
+    version = identity["identity_version"]
+    assert set(identity["skills"]) == {p.parent.name for p in build.SKILLS_DIR.glob("*/SKILL.md")}
+    for skill_id in identity["skills"]:
+        kit = (build.SKILLS_DIR / skill_id / "references" / "identity-kit.md").read_text(encoding="utf-8")
+        assert f"identity v{version}" in kit, skill_id
+        assert identity["attribution"]["text"] in kit, skill_id
+    assert build.unlinked_skills(identity) == []
+
+
+def test_check_detects_an_unlinked_skill(tmp_path, monkeypatch):
+    skills = tmp_path / "skills"
+    (skills / "new-skill").mkdir(parents=True)
+    (skills / "new-skill" / "SKILL.md").write_text("# New skill without the kit\n", encoding="utf-8")
+    monkeypatch.setattr(build, "SKILLS_DIR", skills)
+    identity = {"skills": {"new-skill": {"product": "rd", "role": "x"}}}
+    assert build.unlinked_skills(identity) == ["new-skill"]
+    assert build.unregistered_skills({"skills": {}}) == ["new-skill"]
+
+
+def test_python_identity_matches_canonical_and_reports_are_branded():
+    from cfi.services import rafiq
+
+    identity = json.loads(build.CANONICAL.read_text(encoding="utf-8"))
+    assert rafiq.IDENTITY_VERSION == identity["identity_version"]
+    assert rafiq.header() == "✦ رفيق | Feedback Intelligence"
+    assert f"identity kit v{identity['identity_version']}" in rafiq.PERSONA
+    signed = rafiq.sign("body", language="en")
+    assert signed.endswith(rafiq.ATTRIBUTION) and "✦ by Rafiq — Feedback Intelligence" in signed
+    assert rafiq.sign(signed) == signed  # signed once only

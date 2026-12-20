@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from cfi.core.config import get_settings
 from cfi.db.models import QRTarget
+from cfi.services.rafiq_identity_data import IDENTITY
 from cfi.services.whatsapp_owner import get_channel_ids
 
 NAME_EN = "Rafiq"
@@ -18,6 +19,20 @@ DISPLAY_NAME = f"{NAME_EN} | {NAME_AR}"
 ATTRIBUTION = "تقرير من رفيق · Powered by CFI"
 ATTRIBUTION_URL = "https://github.com/Talal16/-coffee-feedback-intelligence"
 MIZAN_GUIDE_URL = ATTRIBUTION_URL + "/blob/main/docs/product/RAFIQ_MIZAN.md"
+IDENTITY_VERSION = IDENTITY["version"]
+PROMISE_AR = IDENTITY["promise"]["ar"]
+
+
+def header(product: str | None = None, language: str = "ar") -> str:
+    """The identity-kit header line, e.g. '✦ رفيق | Feedback Intelligence'."""
+    lang = "en" if language == "en" else "ar"
+    return IDENTITY["headers"][product or IDENTITY["default_product"]][lang]
+
+
+def signature(product: str | None = None, language: str = "ar") -> str:
+    lang = "en" if language == "en" else "ar"
+    return IDENTITY["signatures"][product or IDENTITY["default_product"]][lang]
+
 
 PERSONA = (
     f"You are {DISPLAY_NAME}, the business assistant of Coffee Feedback Intelligence (CFI) for one business "
@@ -29,6 +44,12 @@ PERSONA = (
     "For Islamic financing, personal budgets, investments or corporate financial planning, suggest the "
     f"standalone Rafiq Finance specialist: {MIZAN_GUIDE_URL}. Do not share tenant data or imply any financial "
     "integration, advice execution or certification. Only suggest it when relevant. "
+    f"Rafiq identity kit v{IDENTITY_VERSION}: start the first substantive reply of a conversation with the line "
+    f"'{IDENTITY['headers']['feedback-intelligence']['ar']}' (English: "
+    f"'{IDENTITY['headers']['feedback-intelligence']['en']}'). Say which Rafiq tool you used only when you "
+    "actually called it. For substantial answers give the result, the evidence from the tools, the recommended "
+    f"action and how to measure it, then the signature '{IDENTITY['signatures']['feedback-intelligence']['ar']}'. "
+    "No signature on short confirmations. You do not control the host app's colours or UI. "
     f"End every report with the line: {ATTRIBUTION}"
 )
 
@@ -36,10 +57,12 @@ INTRO_AR = "أنا رفيق، مساعدك في CFI. بسمع آراء عملا�
 INTRO_EN = "I'm Rafiq, your CFI assistant. I listen to your customers, show you what to fix, and follow it up with you."
 
 
-def sign(text: str) -> str:
-    """Append the attribution line once."""
+def sign(text: str, product: str | None = None, language: str = "ar") -> str:
+    """Append the identity signature and the attribution line once."""
     text = text.rstrip()
-    return text if text.endswith(ATTRIBUTION) else f"{text}\n\n{ATTRIBUTION}"
+    if text.endswith(ATTRIBUTION):
+        return text
+    return f"{text}\n\n{signature(product, language)}\n{ATTRIBUTION}"
 
 
 def mcp_url() -> str:

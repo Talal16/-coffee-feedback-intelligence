@@ -22,7 +22,8 @@ from cfi.services.competitor_analysis import compare
 from cfi.services.competitors import list_records
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
-SERVER_INFO = {"name": "cfi-rafiq", "title": rafiq.DISPLAY_NAME, "version": "1.0.0"}
+SERVER_INFO = {"name": "cfi-rafiq", "title": rafiq.DISPLAY_NAME, "version": "1.0.0",
+               "description": f"{rafiq.header()} — {rafiq.PROMISE_AR} (identity v{rafiq.IDENTITY_VERSION})"}
 TOKEN_PREFIX = "cfi_mcp_"
 
 _NO_ARGS = {"type": "object", "properties": {}, "additionalProperties": False}
@@ -153,7 +154,8 @@ def get_report(db: Session, tenant_id: str, language: str = "ar") -> str:
     branches = list_branches(db, tenant_id)["branches"]
     insights = get_insights(db, tenant_id)
     actions = get_improvement_status(db, tenant_id)["actions"]
-    lines = [f"{'تقرير رفيق' if ar else 'Rafiq report'} · {tenant.name if tenant else tenant_id}", ""]
+    lines = [rafiq.header(language=language),
+             f"{'تقرير رفيق' if ar else 'Rafiq report'} · {tenant.name if tenant else tenant_id}", ""]
     lines.append("الفروع (آخر 30 يوم):" if ar else "Branches (last 30 days):")
     for b in branches:
         s = b["last_30_days"]
@@ -174,7 +176,7 @@ def get_report(db: Session, tenant_id: str, language: str = "ar") -> str:
         results = ", ".join(f"{b}: {r['status']}" for b, r in a["before_after"].items()) or "-"
         lines.append(f"- {a['title']} → {results}")
     lines += ["", "قبل/بعد = ارتباط مش إثبات سبب." if ar else "Before/after is a correlation, not a proven cause."]
-    return rafiq.sign("\n".join(lines))
+    return rafiq.sign("\n".join(lines), language=language)
 
 
 def list_competitors(db: Session, tenant_id: str) -> dict:
