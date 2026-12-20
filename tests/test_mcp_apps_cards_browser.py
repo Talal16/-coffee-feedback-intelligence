@@ -3,7 +3,6 @@
 This proves the view's side of the MCP Apps protocol. It does not replace testing inside ChatGPT or Claude,
 which needs a deployed HTTPS MCP server and the owner's account (see docs/product/RAFIQ_MCP_APPS.md).
 """
-import json
 import shutil
 from pathlib import Path
 
