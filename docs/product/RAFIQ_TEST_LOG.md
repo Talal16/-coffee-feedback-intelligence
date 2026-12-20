@@ -27,11 +27,19 @@ branches below. Nothing merged or deployed.
   installed X-Ray, uninstall. Observation: the cached copy stays on disk after uninstall.
 - Codex CLI 0.179.0: marketplace add, list, install (v1.0.0, 3 skills), remove (cache cleaned).
 
+## Added for 1.0.0-rc.1 (after the code review fixes)
+
+- Full pytest on the RC head: 552 passed, 9 skipped (8 PostgreSQL suites run separately: 8 passed; 1 opt-in live test).
+
+- Dashboard browser E2E (`scripts/run_e2e.py`, Playwright Chromium): 16 passed.
+- Install from GitHub at the branch: Claude Code (`#feat/rafiq-hub-experience`) and Codex (`--ref`): both 1.0.0-rc.1.
+- Claude Code upgrade rc.1 → rc.2 from a local marketplace copy: pass.
+- Owner test file `examples/owner-test/feedback.xlsx`: X-Ray finds staff (9 of 11 planted), cleanliness (6),
+  price (4) and the student-offer request; the script itself takes under 0.1 s.
+
 ## Needs manual testing on the platforms (owner)
 
 - New conversation in Claude Code, Codex, ChatGPT desktop, Claude apps and Antigravity: automatic skill pick vs
   explicit invocation, identity header, honest announcements, attribution (checklist in `RAFIQ_DISTRIBUTION.md`).
 - MCP Apps cards inside ChatGPT and Claude (needs deployment approval; steps in `RAFIQ_MCP_APPS.md`).
-- Plugin upgrade from one version to the next (not tested: only 1.0.0 exists).
-- Dashboard browser E2E (`scripts/run_e2e.py`) was not run in this pass.
 - First useful result in five minutes: a release target, not measured.
