@@ -1,0 +1,28 @@
+{
+  "name": "rafiq-feedback-intelligence",
+  "version": "1.0.0-rc.1",
+  "description": "Rafiq Feedback Intelligence: analyse your own customer feedback on your computer into problems with evidence, a practical action and a measure, with optional Rafiq R&D research. No server or account needed.",
+  "author": {
+    "name": "Talal Ibrahim",
+    "url": "https://github.com/Talal16"
+  },
+  "homepage": "https://github.com/Talal16/-coffee-feedback-intelligence",
+  "repository": "https://github.com/Talal16/-coffee-feedback-intelligence",
+  "license": "LicenseRef-CFI-Source-Available",
+  "keywords": [
+    "customer feedback",
+    "small business",
+    "reviews",
+    "research",
+    "arabic"
+  ],
+  "displayName": "Rafiq Feedback Intelligence | رفيق",
+  "icon": "./assets/rafiq-mark.svg",
+  "supportUrl": "https://github.com/Talal16/-coffee-feedback-intelligence/issues",
+  "network": {
+    "hosts": [
+      "api.openalex.org",
+      "api.crossref.org"
+    ]
+  }
+}

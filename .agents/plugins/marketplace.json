@@ -1,0 +1,23 @@
+{
+  "name": "rafiq",
+  "interface": {
+    "displayName": "Rafiq"
+  },
+  "plugins": [
+    {
+      "name": "rafiq-feedback-intelligence",
+      "source": {
+        "source": "local",
+        "path": "./plugins/rafiq-feedback-intelligence"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "interface": {
+        "displayName": "Rafiq Feedback Intelligence | رفيق"
+      }
+    }
+  ]
+}

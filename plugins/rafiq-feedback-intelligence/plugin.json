@@ -1,0 +1,44 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rafiq-feedback-intelligence",
+  "version": "1.0.0-rc.1",
+  "description": "Rafiq Feedback Intelligence: analyse your own customer feedback on your computer into problems with evidence, a practical action and a measure, with optional Rafiq R&D research. No server or account needed.",
+  "author": {
+    "name": "Talal Ibrahim",
+    "url": "https://github.com/Talal16"
+  },
+  "homepage": "https://github.com/Talal16/-coffee-feedback-intelligence",
+  "repository": "https://github.com/Talal16/-coffee-feedback-intelligence",
+  "license": "LicenseRef-CFI-Source-Available",
+  "keywords": [
+    "customer feedback",
+    "small business",
+    "reviews",
+    "research",
+    "arabic"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Rafiq Feedback Intelligence | رفيق",
+        "shortDescription": "Rafiq Feedback Intelligence: analyse your own customer feedback on your computer into problems with evidence, a practica",
+        "longDescription": "Rafiq Feedback Intelligence: analyse your own customer feedback on your computer into problems with evidence, a practical action and a measure, with optional Rafiq R&D research. No server or account needed.",
+        "developerName": "Talal Ibrahim",
+        "category": "Productivity",
+        "capabilities": [
+          "Read"
+        ],
+        "brandColor": "#0F5E5A",
+        "logo": "./assets/rafiq-mark.svg",
+        "composerIcon": "./assets/rafiq-mark.svg",
+        "websiteURL": "https://github.com/Talal16/-coffee-feedback-intelligence",
+        "privacyPolicyURL": "https://github.com/Talal16/-coffee-feedback-intelligence/blob/main/plugins/rafiq-feedback-intelligence/README.md#permissions-and-data",
+        "defaultPrompt": [
+          "حلل آراء عملائي من الملف ده",
+          "Analyse my customer feedback file"
+        ]
+      },
+      "onboardingSkill": "./skills/rafiq-business-xray/SKILL.md"
+    }
+  }
+}

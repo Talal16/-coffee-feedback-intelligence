@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>رفيق | موجز تجربة تحسين المنتج</title>
+  <link rel="icon" href="rafiq-mark.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --brand: #0F5E5A;
+      --surface: #F5EDE3;
+      --ink: #2B1E17;
+      --accent: #D99A1E;
+      --success: #3F7D5A;
+      --danger: #B3412E;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--surface);
+      color: var(--ink);
+      font: 1rem/1.7 "IBM Plex Sans Arabic", system-ui, sans-serif;
+    }
+    .page { max-width: 58rem; margin-inline: auto; padding: clamp(1.25rem, 5vw, 3rem); }
+    header { padding-block-end: 1.4rem; border-block-end: 1px solid var(--ink); }
+    .brand { display: flex; align-items: center; gap: .8rem; color: var(--brand); font-weight: 750; }
+    .brand img { width: 3.25rem; height: 3.25rem; }
+    h1 { margin: .8rem 0 .25rem; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.25; }
+    h2 { margin: 0 0 .35rem; color: var(--brand); font-size: 1.25rem; }
+    p { margin: 0; }
+    .decision { margin-block: 1.5rem; padding: 1rem 1.25rem; border-inline-start: .3rem solid var(--accent); background: #fff; }
+    .decision[data-state="verified"] { border-color: var(--success); }
+    .decision[data-state="blocked"] { border-color: var(--danger); }
+    .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+    .step { background: #fff; padding: 1.1rem; border-radius: .55rem; }
+    footer { padding-block-start: 1rem; margin-block-start: 1.5rem; border-block-start: 1px solid var(--ink); }
+    a { color: var(--brand); text-underline-offset: .2em; }
+    @media (max-width: 36rem) { .steps { grid-template-columns: 1fr; } }
+    @media print {
+      .page { padding: 1.1cm; }
+      .step, .decision { break-inside: avoid; border: 1px solid var(--ink); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Replace the hypothetical content while keeping the identity and credit. -->
+  <main class="page">
+    <header>
+      <div class="brand"><img src="rafiq-mark.svg" alt="" width="52" height="52"> رفيق للبحث والتطوير</div>
+      <h1>هل التغليف الجديد يحافظ على جودة الطلب؟</h1>
+      <p>مثال افتراضي لتجربة تحسين جودة التوصيل</p>
+    </header>
+
+    <section class="decision" data-state="proposed" aria-labelledby="decision-title">
+      <h2 id="decision-title">القرار المقترح</h2>
+      <p>اختبر التغليف الجديد في نطاق محدود. اتفق قبل البدء على مقدار انخفاض التسرب اللي يبرر فرق التكلفة.</p>
+    </section>
+
+    <div class="steps">
+      <section class="step">
+        <h2>ملاحظات العملاء</h2>
+        <p>الفرضية بدأت من بلاغات تسرب في التوصيل. نحتاج سجل البلاغات الموثقة وإجمالي الطلبات المؤهلة في نفس الفروع والفترة.</p>
+      </section>
+      <section class="step">
+        <h2>فهم المشكلة</h2>
+        <p>افحص نوع الغطاء، وطريقة الإغلاق، وزمن الرحلة. قد تزيد المشكلة مع أكثر من عامل، حتى لو البلاغات بتشير للتغليف.</p>
+      </section>
+      <section class="step">
+        <h2>التجربة</h2>
+        <p>مسؤول التشغيل يقارن الغطاء الجديد بالحالي ضمن فترات وفروع متقاربة. يقيس حالات التسرب لكل 100 طلب مؤهل، ويتابع التكلفة ووقت التجهيز.</p>
+      </section>
+      <section class="step">
+        <h2>التحقق من التحسن</h2>
+        <p>راجع الفرق بعد نافذة القياس المتفق عليها. استخدم أعداد الطلبات والبلاغات، وحدود التحمل للتكلفة والتجهيز، لتقرير التوسع أو إعادة الاختبار.</p>
+      </section>
+    </div>
+    <footer><a href="https://github.com/Talal16/-coffee-feedback-intelligence" lang="en" dir="ltr">Powered by Coffee Feedback Intelligence</a></footer>
+  </main>
+</body>
+</html>

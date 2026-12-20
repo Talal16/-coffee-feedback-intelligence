@@ -1,0 +1,50 @@
+{
+  "_generated": "Generated from docs/brand/rafiq-identity.json by scripts/build_rafiq_identity.py.",
+  "version": "1.0.0",
+  "promise": {
+    "ar": "اسمع. افهم. حل. طوّر.",
+    "en": "Listen. Understand. Solve. Improve."
+  },
+  "headers": {
+    "feedback-intelligence": {
+      "ar": "✦ رفيق | Feedback Intelligence",
+      "en": "✦ RAFIQ | Feedback Intelligence"
+    },
+    "finance": {
+      "ar": "✦ رفيق | Finance",
+      "en": "✦ RAFIQ | Finance"
+    },
+    "rd": {
+      "ar": "✦ رفيق | R&D",
+      "en": "✦ RAFIQ | R&D"
+    },
+    "business-improvement": {
+      "ar": "✦ رفيق | Business Improvement",
+      "en": "✦ RAFIQ | Business Improvement"
+    }
+  },
+  "signatures": {
+    "feedback-intelligence": {
+      "ar": "✦ بواسطة رفيق — Feedback Intelligence",
+      "en": "✦ by Rafiq — Feedback Intelligence"
+    },
+    "finance": {
+      "ar": "✦ بواسطة رفيق — Finance",
+      "en": "✦ by Rafiq — Finance"
+    },
+    "rd": {
+      "ar": "✦ بواسطة رفيق — R&D",
+      "en": "✦ by Rafiq — R&D"
+    },
+    "business-improvement": {
+      "ar": "✦ بواسطة رفيق — Business Improvement",
+      "en": "✦ by Rafiq — Business Improvement"
+    }
+  },
+  "destination": "https://github.com/Talal16/-coffee-feedback-intelligence",
+  "attribution": {
+    "text": "Powered by Coffee Feedback Intelligence",
+    "url": "https://github.com/Talal16/-coffee-feedback-intelligence",
+    "creator": "Talal Ibrahim"
+  }
+}
