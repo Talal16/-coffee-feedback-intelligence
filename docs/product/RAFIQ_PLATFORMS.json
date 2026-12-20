@@ -1,0 +1,25 @@
+{
+  "_note": "Canonical install routes shown on the hub. status: verified (tested here), documented (from the provider's current docs, not yet tested), pending (needs owner approval). Only verified links are shown as buttons.",
+  "updated": "2026-12-20",
+  "platforms": [
+    {"id": "claude-code", "name": "Claude Code", "status": "verified",
+     "steps": ["/plugin marketplace add Talal16/-coffee-feedback-intelligence", "/plugin install rafiq-feedback-intelligence@rafiq"],
+     "note_ar": "اتجرب: التثبيت والتشغيل والإزالة. لسه محتاج تجربة محادثة جديدة.",
+     "note_en": "Tested: install, run and uninstall. A fresh-conversation test is still needed."},
+    {"id": "codex", "name": "Codex", "status": "verified",
+     "steps": ["codex plugin marketplace add Talal16/-coffee-feedback-intelligence", "codex plugin add rafiq-feedback-intelligence@rafiq"],
+     "note_ar": "اتجرب: التثبيت والإزالة من سطر الأوامر.", "note_en": "Tested: install and removal from the command line."},
+    {"id": "chatgpt", "name": "ChatGPT", "status": "documented",
+     "steps": ["ChatGPT desktop: add the repository as a marketplace, then install Rafiq Feedback Intelligence from the Plugins Directory"],
+     "note_ar": "حسب توثيق OpenAI، لسه ما اتجربش. كروت رفيق داخل ChatGPT مستنية موافقة على النشر.",
+     "note_en": "From OpenAI's docs, not yet tested. Rafiq cards inside ChatGPT wait for deployment approval."},
+    {"id": "claude", "name": "Claude", "status": "pending",
+     "steps": [], "note_ar": "مستني موافقة على النشر والاختبار.", "note_en": "Waiting for deployment approval and testing."},
+    {"id": "antigravity", "name": "Google Antigravity", "status": "documented",
+     "steps": ["Copy plugins/rafiq-feedback-intelligence/skills/* to <your project>/.agents/skills/"],
+     "note_ar": "حسب توثيق Google، لسه ما اتجربش.", "note_en": "From Google's docs, not yet tested."},
+    {"id": "github", "name": "GitHub", "status": "verified", "link": "https://github.com/Talal16/-coffee-feedback-intelligence",
+     "steps": ["git clone https://github.com/Talal16/-coffee-feedback-intelligence.git rafiq"],
+     "note_ar": "المصدر الكامل والمهارات.", "note_en": "Full source and skills."}
+  ]
+}
