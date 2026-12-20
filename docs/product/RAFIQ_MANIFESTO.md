@@ -32,3 +32,6 @@ Rafiq does not promise revenue or a return. It separates what is expected, what 
 
 ## Where it is used
 The Rafiq Manager and Business X-Ray skills, the public hub, the results catalog, and the marketing, design and discovery guides. Tests check the hub pages, the results catalog and the X-Ray recommendations for wording that breaks it.
+
+## Corporate brand philosophy
+[Brand DNA | هوية رفيق](../brand/BRAND_DNA.md) expands this manifesto with bilingual messaging and human-centered growth principles. Existing operating safeguards remain in force.
