@@ -15,6 +15,20 @@
 - **Not verified:** the skill run by a signed-in model, other platforms, topic word lists on real reviews, the access control of the live Finance site's founder link.
 - **Known gap:** the live Finance site is ahead of `examples/rafiq-finance-journey`. Export its source before changing either.
 - **Next:** Talal picks hosting, then the first X-Ray with a real owner's own export.
+## Rafiq agent-native core: stacked branches on the integrated head (2026-12-20)
+
+Order (each a draft PR on the previous; nothing merged): `integration/rafiq-head` (main + #101 + #102 + #103; only conflict: HANDOVER) → `feat/rafiq-feedback-core` → `feat/rafiq-rd-research` → `feat/rafiq-mcp-apps-cards` → `feat/rafiq-growth-hardening` → `feat/rafiq-universal-packaging` → `feat/rafiq-hub-experience`.
+- Integration findings: #101 adds `rafiq-business-xray` (not in #102's identity registry) and #102 changes skill files (stale #101 registry digests). Fixed in feedback-core; versions bumped.
+- Feedback core: X-Ray quick mode (CSV/Excel/text, no brief), result cards with R&D offer, identity header/signature; identity kit first in every SKILL.md; manager routing table, override, no-match, R&D offer rules.
+- R&D: `rafiq-rd/scripts/research.py` (OpenAlex + Crossref, DOI verification, grading, cards validation/rendering).
+- Cards: `cfi/services/mcp_cards.py`, `ui://rafiq/card.html`, tenant card tools, optional public data-free endpoint (off).
+- Growth hardening: units/sources, distinct-business guard (migration 0033), complementary suppression, fixed windows, origin allowlist, daily caps, founder rate limit. Telemetry stays off.
+- Packaging: `scripts/build_plugins.py` → `plugins/rafiq-feedback-intelligence`, `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`.
+- Hub: `docs/product/RAFIQ_PLATFORMS.json`, platform chooser, how it works, privacy, optional disclosed counter.
+Evidence: `docs/product/RAFIQ_TEST_LOG.md` (546 passed / 8 skipped + 8 PostgreSQL passed).
+Pending approval: merges, deployment (public MCP endpoint, Railway), marketplace submissions, OAuth for tenant MCP in ChatGPT/Claude, canonical domain, emerald palette, enabling telemetry after legal review.
+Next action: founder reviews PRs in order, starting with #101 → #102 → #103.
+
 ## Rafiq identity kit for all skills + Growth Intelligence (2026-12-20, branches `feat/rafiq-finance-identity-kit` → `feat/rafiq-growth-intelligence`, stacked)
 
 Identity (PR #102 branch): `docs/brand/rafiq-identity.json` now lists every skill; `scripts/build_rafiq_identity.py` writes `references/identity-kit.md` for all six skills, `cfi/services/rafiq_identity_data.py` and the Rafiq Finance site constants; `--check` fails on stale copies, unlinked SKILL.md files and skills missing from the registry. `rafiq.header()/signature()`; MCP server info, persona and `get_report` carry the identity. Host matrix: `docs/product/RAFIQ_HOST_MATRIX.md` (no host fresh-session tested yet).

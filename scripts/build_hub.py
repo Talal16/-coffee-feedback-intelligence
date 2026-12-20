@@ -25,6 +25,7 @@ PRODUCT = ROOT / "docs" / "product"
 DEMO = ROOT / "examples" / "business-xray"
 STATIC = ROOT / "apps" / "hub" / "static"
 SOURCES = (PRODUCT / "RAFIQ_PRODUCTS.json", PRODUCT / "RAFIQ_SKILLS.json", PRODUCT / "RAFIQ_RESULTS.json",
+           PRODUCT / "RAFIQ_PLATFORMS.json", ROOT / "docs" / "brand" / "rafiq-identity.json",
            ROOT / "docs" / "CONTACT.md", DEMO, STATIC, ROOT / "docs" / "brand" / "2a-ra-eyes.svg")
 OUT_MARK = ".rafiq-hub"
 
@@ -39,6 +40,11 @@ PAGES = {
 STATUS = {"beta": ("تجريبي", "Beta"), "source": ("بيشتغل على جهازك", "Runs on your computer"), "live": ("متاح", "Live"),
           "verified": ("اتجرب: بيتثبت وبيظهر في المساعد", "Tested: it installs and the agent lists it"), "documented": ("حسب توثيق المزود، لسه ما اتجربش", "Documented by the provider, not yet tested")}
 AGENTS = {"claude-code": "Claude Code", "codex": "Codex", "antigravity": "Google Antigravity"}
+IDENTITY = json.loads((ROOT / "docs" / "brand" / "rafiq-identity.json").read_text(encoding="utf-8"))
+PLATFORM_STATUS = {"verified": ("اتجرب", "Tested"), "documented": ("حسب توثيق المزود، لسه ما اتجربش", "From the provider's docs, not yet tested"),
+                   "pending": ("مستني موافقة", "Waiting for approval")}
+QUICK = "python scripts/xray.py --business \"{name}\" --permission --feedback reviews.xlsx --out report"
+OPTIONS = {"growth_endpoint": None}  # set by --growth-endpoint; off by default
 PROMPT = ("أنا صاحب نشاط. اعمل لي أشعة رفيق للأعمال. اسألني الأول عن اسم النشاط ونوعه ومدينته، وأهم قرار محتاج مساعدة فيه.",
           "I own a business. Make me a Rafiq Business X-Ray. First ask for its name, type and city, and the main decision I need help with.")
 
@@ -79,6 +85,25 @@ class Page:
     def code(self, *lines: str) -> str:
         return "".join(f'<pre dir="ltr"><code>{e(x)}</code></pre>' for x in lines)
 
+    def platform(self) -> str:
+        """Logo target: the founder-confirmed canonical platform URL, else this hub's home page (never invented)."""
+        return e(IDENTITY["platform_url"]["canonical"] or self.to(""))
+
+    def connect(self) -> str:
+        endpoint = OPTIONS["growth_endpoint"]
+        return f"; connect-src {e(endpoint.split('/api/')[0])}" if endpoint else ""
+
+    def growth_script(self) -> str:
+        endpoint = OPTIONS["growth_endpoint"]
+        return (f'<script src="{self.up}rafiq-growth.js" data-endpoint="{e(endpoint)}" data-product="hub" '
+                f'data-platform="website" defer></script>') if endpoint else ""
+
+    def privacy_line(self) -> str:
+        if OPTIONS["growth_endpoint"]:
+            return self.t("الموقع بيعد زيارات الصفحات ونقرات التثبيت كأرقام مجمعة بس: من غير كوكيز ولا معرّف ليك.",
+                          "This site counts page views and install clicks as totals only: no cookies and no identifier for you.")
+        return self.t('الموقع ده مش بيستخدم كوكيز ولا تتبع.', 'This site uses no cookies or tracking.')
+
     def shell(self, body: str, description: str) -> str:
         name = PAGES[self.slug][self.i]
         title = f"{self.t('رفيق', 'Rafiq')} | {name}"
@@ -93,17 +118,17 @@ class Page:
         return f"""<!doctype html>
 <html lang="{self.lang}" dir="{'rtl' if self.lang == 'ar' else 'ltr'}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'{self.connect()}">
 <meta name="referrer" content="strict-origin-when-cross-origin"><title>{e(title)}</title><meta name="description" content="{e(description)}">
-<link rel="icon" href="{self.up}rafiq.svg" type="image/svg+xml"><link rel="stylesheet" href="{self.up}hub.css"><script src="{self.up}hub.js" defer></script></head>
+<link rel="icon" href="{self.up}rafiq.svg" type="image/svg+xml"><link rel="stylesheet" href="{self.up}hub.css">{self.growth_script()}<script src="{self.up}hub.js" defer></script></head>
 <body><a class="skip" href="#main">{self.t('انتقل للمحتوى', 'Skip to content')}</a>
-<header class="wrap top"><a class="brand" href="{self.to('')}"><img src="{self.up}rafiq.svg" alt="" width="44" height="44"><span>{self.t('رفيق', 'Rafiq')}</span></a>
+<header class="wrap top"><a class="brand" href="{self.platform()}" aria-label="{self.t('رفيق — المنصة الرئيسية', 'Rafiq — platform home')}"><img src="{self.up}rafiq.svg" alt="" width="44" height="44"><span>{self.t('رفيق', 'Rafiq')}</span></a>
 <nav aria-label="{self.t('القائمة الرئيسية', 'Main menu')}">{top}</nav><a class="lang" lang="{other}" href="{self.to(self.slug, other)}">{'English' if other == 'en' else 'العربية'}</a></header>
 <main id="main" class="wrap">{body}</main>
 <footer class="wrap foot"><p class="motto">{self.t('الذكاء الاصطناعي للنمو، وليس للاستغناء عن البشر.', 'AI for growth, not replacement.')}</p>
 <nav aria-label="{self.t('كل الصفحات', 'All pages')}">{rest}</nav>
 <p><a href="{REPO}">Powered by Coffee Feedback Intelligence</a> · {self.t('أسّسه ويقوده', 'Initiated and led by')} <a href="https://www.linkedin.com/in/talal-eljazwy">Talal Ibrahim</a></p>
-<p>{self.t('الموقع ده مش بيستخدم كوكيز ولا تتبع.', 'This site uses no cookies or tracking.')}</p></footer></body></html>
+<p>{self.privacy_line()}</p></footer></body></html>
 """
 
 
@@ -119,6 +144,22 @@ def home(p: Page, d: dict) -> tuple[str, str]:
 <div class="actions">{p.button('xray', 'شوف مثال لتقرير', 'See an example report')}{p.button('try', 'جرّب على نشاطك مجاناً', 'Try it on your business, free', 'secondary')}</div></div>
 <img src="{p.up}rafiq.svg" alt="" width="240" height="240"></section>
 <section><h2>{p.t('تقرير واحد مجاني، خمس نتايج', 'One free report, five results')}</h2><ul class="cards">{cards}</ul></section>
+<section><h2>{p.t('بيشتغل إزاي', 'How it works')}</h2><ol class="steps">{"".join(f"<li><p>{p.t(a, b)}</p></li>" for a, b in (
+    ("افتح رفيق في المساعد اللي بتستخدمه.", "Open Rafiq in the agent you use."),
+    ("شارك آراء عملائك اللي مسموح لك تستخدمها.", "Share customer feedback you may use."),
+    ("افهم المشاكل بالأرقام والدليل.", "Understand the problems, with counts and evidence."),
+    ("خد خطوة عملية وطريقة قياس.", "Get a practical action and a measure."),
+    ("لو محتاج، فعّل Rafiq R&amp;D للبحث العلمي.", "If needed, turn on Rafiq R&amp;D for research."),
+    ("قيس النتيجة قبل وبعد.", "Measure the result before and after.")))}</ol></section>
+<section class="split"><div><h2>{p.t('مش شات بوت عام', 'Not a generic chatbot')}</h2>{p.list(
+    ("خطوات شغل ثابتة لأصحاب الأعمال.", "Fixed business workflows."), ("كل نتيجة مربوطة بآراء حقيقية.", "Every finding linked to real opinions."),
+    ("بحث علمي بمراجع متحقق منها.", "Research with verified sources."), ("قياس التحسين بعد التنفيذ.", "Improvement measured after the change."),
+    ("نفس هوية رفيق في كل مساعد.", "The same Rafiq identity in every agent."))}</div>
+<div><h2>{p.t('خصوصيتك', 'Your privacy')}</h2>{p.list(
+    ("التحليل بيشتغل على جهازك؛ السكربت مش بيبعت آراء عملائك لأي حد.", "The analysis runs on your computer; the script sends your customer feedback nowhere."),
+    ("اللي بتكتبه في المحادثة بيعالجه مزود الذكاء الاصطناعي اللي بتستخدمه.", "What you type in the chat is processed by the AI provider you use."),
+    ("Rafiq R&amp;D بيبعت كلمات البحث اللي توافق عليها بس لقواعد بيانات علمية عامة.", "Rafiq R&amp;D sends only the search words you approve to public research databases."),
+    ("مفيش إحصائيات استخدام شغالة.", "No usage analytics are switched on."))}</div></section>
 <section class="split"><div><h2>{p.t('ناس أقوى، نشاط أقوى', 'Stronger people, stronger business')}</h2>
 <p>{p.t('كل توصية هدفها جودة أحسن أو إيراد جديد أو موظف بيتطور. إنت اللي بتقرر، ومفيش حاجة بتتنفذ من غير موافقتك.', 'Every recommendation aims for better quality, new revenue or a growing employee. You decide, and nothing happens without your approval.')}</p></div>
 <div><h2>{p.t('محتاج مساعدة أكتر؟', 'Need more help?')}</h2><p>{p.t('اطلب نتيجة يراجعها متخصص، بنطاق وسعر متفق عليهم قبل البدء.', 'Request a result reviewed by a specialist, with scope and price agreed before work starts.')}</p>{p.button('results', 'شوف النتائج', 'See the results', 'secondary')}</div></section>"""
@@ -199,7 +240,7 @@ def skills(p: Page, d: dict) -> tuple[str, str]:
 <section><h2>{p.t('كل طريقة معناها إيه؟', 'What each option means')}</h2><dl class="terms">
 <dt>{p.t('محادثة جاهزة', 'Prepared conversation')}</dt><dd>{p.t('نص بتنسخه في أي مساعد. مفيش تثبيت.', 'Text you copy into any assistant. Nothing is installed.')}</dd>
 <dt>{p.t('مهارة', 'Skill')}</dt><dd>{p.t('ملفات بتتضاف لمساعدك. دي اللي الأداة بتثبتها.', 'Files added to your agent. This is what the installer adds.')}</dd>
-<dt>{p.t('إضافة (Plugin)', 'Plugin')}</dt><dd>{p.t('حزمة من متجر المزود. لسه مش متاحة لرفيق.', "A package from the provider's store. Not available for Rafiq yet.")}</dd>
+<dt>{p.t('إضافة (Plugin)', 'Plugin')}</dt><dd>{p.t('حزمة رفيق جاهزة في المستودع لـ Claude Code وCodex، ومش منشورة في متاجر المزودين لسه.', "A Rafiq package is in the repository for Claude Code and Codex; it is not published in the providers' stores yet.")}</dd>
 <dt>MCP</dt><dd>{p.t('ربط للقراءة فقط مع منصة رفيق بتاعتك بعد تشغيلها.', 'A read-only link to your own Rafiq platform once it is running.')}</dd>
 <dt>{p.t('المنصة على جهازك', 'Local platform')}</dt><dd>{p.t('اللوحة وتطبيق العميل والموظف، شغالين على كمبيوترك.', 'The dashboard, customer app and staff app, running on your computer.')}</dd>
 <dt>{p.t('المنصة على السحابة', 'Cloud platform')}</dt><dd>{p.t('نفس المنصة في حساب استضافة باسمك، بتكلفة من المزود.', 'The same platform in a hosting account you own, billed by the provider.')}</dd></dl>
@@ -225,6 +266,15 @@ def pricing(p: Page, d: dict) -> tuple[str, str]:
 def try_page(p: Page, d: dict) -> tuple[str, str]:
     body = p.head("جرّب رفيق على نشاطك", "Try Rafiq on your business", "اختار الطريقة اللي تناسبك. لو إنت على الموبايل، ابدأ بالمثال وبعدها كمّل من كمبيوتر.",
                   "Choose what suits you. On a phone, start with the example and continue on a computer.", f'<div class="actions">{p.button("xray", "افتح المثال", "Open the example", "secondary")}</div>')
+    cards = ""
+    for x in d["platforms"]:
+        steps = p.code(*x["steps"]) if x["steps"] else ""
+        link = (f'<a class="button primary" href="{e(x["link"])}" data-track="install_clicked" rel="noopener">{p.t("افتح", "Open")} {e(x["name"])}</a>'
+                if x.get("link") and x["status"] == "verified" else "")
+        cards += (f'<details id="platform-{e(x["id"])}" data-platform="{e(x["id"])}"><summary><span><b>{e(x["name"])}</b>'
+                  f'<span>{PLATFORM_STATUS[x["status"]][p.i]}</span></span></summary><p>{e(x["note_" + p.lang])}</p>{steps}{link}</details>')
+    body += f"""<section><h2>{p.t('اختار المساعد اللي بتستخدمه', 'Choose the agent you use')}</h2><p class="muted">{p.t('الأزرار بتظهر للطرق اللي اتجربت بس.', 'Buttons appear only for routes we have tested.')}</p><div class="services">{cards}</div></section>
+<section><h2>{p.t('حلّل آراء عملائك بس', 'Just analyse your customer feedback')}</h2><p>{p.t('من غير ملف وصف للنشاط: ملف CSV أو Excel أو نص فيه رأي في كل سطر. شغّله من فولدر المهارة.', 'No business brief needed: a CSV, Excel or text file with one opinion per line. Run it from the skill folder.')}</p>{p.code(QUICK.format(name='My Cafe'))}</section>"""
     body += f"""<section><h2>{p.t('مع مساعد ذكاء اصطناعي', 'With an AI agent')}</h2><p>{p.t('ثبّت مهارة الأشعة، وبعدها ابعت الرسالة دي.', 'Install the X-Ray skill, then send this message.')}</p>
 <blockquote id="prompt">{e(PROMPT[p.i])}</blockquote><div class="actions"><button class="button primary" type="button" data-copy="prompt" data-done="{p.t('اتنسخت', 'Copied')}">{p.t('انسخ الرسالة', 'Copy the message')}</button>{p.button('skills', 'طريقة التثبيت', 'How to install', 'secondary')}</div></section>
 <section><h2>{p.t('من غير مساعد', 'Without an agent')}</h2><p>{p.t('بعد نسخ المستودع، الأمر ده بيعمل تقرير المثال على جهازك. Python لوحده كفاية.', 'After cloning the repository, this command makes the example report on your computer. It needs only Python.')}</p>
@@ -291,7 +341,8 @@ def build(out: Path) -> list[Path]:
     if not found:
         raise SystemExit("docs/CONTACT.md has no WhatsApp link")
     data = {"products": load("RAFIQ_PRODUCTS.json")["products"], "skills": load("RAFIQ_SKILLS.json")["skills"],
-            "results": load("RAFIQ_RESULTS.json")["results"], "whatsapp": found.group()}
+            "results": load("RAFIQ_RESULTS.json")["results"], "whatsapp": found.group(),
+            "platforms": load("RAFIQ_PLATFORMS.json")["platforms"]}
     written = []
     for lang in ("ar", "en"):
         for slug, builder in BUILDERS.items():
@@ -303,6 +354,8 @@ def build(out: Path) -> list[Path]:
     for name in ("hub.css", "hub.js"):
         shutil.copyfile(STATIC / name, out / name)
     shutil.copyfile(ROOT / "docs" / "brand" / "2a-ra-eyes.svg", out / "rafiq.svg")
+    if OPTIONS["growth_endpoint"]:
+        shutil.copyfile(ROOT / "cfi" / "assets" / "growth" / "rafiq-growth.js", out / "rafiq-growth.js")
     reports = out / "reports"
     reports.mkdir()
     for name in ("nile-bean", "cilantro"):
@@ -320,5 +373,12 @@ def build(out: Path) -> list[Path]:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Build the public Rafiq hub.")
     ap.add_argument("--out", type=Path, default=ROOT / "apps" / "hub" / "dist")
-    target = ap.parse_args().out
+    ap.add_argument("--growth-endpoint", help="https://<api>/api/v1 to count page views and install clicks as totals. "
+                                              "Only after the privacy review; off by default.")
+    args = ap.parse_args()
+    if args.growth_endpoint:
+        if not args.growth_endpoint.startswith("https://"):
+            raise SystemExit("--growth-endpoint must be an https:// URL")
+        OPTIONS["growth_endpoint"] = args.growth_endpoint.rstrip("/")
+    target = args.out
     print(f"Wrote {len(build(target))} pages to {target}")

@@ -30,3 +30,13 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
     }
   });
 });
+
+// Install-route choices are counted only when the optional, disclosed Rafiq counter is on (window.RafiqGrowth).
+document.querySelectorAll("[data-platform]").forEach((item) => {
+  item.addEventListener("toggle", () => {
+    if (item.open && window.RafiqGrowth) window.RafiqGrowth.track("product_viewed");
+  });
+});
+document.querySelectorAll("[data-track]").forEach((link) => {
+  link.addEventListener("click", () => { if (window.RafiqGrowth) window.RafiqGrowth.track(link.dataset.track); });
+});
