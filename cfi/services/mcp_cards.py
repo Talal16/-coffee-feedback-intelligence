@@ -113,7 +113,7 @@ def _text(sc: dict) -> str:
             lines += [f"- **{labels[0]}:** {pick(it.get('problem'))}", f"  - {labels[2]}: {pick(it.get('proposed_action'))}",
                       f"  - {labels[3]}: {pick(it.get('measurement'))}",
                       f"  - {labels[7]}: " + "; ".join(
-                          f"{s['title']} ({'verified' if s['verified'] else 'UNVERIFIED'})" for s in it["sources"])]
+                          f"{s['title']} ({'DOI verified' if s['verified'] else 'DOI NOT VERIFIED'})" for s in it["sources"])]
     if sc.get("note"):
         lines += ["", f"_{sc['note']}_"]
     lines += ["", ident["signature"], rafiq.ATTRIBUTION]
@@ -214,7 +214,8 @@ def show_rd_solutions(cards: list, sources: list | None, language: str) -> dict:
     ar = language != "en"
     note = ("المراجع المعلّمة «غير متحقق منه» لم يتم التحقق منها بسكربت Rafiq R&D؛ لا تعتمد عليها." if ar else
             "Sources marked unverified were not checked by the Rafiq R&D script; do not rely on them.") \
-        if unverified else ("كل المراجع متحقق منها بالـ DOI." if ar else "Every source was checked by DOI.")
+        if unverified else ("كل المراجع موجودة ومتحقق منها بالـ DOI؛ ده مش معناه إن كل ادعاء اتراجع." if ar else
+                            "Every source exists and was checked by DOI; that does not mean each claim was reviewed.")
     sc = {"card": "rd", "language": language, "identity": _identity("rd", language), "capability": "Rafiq R&D",
           "title": "حلول Rafiq R&D" if ar else "Rafiq R&D solutions", "items": items, "note": note}
     return _result(sc)

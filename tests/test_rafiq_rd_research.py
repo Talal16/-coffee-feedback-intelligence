@@ -156,3 +156,26 @@ def test_live_search_and_verify():
     assert log["live_search"] and log["sources"]
     verified = research.verify(log["sources"])
     assert any(s["verified"] == "verified" for s in verified)
+
+
+@pytest.mark.parametrize("title,level", [
+    ("A natural experiment on restaurant waiting", "observational"),
+    ("Quasi-experimental evidence from cafes", "observational"),
+    ("Experimental design notes for queues", "unclassified"),
+    ("A randomised controlled trial of queue signage", "experiment"),
+])
+def test_grading_does_not_overstate_experiments(title, level):
+    assert research.grade(title, "article", None) == level
+
+
+def test_oversized_response_is_refused(monkeypatch):
+    class Big:
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+        def read(self, n):
+            return b"x" * n
+    monkeypatch.setattr(research, "urlopen", lambda *a, **k: Big())
+    with pytest.raises(ValueError):
+        research.fetch_json("https://api.openalex.org/works")
