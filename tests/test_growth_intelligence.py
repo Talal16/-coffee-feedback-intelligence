@@ -20,10 +20,13 @@ from cfi.services.growth_schema import GrowthEvent, attribution_from_utm
 
 TOKEN = "founder-test-token"
 TODAY = datetime.now(timezone.utc).date()
+ORIGIN = "https://rafiq.example"
 
 
 def _event(name="landing_opened", **extra):
-    return {"event_name": name, "occurred_at": datetime.now(timezone.utc).isoformat(), "event_id": str(uuid4()),
+    # Reports cover completed UTC days, so sample events happened yesterday.
+    when = datetime.now(timezone.utc) - timedelta(days=1)
+    return {"event_name": name, "occurred_at": when.isoformat(), "event_id": str(uuid4()),
             "source_platform": "website", "product_id": "finance", **extra}
 
 
@@ -33,6 +36,7 @@ def env(monkeypatch):
     monkeypatch.setenv("CFI_GROWTH_FOUNDER_TOKEN_SHA256", hashlib.sha256(TOKEN.encode()).hexdigest())
     monkeypatch.setenv("CFI_GROWTH_MIN_COHORT", "5")
     monkeypatch.setenv("CFI_GROWTH_EVENTS_PER_MINUTE", "1000")
+    monkeypatch.setenv("CFI_GROWTH_ALLOWED_ORIGINS", ORIGIN)
     get_settings.cache_clear()
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(engine)
@@ -46,7 +50,7 @@ def env(monkeypatch):
 
 
 def _post(client, *events):
-    return client.post("/api/v1/growth-intelligence/events", json={"events": list(events)})
+    return client.post("/api/v1/growth-intelligence/events", json={"events": list(events)}, headers={"Origin": ORIGIN})
 
 
 def _founder(client, path, token=TOKEN):
@@ -68,7 +72,7 @@ def test_events_are_deduplicated_and_stored_only_as_daily_aggregates(env):
     assert _post(client, first, _event()).json() == {"recorded": 2, "duplicates": 0, "status": "ok"}
     assert _post(client, first).json()["duplicates"] == 1
     rows = db.query(GrowthDailyCount).all()
-    assert len(rows) == 1 and rows[0].count == 2 and rows[0].day == TODAY.isoformat()
+    assert len(rows) == 1 and rows[0].count == 2 and rows[0].day == (TODAY - timedelta(days=1)).isoformat()
     columns = set(GrowthDailyCount.__table__.columns.keys())
     assert not columns & {"event_id", "tenant_id", "ip", "user_id", "visitor_id", "text"}
     assert db.query(GrowthEventReceipt).count() == 2
@@ -215,3 +219,92 @@ def test_founder_page_carries_the_current_identity():
     assert IDENTITY["headers"]["growth-intelligence"]["ar"] in page
     assert IDENTITY["signatures"]["growth-intelligence"]["ar"] in page
     assert IDENTITY["attribution"]["text"] in page and IDENTITY["attribution"]["url"] in page
+
+
+# --- Hardening before enablement --------------------------------------------------------------------------------
+
+def test_browser_events_need_a_listed_origin(env):
+    client, db = env
+    url = "/api/v1/growth-intelligence/events"
+    assert client.post(url, json={"events": [_event()]}).status_code == 403
+    assert client.post(url, json={"events": [_event()]}, headers={"Origin": "https://evil.example"}).status_code == 403
+    assert db.query(GrowthDailyCount).count() == 0
+
+
+def test_daily_cap_per_client(env, monkeypatch):
+    client, _ = env
+    monkeypatch.setenv("CFI_GROWTH_EVENTS_PER_DAY", "3")
+    get_settings.cache_clear()
+    codes = [_post(client, _event()).status_code for _ in range(4)]
+    assert codes == [202, 202, 202, 429]
+
+
+def test_pages_cannot_set_business_categories(env):
+    client, db = env
+    assert _post(client, _event("quick_win_selected", problem_category="staff")).status_code == 422
+    assert _post(client, _event("quick_win_selected", industry_category="cafe")).status_code == 422
+    assert db.query(GrowthDailyCount).count() == 0
+
+
+def test_founder_endpoints_are_rate_limited(env):
+    client, _ = env
+    codes = [_founder(client, "summary", token="guess").status_code for _ in range(21)]
+    assert codes[:20] == [401] * 20 and codes[20] == 429
+
+
+def test_only_fixed_windows_ending_on_a_completed_day(env):
+    client, _ = env
+    assert _founder(client, "summary?days=8").status_code == 422
+    body = _founder(client, "summary?days=7").json()
+    assert body["period"]["end"] == (TODAY - timedelta(days=1)).isoformat()
+
+
+def test_every_metric_says_what_it_counts_and_where_it_comes_from(env):
+    client, _ = env
+    metrics = _founder(client, "summary").json()["metrics"]
+    for name, m in metrics.items():
+        assert "not people, businesses or solved problems" in m["unit"], name
+        assert m["source"].startswith(("browser-reported", "observed by the Rafiq server")), name
+        assert m["definition"] and m["period"]
+    assert metrics["landing_views"]["source"].startswith("browser-reported")
+    assert metrics["verified_improvements"]["source"].startswith("observed by the Rafiq server")
+
+
+def test_one_busy_business_cannot_fill_a_problem_segment(env):
+    _, db = env
+    for _ in range(20):  # 20 events, one business
+        gi.record_server_event(db, "problem_identified", tenant_id="cafe-one", problem_category="staff")
+    for n in range(5):  # 5 events from 5 businesses
+        gi.record_server_event(db, "problem_identified", tenant_id=f"cafe-{n}", problem_category="service_speed")
+    db.commit()
+    rows = gi.summary(db, TODAY, TODAY)["business_problems"]["problem_categories"]
+    assert {"problem_category": "service_speed", "count": 5} in rows
+    assert all(r["problem_category"] != "staff" for r in rows)
+    assert {"problem_category": "suppressed_small_segments", "count": None} in rows
+    assert "cafe-one" not in str([c.__dict__ for c in db.query(gi.GrowthSegmentContributor).all()])
+
+
+def test_complementary_suppression_hides_a_second_segment():
+    rows = [type("R", (), {"event_name": "landing_opened", "distribution_channel": c, "count": n})()
+            for c, n in (("instagram", 40), ("tiktok", 6), ("github", 2))]
+    out = gi._by(rows, "distribution_channel", ("landing_opened",), 5)
+    assert out == [{"distribution_channel": "instagram", "count": 40},
+                   {"distribution_channel": "suppressed_small_segments", "count": None}]
+
+
+def test_contributor_hash_needs_a_server_secret_outside_development(env, monkeypatch):
+    _, db = env
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("CFI_RATE_LIMIT_SECRET", "")
+    get_settings.cache_clear()
+    for n in range(6):
+        gi.record_server_event(db, "problem_identified", tenant_id=f"c{n}", problem_category="staff")
+    db.commit()
+    assert db.query(gi.GrowthSegmentContributor).count() == 0
+    rows = gi.summary(db, TODAY, TODAY)["business_problems"]["problem_categories"]
+    assert all(r["problem_category"] != "staff" for r in rows)  # fails closed: suppressed
+
+
+def test_summary_has_no_shared_state_between_calls(env):
+    _, db = env
+    assert not hasattr(gi, "_CONTRIBUTORS")

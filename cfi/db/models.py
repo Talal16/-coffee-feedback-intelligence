@@ -774,3 +774,14 @@ class GrowthAccessLog(Base):
     action: Mapped[str] = mapped_column(String(40))
     outcome: Mapped[str] = mapped_column(String(20))
     detail: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class GrowthSegmentContributor(Base):
+    """Distinct-business guard for business-dimension segments: monthly-rotating HMAC per business, no tenant id."""
+    __tablename__ = "growth_segment_contributors"
+
+    row_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    month: Mapped[str] = mapped_column(String(7), index=True)
+    dimension: Mapped[str] = mapped_column(String(30))
+    value: Mapped[str] = mapped_column(String(30))
+    contributor: Mapped[str] = mapped_column(String(64))
