@@ -26,6 +26,7 @@ ignore = ["E702"]
 [tool.ruff.lint.per-file-ignores]
 # Reuses the MCP fixture from test_rafiq_roles; pytest injects it by name.
 "tests/test_mcp_apps_cards.py" = ["F811"]
+"tests/test_core_journey_e2e.py" = ["F811"]
 
 [build-system]
 requires = ["setuptools>=69", "wheel"]
