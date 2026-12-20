@@ -145,7 +145,7 @@
     },
     {
       "id": "rafiq-rd",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "path": ".agents/skills/rafiq-rd",
       "name": {
         "ar": "رفيق للبحث والتطوير",
@@ -186,7 +186,7 @@
       "data_handling": "Only the research words you approve are sent to OpenAlex and Crossref (public scholarly metadata). No business name or customer text is sent. Rafiq receives nothing.",
       "pricing": "free",
       "documentation": "docs/product/RAFIQ_RD_WORKFLOW.md",
-      "sha256": "360d20a112dfba4322723e310d1e9023e76743ff022a809f7907cf938470ce5e"
+      "sha256": "3df2201842e6c80d5bb98d7b809b7abcd54edbfaaaba8a75b1e924ef6d208126"
     },
     {
       "id": "product-rd",

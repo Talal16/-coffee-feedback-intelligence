@@ -31,7 +31,7 @@ REGISTRY = {s["id"]: s for s in json.loads((ROOT / "docs" / "product" / "RAFIQ_S
 OUT = ROOT / "plugins" / SPEC["name"]
 CLAUDE_MARKET = ROOT / ".claude-plugin" / "marketplace.json"
 OPENAI_MARKET = ROOT / ".agents" / "plugins" / "marketplace.json"
-SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+SEMVER = re.compile(r"^\d+\.\d+\.\d+(-rc\.\d+)?$")
 ALLOWED_HOSTS = {"github.com", "doi.org", "api.openalex.org", "api.crossref.org", "openalex.org", "www.linkedin.com",
                  "www.instagram.com", "rafiq-finance-2027.brownscone1024.chatgpt.site", "example.com", "railway.com"}
 # XML namespace and schema identifiers: names, not links anyone opens.
@@ -128,8 +128,12 @@ def build() -> dict[Path, bytes]:
         "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", **common,
         "extensions": {"com.openai": {"interface": {
             "displayName": SPEC["displayName"], "shortDescription": SPEC["description"]["en"][:120],
-            "category": SPEC["category"], "brandColor": SPEC["brandColor"], "logo": "./assets/rafiq-mark.svg",
-            "websiteURL": SPEC["homepage"]}}}})
+            "longDescription": SPEC["description"]["en"], "developerName": SPEC["author"]["name"],
+            "category": SPEC["category"], "capabilities": ["Read"], "brandColor": SPEC["brandColor"],
+            "logo": "./assets/rafiq-mark.svg", "composerIcon": "./assets/rafiq-mark.svg", "websiteURL": SPEC["homepage"],
+            "privacyPolicyURL": f"{SPEC['homepage']}/blob/main/plugins/{SPEC['name']}/README.md#permissions-and-data",
+            "defaultPrompt": ["حلل آراء عملائي من الملف ده", "Analyse my customer feedback file"]},
+            "onboardingSkill": "./skills/rafiq-business-xray/SKILL.md"}}})
     files[".claude-plugin/plugin.json"] = _json({
         **common, "displayName": SPEC["displayName"], "icon": "./assets/rafiq-mark.svg",
         "supportUrl": SPEC["support"], "network": {"hosts": SPEC["network_hosts"]}})
