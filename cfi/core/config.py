@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     cfi_connectors_enabled: str = ""
     cfi_gbp_client_id: str = ""
     cfi_google_sheets_client_id: str = ""
+    # Operator-side OAuth client secrets. When set, owners never see or type a client secret:
+    # they only press Connect and consent on the provider's own page.
+    cfi_gbp_client_secret: str = ""
+    cfi_google_sheets_client_secret: str = ""
     cfi_rate_limit_secret: str = ""
     # Signs OAuth state for connector authorization. Required before any connector can start.
     cfi_oauth_state_secret: str = ""

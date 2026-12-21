@@ -7,6 +7,18 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## Owner connection journey (2026-12-21, branch `feat/owner-connect-journey` on `217fe36`, local only)
+
+- Owners no longer see client ids or secrets: operator-side `CFI_GBP_CLIENT_SECRET` / `CFI_GOOGLE_SHEETS_CLIENT_SECRET`; owner switch `PUT /connectors/{p}/enabled`.
+- OAuth transaction bound to signed state + nonce, the initiating session or API key (re-checked on callback), the browser (one-time `/begin` link sets an HttpOnly SameSite=Lax cookie), expiry and redirect URI; single use; denial clears it; granted scopes checked (partial grant refused and revoked).
+- `POST /connectors/{p}/disconnect` revokes at Google and erases tokens, pending state, location choices and consent.
+- GBP: `GET|PUT /connectors/google_business_profile/locations` (bounded official discovery, Voice-of-Merchant exclusions, owner-confirmed branch mapping, separate collection consent). Scheduler skips GBP without consent and tags reviews with the confirmed branch.
+- Log redaction for callback/begin query strings (`cfi/core/log_redaction.py`).
+- Facebook login NOT implemented (ratings type deprecation risk, PKCE only in testing): see `docs/integrations/OWNER_CONNECTION_JOURNEY.md`.
+Tests (Windows, Python 3.14): new 22 + connector suites 46 passed; full pytest 562 passed / 19 skipped / 2 failed — both digest checks (`test_core_journey_e2e`, `test_plugin_package`) fail because `core.autocrlf=true` gives CRLF working files; unrelated to this change. ruff clean, attribution passed, dashboard `npm run build` passed.
+Not verified: any live Google/Meta call, a browser run of the new panel, PostgreSQL. No push, no PR, no deployment.
+Next action: founder reviews the branch; operator sets the secret env vars; then one owner-run live GBP test on a verified location with approved API access.
+
 ## Private Oracle pilot and team tasks
 
 Branch `rafiq/oracle-private-staff-access` based on `746a911`. Review and CI are linked from [the branch PR](https://github.com/Talal16/-coffee-feedback-intelligence/pulls?q=is%3Apr+head%3Arafiq%2Foracle-private-staff-access).

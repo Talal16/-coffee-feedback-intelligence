@@ -9,7 +9,7 @@ from uuid import uuid4
 from sqlalchemy.orm import Session
 
 from cfi.db.models import ConnectorConfig
-from cfi.services.connector_registry import CONNECTOR_SPECS
+from cfi.services.connector_registry import CONNECTOR_SPECS, operator_secret
 from cfi.services.connector_tokens import decrypt_tokens, encrypt_tokens
 
 MAX_SETTINGS_KEYS = 20
@@ -52,17 +52,68 @@ def public_view(db: Session, tenant_id: str, provider: str) -> dict:
     }
 
 
-def ready_providers(db: Session, tenant_id: str) -> set[str]:
-    """Providers this tenant may use right now: enabled, client id set, and a secret stored."""
+def _settings(settings):
+    if settings is not None:
+        return settings
+    from cfi.core.config import get_settings  # local import keeps tests' patched settings
+    return get_settings()
+
+
+def ready_providers(db: Session, tenant_id: str, settings=None) -> set[str]:
+    """Providers this tenant may use right now: the tenant enabled it, and a client secret is
+    available, preferably held by the operator (owners never type secrets). A secret stored per
+    tenant remains a legacy fallback for single-owner self-hosting."""
+    settings = _settings(settings)
     ready = set()
     for row in db.query(ConnectorConfig).filter_by(tenant_id=tenant_id, enabled=True).all():
-        if row.client_id and row.encrypted_client_secret:
+        if operator_secret(settings, row.provider):
+            ready.add(row.provider)
+        elif row.client_id and row.encrypted_client_secret:
             ready.add(row.provider)
     return ready
 
 
-def client_secret(db: Session, tenant_id: str, provider: str) -> str | None:
+def enable_for_tenant(db: Session, *, tenant_id: str, provider: str, enabled: bool) -> None:
+    """Owner switch with no technical fields. Keeps any non-secret settings already stored."""
+    if provider not in CONNECTOR_SPECS:
+        raise ValueError("unknown_provider")
+    row = _row(db, tenant_id, provider)
+    if row is None:
+        row = ConnectorConfig(id=str(uuid4()), tenant_id=tenant_id, provider=provider,
+                              client_id="", settings_json={})
+        db.add(row)
+    row.enabled = enabled
+    row.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+
+def update_settings(db: Session, *, tenant_id: str, provider: str, changes: dict,
+                    remove: tuple[str, ...] = ()) -> dict:
+    row = _row(db, tenant_id, provider)
+    if row is None:
+        raise ValueError("connector_not_configured")
+    merged = dict(row.settings_json or {})
+    for key in remove:
+        merged.pop(key, None)
+    merged.update(changes)
+    if len(merged) > MAX_SETTINGS_KEYS:
+        raise ValueError("too_many_settings")
+    row.settings_json = merged
+    row.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return merged
+
+
+def settings_for(db: Session, tenant_id: str, provider: str) -> dict:
+    row = _row(db, tenant_id, provider)
+    return dict(row.settings_json or {}) if row is not None else {}
+
+
+def client_secret(db: Session, tenant_id: str, provider: str, settings=None) -> str | None:
     """Internal use only, for the token exchange. Never return this to an API caller."""
+    held = operator_secret(_settings(settings), provider)
+    if held:
+        return held
     row = _row(db, tenant_id, provider)
     if row is None or row.encrypted_client_secret is None:
         return None
