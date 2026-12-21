@@ -24,6 +24,7 @@ class ProviderConfig:
     client_id: str
     redirect_uri: str
     scopes: tuple[str, ...] = field(default_factory=tuple)
+    extra_params: tuple[tuple[str, str], ...] = field(default_factory=tuple)
 
     def __post_init__(self):
         if not self.authorize_url.startswith("https://"):
@@ -86,17 +87,19 @@ def peek_state_tenant(state: str) -> str:
 
 
 def build_authorization(config: ProviderConfig, tenant_id: str, state_secret: str,
-                        now: float | None = None) -> tuple[str, str]:
-    """Return (authorization_url, pkce_verifier). Store the verifier server-side only."""
+                        now: float | None = None, nonce: str | None = None) -> tuple[str, str]:
+    """Return (authorization_url, pkce_verifier). Store the verifier server-side only.
+
+    Pass ``nonce`` to bind the state to a server-side transaction that checks it on callback."""
     verifier, challenge = new_pkce_pair()
-    nonce = secrets.token_urlsafe(16)
+    nonce = nonce or secrets.token_urlsafe(16)
     state = sign_state(state_secret, {
         "tenant_id": tenant_id,
         "provider": config.name,
         "nonce": nonce,
         "issued_at": int(time.time() if now is None else now),
     })
-    query = urlencode({
+    params = {
         "response_type": "code",
         "client_id": config.client_id,
         "redirect_uri": config.redirect_uri,
@@ -104,5 +107,9 @@ def build_authorization(config: ProviderConfig, tenant_id: str, state_secret: st
         "state": state,
         "code_challenge": challenge,
         "code_challenge_method": "S256",
-    })
+    }
+    for key, value in config.extra_params:
+        if key not in params:  # documented extras may never override the security parameters
+            params[key] = value
+    query = urlencode(params)
     return f"{config.authorize_url}?{query}", verifier

@@ -62,9 +62,16 @@ def _viewer():
 
 
 def _authorize(client, provider="google_business_profile"):
+    """Start, then open the one-time begin link as the owner's browser would. Returns the
+    provider consent URL; the client keeps the HttpOnly binding cookie for the callback."""
     response = client.post(f"/api/v1/connectors/{provider}/authorize")
     assert response.status_code == 200, response.text
-    return response.json()["authorization_url"]
+    begin = response.json()["authorization_url"]
+    assert begin.startswith(f"https://api.example.com/api/v1/connectors/{provider}/begin?txn=")
+    opened = client.get(begin.replace("https://api.example.com", ""), follow_redirects=False)
+    assert opened.status_code == 302, opened.text
+    assert "httponly" in opened.headers["set-cookie"].lower()
+    return opened.headers["location"]
 
 
 def _state_from(url):
@@ -74,7 +81,7 @@ def _state_from(url):
 def test_authorize_stores_encrypted_verifier_and_returns_pkce_url(monkeypatch):
     db, engine = _setup(monkeypatch)
     try:
-        with TestClient(app) as client:
+        with TestClient(app, base_url="https://testserver") as client:
             _admin()
             url = _authorize(client)
             query = parse_qs(urlparse(url).query)
@@ -98,7 +105,7 @@ def test_authorize_stores_encrypted_verifier_and_returns_pkce_url(monkeypatch):
 def test_authorize_refuses_connector_that_is_not_ready(monkeypatch):
     db, engine = _setup(monkeypatch, configure_gbp=False)
     try:
-        with TestClient(app) as client:
+        with TestClient(app, base_url="https://testserver") as client:
             _admin()
             response = client.post("/api/v1/connectors/google_business_profile/authorize")
             assert response.status_code == 409
@@ -115,11 +122,12 @@ def test_callback_connects_without_api_key_and_clears_verifier_once(monkeypatch)
 
     def fake_exchange(provider, **kwargs):
         seen["verifier"] = kwargs["code_verifier"]
-        return {"access_token": "access-token-value", "refresh_token": "refresh-value"}
+        return {"access_token": "access-token-value", "refresh_token": "refresh-value",
+                "granted_scopes": ["https://www.googleapis.com/auth/business.manage"]}
 
     monkeypatch.setattr("cfi.services.connector_oauth.exchange_code", fake_exchange)
     try:
-        with TestClient(app) as client:
+        with TestClient(app, base_url="https://testserver") as client:
             _admin()
             state = _state_from(_authorize(client))
             app.dependency_overrides.pop(get_tenant_principal, None)  # owner's browser: no API key
@@ -149,7 +157,7 @@ def test_callback_connects_without_api_key_and_clears_verifier_once(monkeypatch)
 def test_callback_rejects_tampered_wrong_provider_and_denied(monkeypatch):
     db, engine = _setup(monkeypatch)
     try:
-        with TestClient(app) as client:
+        with TestClient(app, base_url="https://testserver") as client:
             _admin()
             state = _state_from(_authorize(client))
             app.dependency_overrides.pop(get_tenant_principal, None)
@@ -180,7 +188,7 @@ def test_failed_token_exchange_leaves_account_not_connected(monkeypatch):
 
     monkeypatch.setattr("cfi.services.connector_oauth.exchange_code", failing_exchange)
     try:
-        with TestClient(app) as client:
+        with TestClient(app, base_url="https://testserver") as client:
             _admin()
             state = _state_from(_authorize(client))
             app.dependency_overrides.pop(get_tenant_principal, None)

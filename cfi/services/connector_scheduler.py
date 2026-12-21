@@ -17,7 +17,13 @@ from cfi.services.connectors import google_business_profile, google_sheets
 
 
 def _fetch_gbp(settings: dict, token: str) -> list[dict]:
-    return google_business_profile.fetch_reviews(settings["location_parent"], token)
+    """Read reviews only for owner-confirmed locations, each tagged with its confirmed branch.
+    Reviews from a location the owner did not map are never fetched."""
+    records: list[dict] = []
+    for choice in settings["gbp_locations"]:
+        for record in google_business_profile.fetch_reviews(choice["parent"], token):
+            records.append({**record, "branch_id": choice["branch_id"]})
+    return records
 
 
 def _fetch_sheets(settings: dict, token: str) -> list[dict]:
@@ -29,7 +35,7 @@ FETCHERS = {
     "google_sheets": _fetch_sheets,
 }
 REQUIRED_SETTINGS = {
-    "google_business_profile": ("location_parent",),
+    "google_business_profile": ("gbp_locations",),
     "google_sheets": ("spreadsheet_id", "range"),
 }
 
@@ -66,6 +72,11 @@ def run_due_syncs(db: Session, *, now: datetime | None = None, min_interval_minu
             tenant_id=account.tenant_id, provider=account.provider).one()
         settings = dict(config.settings_json or {})
         missing = [k for k in REQUIRED_SETTINGS.get(account.provider, ()) if not settings.get(k)]
+        if account.provider == "google_business_profile" and not missing and \
+                settings.get("collection_authorized") is not True:
+            # Connecting and choosing locations is not consent to collect; that is separate.
+            results.append({**base, "status": "skipped", "reason": "collection_not_authorized"})
+            continue
         if missing:
             results.append({**base, "status": "skipped", "reason": "missing_settings"})
             continue

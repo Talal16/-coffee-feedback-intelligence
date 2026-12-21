@@ -104,9 +104,14 @@ def _connect_gbp(db, tenant="cfg-a"):
                                enabled_keys={GBP}, verified=True)
 
 
+# Owner-confirmed location→branch pair and separate consent to collect (synthetic ids).
+_CONSENTED = {"gbp_locations": [{"parent": PARENT, "branch_id": "branch-synthetic"}],
+              "collection_authorized": True}
+
+
 def test_scheduler_syncs_due_configured_source_and_respects_interval(db, monkeypatch):
     set_config(db, tenant_id="cfg-a", provider=GBP, enabled=True, client_id="client-a",
-               client_secret=SECRET, settings={"location_parent": PARENT})
+               client_secret=SECRET, settings=_CONSENTED)
     _connect_gbp(db)
     set_feature(db, "cfg-a", "connectors_sync", True)  # owner turned sync on
     calls = []
@@ -121,6 +126,7 @@ def test_scheduler_syncs_due_configured_source_and_respects_interval(db, monkeyp
     assert first[0]["status"] == "ok"
     assert calls == [(PARENT, "SYNTHETIC-ACCESS")]
     assert db.query(Feedback).filter_by(tenant_id="cfg-a").count() == 1
+    assert db.query(Feedback).filter_by(tenant_id="cfg-a").one().branch_id == "branch-synthetic"
 
     second = run_due_syncs(db, now=now + timedelta(minutes=10), min_interval_minutes=60)
     assert second == []  # not due yet
@@ -147,9 +153,27 @@ def test_scheduler_skips_when_required_setting_missing(db, monkeypatch):
     assert results[0]["reason"] == "missing_settings"
 
 
-def test_scheduler_failure_is_recorded_with_code(db, monkeypatch):
+def test_scheduler_does_not_collect_without_separate_consent(db, monkeypatch):
+    set_config(db, tenant_id="cfg-a", provider=GBP, enabled=True, client_id="client-a",
+               client_secret=SECRET, settings={**_CONSENTED, "collection_authorized": False})
+    _connect_gbp(db)
+    set_feature(db, "cfg-a", "connectors_sync", True)
+    monkeypatch.setattr(gbp, "fetch_reviews", lambda p, t: (_ for _ in ()).throw(AssertionError("no call")))
+    assert run_due_syncs(db)[0]["reason"] == "collection_not_authorized"
+
+
+def test_scheduler_ignores_legacy_typed_location_parent(db, monkeypatch):
     set_config(db, tenant_id="cfg-a", provider=GBP, enabled=True, client_id="client-a",
                client_secret=SECRET, settings={"location_parent": PARENT})
+    _connect_gbp(db)
+    set_feature(db, "cfg-a", "connectors_sync", True)
+    monkeypatch.setattr(gbp, "fetch_reviews", lambda p, t: (_ for _ in ()).throw(AssertionError("no call")))
+    assert run_due_syncs(db)[0]["reason"] == "missing_settings"
+
+
+def test_scheduler_failure_is_recorded_with_code(db, monkeypatch):
+    set_config(db, tenant_id="cfg-a", provider=GBP, enabled=True, client_id="client-a",
+               client_secret=SECRET, settings=_CONSENTED)
     _connect_gbp(db)
     set_feature(db, "cfg-a", "connectors_sync", True)  # owner turned sync on
 

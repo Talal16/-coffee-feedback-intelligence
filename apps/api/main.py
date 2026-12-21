@@ -47,6 +47,10 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+from cfi.core import log_redaction  # noqa: E402
+
+log_redaction.install()
+
 app = FastAPI(
     title="Coffee Feedback Intelligence API",
     version="0.4.0",

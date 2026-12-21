@@ -1,7 +1,7 @@
 """OAuth authorization-code to token exchange (PKCE). HTTPS only; errors carry codes only.
 
 The client secret and the authorization code are sent in the request body and never
-logged. Only access_token, refresh_token and expires_in are returned.
+logged. Only access_token, refresh_token, expires_in and the granted scopes are returned.
 """
 import httpx
 
@@ -9,7 +9,12 @@ TOKEN_URLS = {
     "google_business_profile": "https://oauth2.googleapis.com/token",
     "google_sheets": "https://oauth2.googleapis.com/token",
 }
+REVOKE_URLS = {
+    "google_business_profile": "https://oauth2.googleapis.com/revoke",
+    "google_sheets": "https://oauth2.googleapis.com/revoke",
+}
 MAX_CODE_LENGTH = 2048
+MAX_SCOPE_FIELD = 4096
 
 
 class TokenExchangeError(RuntimeError):
@@ -51,7 +56,31 @@ def exchange_code(provider: str, *, code: str, code_verifier: str, redirect_uri:
             result["refresh_token"] = data["refresh_token"]
         if isinstance(data.get("expires_in"), int):
             result["expires_in"] = data["expires_in"]
+        # Granular consent means the owner may grant fewer scopes than requested. Keep what the
+        # provider says was granted so the caller can refuse an incomplete grant.
+        scope = data.get("scope")
+        if isinstance(scope, str) and len(scope) <= MAX_SCOPE_FIELD:
+            result["granted_scopes"] = sorted({item for item in scope.split(" ") if item})
         return result
+    finally:
+        if owns:
+            http.close()
+
+
+def revoke_token(provider: str, token: str, client: httpx.Client | None = None) -> str:
+    """Ask the provider to revoke a grant. Returns "revoked", "failed" or "unsupported".
+
+    The token is sent in the form body only and never logged or echoed."""
+    url = REVOKE_URLS.get(provider)
+    if url is None or not token:
+        return "unsupported"
+    owns = client is None
+    http = client or httpx.Client(timeout=15.0)
+    try:
+        response = http.post(url, data={"token": token})
+        return "revoked" if response.status_code == 200 else "failed"
+    except httpx.HTTPError:
+        return "failed"
     finally:
         if owns:
             http.close()
