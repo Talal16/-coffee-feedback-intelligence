@@ -1,5 +1,11 @@
 # CFI Project Handover
 
+## 2026-12-22 · Branch outcome measurement
+
+- [review/qr-controls](https://github.com/Talal16/-coffee-feedback-intelligence/tree/review/qr-controls) follows published branch commit 62df0f7. No PR, deployment, or remote CI claimed.
+- A failing regression reproduced a branch rating increase inferred from one numeric rating among ten validated observations. In cfi/services/action_measurement.py count still covers all validated rows and rated_count now gates both averages at ten numeric ratings per side. apps/dashboard/src/ActionLoopPanel.tsx and i18n.ts label both counts and describe a branch-wide association. tests/test_action_measurement.py covers partial and sufficient samples.
+- python -m pytest -q tests/test_action_measurement.py passed 6 tests. Full python -m pytest -q -rs with isolated PostgreSQL passed 587, one opt-in network test skipped, two warnings as below. npm run build in apps/dashboard passed. Verify the rendered panel in staging with an owner before rollout. The count threshold is an operational minimum. Check selection bias, source mix, complete windows and the specific issue KPI separately.
+
 ## 2026-12-22 · Branch review
 
 - Branch `review/qr-controls`, base [33876b6](https://github.com/Talal16/-coffee-feedback-intelligence/commit/33876b6d044e077475198c5f2e9d1ae3e62691fc). Prepared for branch review. No merge, deployment or live owner connection. The GitHub workflow query returned no runs for that SHA. [Production checks](https://github.com/Talal16/-coffee-feedback-intelligence/issues/5) remain open.

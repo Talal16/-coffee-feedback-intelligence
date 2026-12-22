@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from cfi.db.models import ActionTask, Feedback
 
-MIN_RECORDS_PER_SIDE = 10
+MIN_RATINGS_PER_SIDE = 10
 NO_CHANGE_BAND = 0.2
 CLAIM_NOTE = "Recorded change only; this is a correlation with the action, not a proven cause."
 
@@ -22,8 +22,8 @@ def _as_utc(value: datetime) -> datetime:
 def _average(rows: list[Feedback]) -> tuple[int, float | None]:
     ratings = [r.rating for r in rows if r.rating is not None]
     if not ratings:
-        return len(rows), None
-    return len(rows), round(sum(ratings) / len(ratings), 2)
+        return 0, None
+    return len(ratings), round(sum(ratings) / len(ratings), 2)
 
 
 def measure_branch(db: Session, tenant_id: str, issue_id: str, branch_id: str,
@@ -53,10 +53,11 @@ def measure_branch(db: Session, tenant_id: str, issue_id: str, branch_id: str,
     before_n, before_avg = _average(before_rows)
     after_n, after_avg = _average(after_rows)
     base.update({"change_at": change_at.isoformat(),
-                 "before": {"count": before_n, "avg_rating": before_avg},
-                 "after": {"count": after_n, "avg_rating": after_avg}})
+                 "before": {"count": len(before_rows), "rated_count": before_n, "avg_rating": before_avg},
+                 "after": {"count": len(after_rows), "rated_count": after_n, "avg_rating": after_avg}})
 
-    if before_n < MIN_RECORDS_PER_SIDE or after_n < MIN_RECORDS_PER_SIDE or before_avg is None or after_avg is None:
+    if (min(before_n, after_n) < MIN_RATINGS_PER_SIDE
+            or before_avg is None or after_avg is None):
         return {**base, "status": "insufficient_data"}
     delta = round(after_avg - before_avg, 2)
     if delta > NO_CHANGE_BAND:

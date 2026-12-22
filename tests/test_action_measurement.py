@@ -111,3 +111,28 @@ def test_other_branch_and_unvalidated_rows_are_excluded_qr_counts():
     finally:
         db.close()
         engine.dispose()
+
+
+def test_unrated_comments_do_not_supply_the_missing_rating_sample():
+    db, engine, issue_id = _db()
+    try:
+        _done_task(db, issue_id, "br-1")
+        for i in range(10):
+            _feedback(db, "br-1", 2 if i == 0 else None, DONE_AT - timedelta(days=1))
+            _feedback(db, "br-1", 5, DONE_AT)
+        db.commit()
+        result = measure_branch(db, "owner-a", issue_id, "br-1")
+        assert result["status"] == "insufficient_data"
+        assert result["before"] == {"count": 10, "rated_count": 1, "avg_rating": 2.0}
+        assert result["after"]["rated_count"] == 10
+        assert "delta_avg_rating" not in result
+        for _ in range(9):
+            _feedback(db, "br-1", 2, DONE_AT - timedelta(days=1))
+        db.commit()
+        result = measure_branch(db, "owner-a", issue_id, "br-1")
+        assert result["status"] == "improved"
+        assert result["before"]["count"] == 19
+        assert result["before"]["rated_count"] == 10
+    finally:
+        db.close()
+        engine.dispose()

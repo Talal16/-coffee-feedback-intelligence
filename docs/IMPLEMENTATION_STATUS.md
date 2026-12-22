@@ -6,6 +6,7 @@ This page distinguishes implemented and tested code from planned product scope.
 
 On `review/qr-controls` based on `33876b6`, owner/admin QR pause and resume,
 per-tenant public rate-limit buckets, and plugin LF checkout rules passed local tests.
+Branch outcome measurement also requires ten numeric ratings per period and exposes the rated and total validated counts separately.
 See [handover](HANDOVER.md) and [QR lifecycle](product/QR_FEEDBACK.md).
 No client data was connected. Production readiness remains open under [#5](https://github.com/Talal16/-coffee-feedback-intelligence/issues/5).
 

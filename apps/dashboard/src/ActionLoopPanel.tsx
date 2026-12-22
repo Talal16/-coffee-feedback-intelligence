@@ -256,8 +256,8 @@ export function ActionLoopPanel({ api, lang, request, role, branches, issues, re
 
 type MeasurementResult = {
   status: string;
-  before?: { count: number; avg_rating: number | null };
-  after?: { count: number; avg_rating: number | null };
+  before?: { count: number; rated_count?: number; avg_rating: number | null };
+  after?: { count: number; rated_count?: number; avg_rating: number | null };
 };
 
 function Measurement({ api, lang, request, task }: Pick<Props, "api" | "lang" | "request"> & { task: Task }) {
@@ -275,13 +275,17 @@ function Measurement({ api, lang, request, task }: Pick<Props, "api" | "lang" | 
       setState("error");
     }
   }
-  const labels: Record<string, string> = { improved: "Improved", worse: "Got worse", no_change: "No change",
-    insufficient_data: "Not enough feedback yet", not_started: "Not started" };
+  const labels: Record<string, string> = { improved: "Branch rating rose", worse: "Branch rating fell", no_change: "No clear rating change",
+    insufficient_data: "Need at least 10 ratings in each period", not_started: "Not started" };
   return <div>
     <button className="text-button" disabled={state === "loading"} onClick={load}>{tr(lang, "Check outcomes")}</button>
     {state === "error" && <small role="alert">{tr(lang, "Could not load outcomes")}</small>}
     {result && <small>{tr(lang, labels[result.status] || result.status)}
-      {result.before && result.after && <> · {tr(lang, "before")} {result.before.count} ({result.before.avg_rating ?? "–"}) → {tr(lang, "after")} {result.after.count} ({result.after.avg_rating ?? "–"})</>}
+      {result.before && result.after && <>
+        {" · "}{tr(lang, "Ratings / all validated branch feedback (average)")}
+        {" · "}{tr(lang, "14 days before")} <bdi>{result.before.rated_count ?? "?"}/{result.before.count} ({result.before.avg_rating ?? "–"})</bdi>
+        {" · "}{tr(lang, "14 days after")} <bdi>{result.after.rated_count ?? "?"}/{result.after.count} ({result.after.avg_rating ?? "–"})</bdi>
+      </>}
       {" · "}{tr(lang, "Correlation, not proven cause.")}</small>}
   </div>;
 }
