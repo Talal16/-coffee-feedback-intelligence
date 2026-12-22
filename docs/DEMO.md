@@ -42,7 +42,7 @@ Run it again for a clean take: every run starts from a fresh database with new k
 | 2. Insights | Quality-validated, then a baseline analysis run with evidence |
 | 3. Action proposed → approved | «تقليل وقت الانتظار وقت الزحمة · Cut peak-hour waiting time», backed by 29 complaints, approved by the owner |
 | 4. Split → done | 4 tasks (2 branches × manager/staff), all done and verified 7 days ago |
-| 5. Before/after | Both branches **improved** (the dashboard shows the exact before/after averages per branch) |
+| 5. Before/after | Raw branch averages rose. Both show **review_source_mix** because some channels have fewer than ten ratings per side. |
 | 6. «اتصلّحت» | The customer who complained from the Zamalek QR sees Rafiq's «اتصلّحت، جرّب تاني وقولنا» |
 
 The Competitors tab holds three invented competitors (every name says "demo", links use example.com) with synthetic
@@ -85,9 +85,9 @@ Two more actions are left for live shots:
 - **EN:** "Staff see their tasks on the phone and close them in one tap."
 
 ### Shot 7 — before/after · قبل وبعد (30s)
-- Dashboard → Actions → «تقليل وقت الانتظار» → loop panel → before/after per branch: **improved** in Zamalek and Maadi.
-- **AR:** «بعد التنفيذ بأسبوع، التقييم في الفرعين اتحسّن. وده ارتباط مش إثبات سبب، ورفيق بيقولها بصراحة.»
-- **EN:** "A week after the change, both branches improved. Rafiq labels it a correlation, not proof."
+- Dashboard → Actions → «تقليل وقت الانتظار» → loop panel → before/after per branch. Inspect the source warning in both branches.
+- **AR:** «المتوسط زاد في الفرعين، لكن عيّنة كل قناة لسه صغيرة. هنكمّل الفترة ونقيس الانتظار نفسه قبل قرار التوسّع.»
+- **EN:** "Both branch averages rose. We need more ratings per channel and actual wait times to judge the change."
 
 ### Shot 8 — the customer hears back · العميل بيعرف إنها اتصلّحت (20s)
 - Open the **follow link** from `logins.txt` (`…#follow=…`) → My feedback.

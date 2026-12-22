@@ -145,7 +145,7 @@ def get_improvement_status(db: Session, tenant_id: str) -> dict:
             "approval_status": issue.approval_status, "evidence_count": len(issue.evidence_ids or []),
             "tasks": {s: sum(1 for t in tasks if t.status == s) for s in ("todo", "done", "verified")},
             "before_after": {b: {k: v for k, v in measure_branch(db, tenant_id, issue.id, b).items()
-                                 if k in ("status", "before", "after", "delta_avg_rating")} for b in branches},
+                                 if k in ("status", "before", "after", "delta_avg_rating", "source_comparison")} for b in branches},
         })
     return {"actions": out, "note": "Before/after is a correlation with the action, not a proven cause."}
 

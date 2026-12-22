@@ -1,5 +1,12 @@
 # CFI Project Handover
 
+## 2026-12-22 · Review rating source mix
+
+- Branch [review/qr-controls](https://github.com/Talal16/-coffee-feedback-intelligence/tree/review/qr-controls), parent 40be97f. The two new tests in tests/test_action_measurement.py failed on the parent. Raw ratings rose by 0.8 despite a one-star decline within both synthetic channels.
+- cfi/services/action_measurement.py holds source weights at the pre-action shares of validated numeric ratings. It returns review_source_mix for missing/new sources, sparse samples or a changed direction (including the neutral band). The existing ten-rating minimum per period now applies within each source for this check. This conservative pilot choice may suppress signals for low-volume sources. Compare at the source label level only. Composition within a source, open observation windows, case linkage and causal attribution remain unresolved.
+- cfi/services/mcp_server.py and apps/dashboard/src/{ActionLoopPanel.tsx,i18n.ts} expose the diagnostic without returning source names. cfi/services/demo_seed.py, tests/test_demo_seed.py and docs/DEMO.md now distinguish a higher raw average from sufficient evidence. The seeded issue's separate demonstration outcome is hand-selected and cannot verify this diagnostic.
+- Targeted python -m pytest -q tests/test_demo_seed.py tests/test_action_measurement.py passed 12. Full python -m pytest -q -rs on isolated PostgreSQL and Chromium passed 589 with one opt-in network test skipped and two existing warnings. Ruff, attribution, and npm run build in apps/dashboard passed. No remote CI, PR or deployment claimed. Review the warning and new status with dashboard and API consumers in staging first. Roll back these changes together if necessary. No schema change.
+
 ## 2026-12-22 · Branch outcome measurement
 
 - [review/qr-controls](https://github.com/Talal16/-coffee-feedback-intelligence/tree/review/qr-controls) follows published branch commit 62df0f7. No PR, deployment, or remote CI claimed.

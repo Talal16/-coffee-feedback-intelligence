@@ -39,7 +39,11 @@ def test_seed_runs_the_whole_loop(seeded):
     assert completed.approval_status == "approved" and completed.status == "resolved"
     tasks = db.query(ActionTask).filter_by(issue_id=completed.id).all()
     assert len(tasks) == 4 and {t.status for t in tasks} == {"verified"}
-    assert {b: m["status"] for b, m in result.measurement.items()} == {"zamalek": "improved", "maadi": "improved"}
+    assert set(result.measurement) == {"zamalek", "maadi"}
+    for measurement in result.measurement.values():
+        assert measurement["delta_avg_rating"] > 0
+        assert measurement["status"] == "review_source_mix"
+        assert measurement["source_comparison"] == {"reason": "sparse_source", "fixed_mix_delta": None}
     assert completed.outcome_value > completed.baseline_value
 
     case = db.get(FeedbackCase, result.follow_case_id)

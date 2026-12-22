@@ -332,7 +332,7 @@ def seed(db: Session, tenant_id: str = TENANT_ID, rng_seed: int = 7) -> DemoResu
     measurement = {b: action_measurement.measure_branch(db, tenant_id, issue.id, b) for b in BRANCHES}
     after_ids = _ids(db, tenant_id, "SYNTHETIC-DEMO-fast-after-")
     issue.outcome_value = _avg(db, after_ids)
-    issue.outcome_note = "Before/after per branch shows improved (a correlation, not a proven cause)."
+    issue.outcome_note = "Raw branch ratings rose. Each channel needs more ratings before comparing like with like."
     issue.outcome_recorded_at = _now()
 
     # 6. Resolve the improvement: the customer behind the complaint gets «اتصلّحت» in the app.

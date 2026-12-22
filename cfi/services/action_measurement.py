@@ -4,6 +4,7 @@ Uses only validated feedback from the same branch, from every source (including 
 point is the earliest time a task for that branch was marked done. The result is a correlation,
 never a proven cause, and it needs enough feedback on both sides before it says anything.
 """
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
@@ -24,6 +25,37 @@ def _average(rows: list[Feedback]) -> tuple[int, float | None]:
     if not ratings:
         return 0, None
     return len(ratings), round(sum(ratings) / len(ratings), 2)
+
+
+def _direction(delta: float) -> str:
+    if delta > NO_CHANGE_BAND:
+        return "improved"
+    return "worse" if delta < -NO_CHANGE_BAND else "no_change"
+
+
+def _rated_by_source(rows: list[Feedback]) -> dict[str, list[int]]:
+    groups = defaultdict(list)
+    for row in rows:
+        if row.rating is not None:
+            groups[row.source].append(row.rating)
+    return groups
+
+
+def _source_comparison(before: list[Feedback], after: list[Feedback], raw: float) -> dict:
+    """Hold source shares at baseline. Never silently drop new or missing sources."""
+    left, right = _rated_by_source(before), _rated_by_source(after)
+    if left.keys() != right.keys():
+        return {"reason": "different_sources", "fixed_mix_delta": None}
+    if any(min(len(left[k]), len(right[k])) < MIN_RATINGS_PER_SIDE for k in left):
+        return {"reason": "sparse_source", "fixed_mix_delta": None}
+    total = sum(map(len, left.values()))
+    adjusted = sum(
+        len(scores) * sum(right[k]) / len(right[k]) - sum(scores)
+        for k, scores in left.items()
+    ) / total
+    fixed = round(adjusted, 2)
+    reason = "consistent" if _direction(raw) == _direction(fixed) else "direction_changed"
+    return {"reason": reason, "fixed_mix_delta": fixed}
 
 
 def measure_branch(db: Session, tenant_id: str, issue_id: str, branch_id: str,
@@ -59,11 +91,9 @@ def measure_branch(db: Session, tenant_id: str, issue_id: str, branch_id: str,
     if (min(before_n, after_n) < MIN_RATINGS_PER_SIDE
             or before_avg is None or after_avg is None):
         return {**base, "status": "insufficient_data"}
-    delta = round(after_avg - before_avg, 2)
-    if delta > NO_CHANGE_BAND:
-        status = "improved"
-    elif delta < -NO_CHANGE_BAND:
-        status = "worse"
-    else:
-        status = "no_change"
-    return {**base, "status": status, "delta_avg_rating": delta}
+    # Compare before rounding the means for display, including for a single source.
+    delta = round(sum(r.rating for r in after_rows if r.rating is not None) / after_n
+                  - sum(r.rating for r in before_rows if r.rating is not None) / before_n, 2)
+    comparison = _source_comparison(before_rows, after_rows, delta)
+    status = _direction(delta) if comparison["reason"] == "consistent" else "review_source_mix"
+    return {**base, "status": status, "delta_avg_rating": delta, "source_comparison": comparison}

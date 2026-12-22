@@ -255,6 +255,7 @@ export function ActionLoopPanel({ api, lang, request, role, branches, issues, re
 }
 
 type MeasurementResult = {
+  source_comparison?: { reason: string; fixed_mix_delta: number | null };
   status: string;
   before?: { count: number; rated_count?: number; avg_rating: number | null };
   after?: { count: number; rated_count?: number; avg_rating: number | null };
@@ -276,6 +277,7 @@ function Measurement({ api, lang, request, task }: Pick<Props, "api" | "lang" | 
     }
   }
   const labels: Record<string, string> = { improved: "Branch rating rose", worse: "Branch rating fell", no_change: "No clear rating change",
+    review_source_mix: "Check rating sources before deciding",
     insufficient_data: "Need at least 10 ratings in each period", not_started: "Not started" };
   return <div>
     <button className="text-button" disabled={state === "loading"} onClick={load}>{tr(lang, "Check outcomes")}</button>
@@ -286,6 +288,12 @@ function Measurement({ api, lang, request, task }: Pick<Props, "api" | "lang" | 
         {" · "}{tr(lang, "14 days before")} <bdi>{result.before.rated_count ?? "?"}/{result.before.count} ({result.before.avg_rating ?? "–"})</bdi>
         {" · "}{tr(lang, "14 days after")} <bdi>{result.after.rated_count ?? "?"}/{result.after.count} ({result.after.avg_rating ?? "–"})</bdi>
       </>}
+      {result.source_comparison?.reason === "different_sources" &&
+        <>{" · "}{tr(lang, "A rating source appeared or disappeared. Compare the same channels.")}</>}
+      {result.source_comparison?.reason === "sparse_source" &&
+        <>{" · "}{tr(lang, "Collect 10 ratings per source in each period.")}</>}
+      {result.source_comparison?.fixed_mix_delta != null &&
+        <>{" · "}{tr(lang, "Rating change at the original channel mix")} <bdi>{result.source_comparison.fixed_mix_delta}</bdi></>}
       {" · "}{tr(lang, "Correlation, not proven cause.")}</small>}
   </div>;
 }

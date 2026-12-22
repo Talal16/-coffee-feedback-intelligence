@@ -136,3 +136,55 @@ def test_unrated_comments_do_not_supply_the_missing_rating_sample():
     finally:
         db.close()
         engine.dispose()
+
+
+def test_source_mix_can_hide_a_decline_in_every_channel():
+    db, engine, issue_id = _db()
+    try:
+        _done_task(db, issue_id, "br-1")
+        for source, n_before, n_after, score in [("qr", 10, 40, 5), ("whatsapp", 40, 10, 2)]:
+            for _ in range(n_before):
+                _feedback(db, "br-1", score, DONE_AT - timedelta(days=1), source)
+            for _ in range(n_after):
+                _feedback(db, "br-1", score - 1, DONE_AT, source)
+        db.commit()
+        result = measure_branch(db, "owner-a", issue_id, "br-1")
+        assert result["status"] == "review_source_mix"
+        assert result["delta_avg_rating"] == 0.8
+        assert result["source_comparison"]["fixed_mix_delta"] == -1
+        assert result["source_comparison"]["reason"] == "direction_changed"
+    finally:
+        db.close()
+        engine.dispose()
+
+
+def test_new_or_sparse_sources_cannot_be_treated_as_comparable():
+    db, engine, issue_id = _db()
+    try:
+        _done_task(db, issue_id, "br-1")
+        for _ in range(10):
+            _feedback(db, "br-1", 2, DONE_AT - timedelta(days=1))
+            _feedback(db, "br-1", 3, DONE_AT)
+            _feedback(db, "br-1", 5, DONE_AT, "qr")
+        db.commit()
+        first = measure_branch(db, "owner-a", issue_id, "br-1")
+        assert first["status"] == "review_source_mix"
+        assert first["source_comparison"]["reason"] == "different_sources"
+        _feedback(db, "br-1", 3, DONE_AT - timedelta(days=1), "qr")
+        db.commit()
+        sparse = measure_branch(db, "owner-a", issue_id, "br-1")
+        assert sparse["status"] == "review_source_mix"
+        assert sparse["source_comparison"]["reason"] == "sparse_source"
+        for _ in range(9):
+            _feedback(db, "br-1", 3, DONE_AT - timedelta(days=1), "qr")
+        _feedback(db, "br-1", None, DONE_AT, "other")
+        _feedback(db, "br-1", 1, DONE_AT, "excluded", "pending")
+        _feedback(db, "br-2", 1, DONE_AT, "excluded")
+        db.commit()
+        result = measure_branch(db, "owner-a", issue_id, "br-1")
+        assert result["status"] == "improved"
+        assert result["source_comparison"]["fixed_mix_delta"] == 1.5
+        assert result["source_comparison"]["reason"] == "consistent"
+    finally:
+        db.close()
+        engine.dispose()
