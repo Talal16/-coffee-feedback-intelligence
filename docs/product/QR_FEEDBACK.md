@@ -14,3 +14,14 @@ Mobile-first feedback without mandatory accounts. Dynamic QR identity per branch
   `scripts/render_poster_assets.mjs` (the server has no Arabic text shaping, so it never draws text itself).
 - **Public:** the portal reads `GET /api/v1/public/qr/{token}/branding` and `/logo`; access is by QR token, never tenant id.
 - The dashboard offers PDF A4, PDF A5, PNG, copy link and share (Web Share API with the PNG, falling back to the link).
+
+## Branch review · QR availability
+
+An owner or admin can use `PUT /api/v1/qr/targets/{id}/availability` with a JSON boolean
+`{"active":false}` to pause a target. Use `GET /api/v1/qr/targets?include_paused=true`
+to list its status and the same PUT with `true` to resume after checking the branch and product.
+The default list omits paused targets. Pausing makes the public QR portal unavailable for
+new requests, including follow-up through that QR, and disables new posters and images.
+Prior feedback remains stored. Requests already in progress can finish. Resuming reuses
+the same link. Pause is not token rotation or deletion. Use only with owner authorization.
+This endpoint is available for review on the branch. No dashboard switch or production rollout yet.

@@ -2,6 +2,13 @@
 
 This page distinguishes implemented and tested code from planned product scope.
 
+## 2026-12-22 · Branch review, not deployed
+
+On `review/qr-controls` based on `33876b6`, owner/admin QR pause and resume,
+per-tenant public rate-limit buckets, and plugin LF checkout rules passed local tests.
+See [handover](HANDOVER.md) and [QR lifecycle](product/QR_FEEDBACK.md).
+No client data was connected. Production readiness remains open under [#5](https://github.com/Talal16/-coffee-feedback-intelligence/issues/5).
+
 ## Public hub, Business X-Ray and skill installer (2026-12-18)
 
 - Implemented and tested: bilingual static hub, local X-Ray report, skill registry, installer with approval, integrity check, rollback and removal. See [HUB.md](product/HUB.md).

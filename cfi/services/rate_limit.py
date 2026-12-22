@@ -1,6 +1,7 @@
 """Atomic, privacy-preserving rate limiting for public feedback endpoints."""
 import hashlib
 import hmac
+import json
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -44,7 +45,7 @@ def consume_public_rate_limit(
 
     digest = hmac.new(
         secret.encode(),
-        f"{scope}:{client_ip}".encode(),
+        json.dumps([tenant_id, scope, client_ip], separators=(",", ":")).encode(),
         hashlib.sha256,
     ).hexdigest()
     now_epoch = int(time.time())

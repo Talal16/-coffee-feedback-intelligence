@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -9,7 +11,8 @@ from cfi.db.base import Base
 from cfi.db.session import get_db
 
 
-def test_public_qr_feedback_is_limited_per_ip_and_target():
+def test_public_qr_feedback_is_limited_per_ip_and_target(monkeypatch):
+    monkeypatch.setattr("cfi.services.rate_limit.time", SimpleNamespace(time=lambda: 120))
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},

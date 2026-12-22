@@ -1,4 +1,5 @@
 import pytest
+from types import SimpleNamespace
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -18,6 +19,10 @@ def test_public_rate_limit_is_atomic_and_scoped_by_target_and_client(monkeypatch
     )
     Base.metadata.create_all(engine)
     db = sessionmaker(bind=engine)()
+    # Exercise one complete window deterministically, then cross its boundary.
+    clock = SimpleNamespace(time=lambda: 120)
+    monkeypatch.setattr("cfi.services.rate_limit.time", clock)
+    db.add(Tenant(id="second", name="Other tenant"))
     db.add(Tenant(id="rate-tenant", name="Rate Tenant"))
     db.commit()
     monkeypatch.setattr(
@@ -30,6 +35,11 @@ def test_public_rate_limit_is_atomic_and_scoped_by_target_and_client(monkeypatch
             for _ in range(6)
         ]
         assert counts == [1, 2, 3, 4, 5, 6]
+        assert consume_public_rate_limit(db, "second", "qr:target-a", "203.0.113.10") == 1
+        clock.time = lambda: 179
+        assert consume_public_rate_limit(db, "rate-tenant", "qr:target-a", "203.0.113.10") == 7
+        clock.time = lambda: 180
+        assert consume_public_rate_limit(db, "rate-tenant", "qr:target-a", "203.0.113.10") == 1
         assert consume_public_rate_limit(db, "rate-tenant", "qr:target-a", "203.0.113.11") == 1
         assert consume_public_rate_limit(db, "rate-tenant", "qr:target-b", "203.0.113.10") == 1
     finally:

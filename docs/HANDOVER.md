@@ -1,5 +1,16 @@
 # CFI Project Handover
 
+## 2026-12-22 · Branch review
+
+- Branch `review/qr-controls`, base [33876b6](https://github.com/Talal16/-coffee-feedback-intelligence/commit/33876b6d044e077475198c5f2e9d1ae3e62691fc). Prepared for branch review. No merge, deployment or live owner connection. The GitHub workflow query returned no runs for that SHA. [Production checks](https://github.com/Talal16/-coffee-feedback-intelligence/issues/5) remain open.
+- `cfi/api/routes/qr.py` and `tests/test_qr_catalog_validation.py` cover authorized target pause, listing, resume, retention, inactive catalog and tenant scope. Documented in `docs/product/QR_FEEDBACK.md` and `docs/IMPLEMENTATION_STATUS.md`.
+- `cfi/services/rate_limit.py` isolates counters by tenant as well as scope and client. `tests/test_public_rate_limit.py` and `tests/test_qr_rate_limit_api.py` pin the minute in tests and exercise rollover. New bucket keys reset counts once during rollout. Old buckets age out via existing cleanup. Coordinate the switch across instances. The baseline run failed one wall-clock-sensitive assertion.
+- Added `.gitattributes` for plugin source and generated files. A staged checkout with `git -c core.autocrlf=true checkout-index -a --prefix=<empty-dir>/` passed `python scripts/build_plugins.py --check` and the X-Ray script checksum check on Linux. Windows itself was not run.
+- Local Python 3.12, isolated PostgreSQL 16.2 cfi_test, Chromium and Claude Code 2.1.355. `python -m pytest -q -rs` passed 586 with one opt-in skip and two warnings (TestClient and test JWT key). `RAFIQ_LIVE_RESEARCH=1 python -m pytest -q tests/test_rafiq_rd_research.py::test_live_search_and_verify` passed separately. `ruff check .` and `python scripts/check_attribution.py` passed. External research used a generic query only.
+- Next review the QR portal pause behavior with an owner, the dashboard control and rollout timing before any deployment. Confirm owner authorization and source terms before live collection.
+
+## Prior handover
+
 **Last updated:** 2026-12-18
 **Repository:** https://github.com/Talal16/-coffee-feedback-intelligence  
 **Handover branch:** `main`  
@@ -711,7 +722,7 @@ Read `docs/IMPLEMENTATION_STATUS.md` (section "Shipped 2026-12-08") for the list
 - Branch and base: feat/dashboard-experience-v2 at 3f4125895e1226e550c1e7255b62fa073b70f233, uncommitted in C:\talal\rafiq-dashboard-v2.
 - Scope: Workspace.tsx and styles.css add four phase illustrations using color, icon, sequence number and a desktop connector. i18n.ts and App.tsx keep the explicit language selection above the workspace default and translate each label and action prompt.
 - Verified: npm --prefix apps/dashboard run build passed. Playwright confirmed English and Arabic layout and reading order at 1440 and 390 px, Arabic at 320 px, phase selection, no horizontal overflow and the language preference after reconnecting. Screenshots are linked from docs/reviews/DASHBOARD_EXPERIENCE_V2.md.
-- Local review only on the synthetic API and Vite workspace. No CI, PR, merge or external deployment. No new workflow or data model risks.
+- Branch review on the synthetic API and Vite workspace. No CI, PR, merge or external deployment. No new workflow or data model risks.
 - Next action: include both desktop and mobile captures in the owner review.
 
 ### Authorized research and main integration

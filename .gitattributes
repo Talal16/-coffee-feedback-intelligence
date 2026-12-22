@@ -1,0 +1,10 @@
+# Canonical plugin sources and generated files must match their LF checksums on Windows.
+/.agents/skills/** text=auto eol=lf
+/.agents/plugins/marketplace.json text eol=lf
+/.claude-plugin/marketplace.json text eol=lf
+/plugins/rafiq-feedback-intelligence/** text=auto eol=lf
+/LICENSE text eol=lf
+/NOTICE text eol=lf
+/docs/brand/2a-ra-eyes.svg text eol=lf
+/docs/CREATOR.md text eol=lf
+/docs/product/RAFIQ_PLUGIN_CHANGELOG.md text eol=lf

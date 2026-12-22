@@ -3,7 +3,7 @@ from uuid import uuid4
 import qrcode
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 from sqlalchemy.orm import Session
 from cfi.api.dependencies import TenantPrincipal, get_tenant_principal
 from cfi.core.config import get_settings
@@ -30,19 +30,43 @@ class PublicQRFeedback(BaseModel):
     customer_token: str | None = Field(default=None, max_length=200)
 
 
+class QRAvailability(BaseModel):
+    active: StrictBool
+
+
+def _check_catalog(db: Session, tenant_id: str, branch_id: str | None, product_id: str | None):
+    if branch_id and db.query(BusinessBranch.id).filter_by(
+        id=branch_id, tenant_id=tenant_id, active=True
+    ).first() is None:
+        raise HTTPException(status_code=422, detail="Branch does not exist in this tenant")
+    if product_id and db.query(BusinessProduct.id).filter_by(
+        id=product_id, tenant_id=tenant_id, active=True
+    ).first() is None:
+        raise HTTPException(status_code=422, detail="Product does not exist in this tenant")
+
+
+@router.put("/qr/targets/{target_id}/availability")
+def set_availability(target_id: str, payload: QRAvailability,
+                     principal: TenantPrincipal = Depends(get_tenant_principal),
+                     db: Session = Depends(get_db)):
+    if principal.role not in {"owner", "admin"}:
+        raise HTTPException(status_code=403, detail="Admin role required")
+    target = db.query(QRTarget).filter_by(id=target_id, tenant_id=principal.tenant_id).first()
+    if target is None:
+        raise HTTPException(status_code=404, detail="QR target not found")
+    if payload.active:
+        _check_catalog(db, principal.tenant_id, target.branch_id, target.product_id)
+    target.active = payload.active
+    db.commit()
+    return {"id": target.id, "active": target.active}
+
+
 @router.post("/qr/targets", status_code=201)
 def create_qr_target(payload: QRCreate, principal: TenantPrincipal = Depends(get_tenant_principal),
                      db: Session = Depends(get_db)):
     from cfi.services.collection import ensure_tenant
     ensure_tenant(db, principal.tenant_id)
-    if payload.branch_id and db.query(BusinessBranch.id).filter_by(
-        id=payload.branch_id, tenant_id=principal.tenant_id, active=True
-    ).first() is None:
-        raise HTTPException(status_code=422, detail="Branch does not exist in this tenant")
-    if payload.product_id and db.query(BusinessProduct.id).filter_by(
-        id=payload.product_id, tenant_id=principal.tenant_id, active=True
-    ).first() is None:
-        raise HTTPException(status_code=422, detail="Product does not exist in this tenant")
+    _check_catalog(db, principal.tenant_id, payload.branch_id, payload.product_id)
     token = uuid4().hex + uuid4().hex
     target = QRTarget(id=str(uuid4()), token=token, tenant_id=principal.tenant_id,
                       label=payload.label, branch_id=payload.branch_id, product_id=payload.product_id)
@@ -57,19 +81,23 @@ def _portal_url(target: QRTarget) -> str:
 
 
 @router.get("/qr/targets")
-def list_qr_targets(principal: TenantPrincipal = Depends(get_tenant_principal),
+def list_qr_targets(include_paused: bool = False, principal: TenantPrincipal = Depends(get_tenant_principal),
                     db: Session = Depends(get_db)):
-    rows = (db.query(QRTarget).filter_by(tenant_id=principal.tenant_id, active=True)
-            .order_by(QRTarget.created_at.asc()).all())
+    if include_paused and principal.role not in {"admin", "owner"}:
+        raise HTTPException(status_code=403, detail="Admin role required")
+    targets = db.query(QRTarget).filter_by(tenant_id=principal.tenant_id)
+    if not include_paused:
+        targets = targets.filter_by(active=True)
+    rows = targets.order_by(QRTarget.created_at.asc()).all()
     return {"items": [{"id": t.id, "label": t.label, "branch_id": t.branch_id, "product_id": t.product_id,
-                       "feedback_url": _portal_url(t)} for t in rows]}
+                       "feedback_url": _portal_url(t), "active": t.active} for t in rows]}
 
 
 @router.get("/qr/targets/{target_id}/poster")
 def qr_poster(target_id: str, format: str = "pdf", size: str = "a4",
               principal: TenantPrincipal = Depends(get_tenant_principal), db: Session = Depends(get_db)):
     """Printable poster (PDF, A4/A5) or a PNG for sharing online. Business logo, QR, Rafiq attribution."""
-    target = db.query(QRTarget).filter_by(id=target_id, tenant_id=principal.tenant_id).first()
+    target = db.query(QRTarget).filter_by(id=target_id, tenant_id=principal.tenant_id, active=True).first()
     if target is None:
         raise HTTPException(status_code=404, detail="QR target not found")
     if format not in ("pdf", "png") or size not in branding.SIZES:
@@ -105,7 +133,7 @@ def public_logo(token: str, db: Session = Depends(get_db)):
 @router.get("/qr/targets/{target_id}/image")
 def qr_image(target_id: str, principal: TenantPrincipal = Depends(get_tenant_principal),
              db: Session = Depends(get_db)):
-    target = db.query(QRTarget).filter_by(id=target_id, tenant_id=principal.tenant_id).first()
+    target = db.query(QRTarget).filter_by(id=target_id, tenant_id=principal.tenant_id, active=True).first()
     if target is None:
         raise HTTPException(status_code=404, detail="QR target not found")
     image = qrcode.make(_portal_url(target))
