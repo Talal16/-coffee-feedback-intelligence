@@ -24,7 +24,7 @@ PROMISE_AR = IDENTITY["promise"]["ar"]
 
 
 def header(product: str | None = None, language: str = "ar") -> str:
-    """The identity-kit header line, e.g. '✦ رفيق | Feedback Intelligence'."""
+    """The identity-kit header line, e.g. '◆ رفيق | Feedback Intelligence'."""
     lang = "en" if language == "en" else "ar"
     return IDENTITY["headers"][product or IDENTITY["default_product"]][lang]
 

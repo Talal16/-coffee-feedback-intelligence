@@ -83,7 +83,7 @@ def test_core_journey(env, tmp_path, monkeypatch):
         rdc = public("show_rd_solutions", {"cards": [solution], "sources": sources})
     finally:
         get_settings.cache_clear()
-    assert fb["structuredContent"]["identity"]["header"] == "✦ رفيق | Feedback Intelligence"
+    assert fb["structuredContent"]["identity"]["header"] == "◆ رفيق | Feedback Intelligence"
     assert rdc["structuredContent"]["items"][0]["sources"][0]["verified"] is True
     for result in (fb, rdc):
         assert result["_meta"]["rafiq/identity_version"] == VERSION

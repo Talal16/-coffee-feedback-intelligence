@@ -1,7 +1,7 @@
 // Staff app service worker: keeps the app shell available offline. API calls always go to the network,
 // so feedback, history and statuses are never served stale and nothing private is cached.
 const CACHE = "rafiq-staff-v2";
-const SHELL = ["/", "/manifest.webmanifest", "/brand/2a-ra-eyes.svg", "/icons/icon-192.png"];
+const SHELL = ["/", "/manifest.webmanifest", "/brand/mark.svg", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));

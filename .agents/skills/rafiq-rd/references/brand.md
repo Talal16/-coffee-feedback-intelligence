@@ -7,8 +7,8 @@ Show the name as **رفيق** in Arabic and **Rafiq** in English. Give the R&D c
 | Token | Hex | Use |
 | --- | --- | --- |
 | Brand | `#0F5E5A` | Primary heading, links, and skill accent |
-| Surface | `#F5EDE3` | Background |
-| Ink | `#2B1E17` | Body text |
+| Surface | `#EEF1F0` | Background |
+| Ink | `#12211F` | Body text |
 | Accent | `#D99A1E` | Graphic emphasis or pending-check border |
 | Success | `#3F7D5A` | Verified improvement |
 | Danger | `#B3412E` | A blocker that requires action |

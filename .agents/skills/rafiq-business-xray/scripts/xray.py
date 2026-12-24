@@ -466,13 +466,13 @@ def plan(result: dict, lang: str) -> list[tuple[str, str]]:
     return list(zip(weeks, (first[i], second[i], third[i], fourth)))
 
 
-CSS = """:root{--teal:#0F5E5A;--ink:#2B1E17;--gold:#D99A1E;--line:#d9ded6;--muted:#5f5e59}
-*{box-sizing:border-box}body{margin:0;background:#f8f6f0;color:var(--ink);font:16px/1.75 "IBM Plex Sans Arabic",system-ui,"Segoe UI",Arial,sans-serif}
+CSS = """:root{--teal:#0F5E5A;--ink:#12211F;--gold:#D99A1E;--line:#d9ded6;--muted:#5f5e59}
+*{box-sizing:border-box}body{margin:0;background:#EEF1F0;color:var(--ink);font:16px/1.75 "IBM Plex Sans Arabic",system-ui,"Segoe UI",Arial,sans-serif}
 main{max-width:900px;margin:auto;padding:28px 20px 48px}h1{color:var(--teal);font-size:clamp(28px,5vw,42px);line-height:1.25;margin:4px 0}
 h2{color:var(--teal);font-size:23px;margin:38px 0 10px}h3{font-size:18px;margin:0 0 6px}p{margin:6px 0}
 .banner{background:#f7e7c4;border:1px solid var(--gold);border-radius:10px;padding:10px 14px;font-weight:700;margin:0 0 18px}
 .lead{background:var(--teal);color:#fff;border-radius:18px;padding:22px 24px;margin:20px 0}.lead h2{color:#fff;margin:0 0 6px}
-.item{background:#fffdf9;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:10px 0}
+.item{background:#FFFFFF;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:10px 0}
 .muted{color:var(--muted);font-size:14px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
 th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line)}td.n{font-variant-numeric:tabular-nums}
 blockquote{margin:8px 0;padding:0 12px;border-inline-start:3px solid var(--gold)}a{color:var(--teal)}ol,ul{padding-inline-start:22px}

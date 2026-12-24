@@ -42,7 +42,7 @@ def test_feedback_card_renders_and_logo_asks_host_to_open_the_platform(tmp_path)
                    "action": "خط للطلبات السريعة من 12 لـ 3", "measure": "متوسط وقت التحضير", "status": "proposed"}],
         "note": "<img src=x onerror=alert(1)>"})
     text, log = _render(result, shot=str(tmp_path / "card.png"))
-    assert "✦ رفيق | Feedback Intelligence" in text and "تأخير الطلبات وقت الغدا" in text
+    assert "◆ رفيق | Feedback Intelligence" in text and "تأخير الطلبات وقت الغدا" in text
     assert "<img src=x onerror=alert(1)>" in text  # shown as text, not executed
     methods = [m.get("method") for m in log]
     assert methods[:2] == ["ui/initialize", "ui/notifications/initialized"]

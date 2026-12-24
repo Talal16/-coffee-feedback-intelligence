@@ -7,6 +7,16 @@
 **Latest merged commit:** `fef40a0` (feat: add CFI sprint board and Business Analyst setup)
 **Status:** PRs #6–#20 are merged into `main`, including PR #14 (merged 2026-12-04 23:34 UTC). CI on the PR #14 merge commit `fef40a0` passed; PR #20 CI passed 6/6 and PR #19 current-head CI passed 7/7. No production deployment or live Railway provisioning was performed.
 
+## Rafiq identity v2 (2026-12-24, branch `feat/rafiq-identity-v2`)
+
+- Founder approved design round 20. Story: `docs/brand/STORY.md`. Decision: `docs/decisions/0003-rafiq-identity-v2.md`.
+- `scripts/build_brand_assets.py` draws every SVG and writes the copies in the apps, skills and MCP cards. The ر-with-eyes marks and `e-*` files are gone; states are now `state-*.svg`.
+- Neutrals moved to #EEF1F0 / #12211F / #55625F. Text mark ✦ is now ◆. Identity kit 2.0.0, skill versions raised, plugin 1.0.0-rc.2.
+- Service-worker caches raised to v2 so installed apps drop the old icon.
+Tests (Linux, Python 3.13): full pytest 575 passed / 10 skipped; ruff, attribution and identity checks passed; three frontend builds passed; browser E2E 16 passed; dashboard, portal and hub screens reviewed by eye.
+Not done: PostgreSQL tests, trademark or similarity search, outside recognition test, deployment. The live Rafiq Finance site is hosted outside this repo and still shows the old mark (`/rafiq.png` there must be replaced from `docs/brand/product-finance.svg`).
+Next action: founder reviews the draft PR.
+
 ## Owner connection journey (2026-12-21, branch `feat/owner-connect-journey` on `217fe36`, local only)
 
 - Owners no longer see client ids or secrets: operator-side `CFI_GBP_CLIENT_SECRET` / `CFI_GOOGLE_SHEETS_CLIENT_SECRET`; owner switch `PUT /connectors/{p}/enabled`.

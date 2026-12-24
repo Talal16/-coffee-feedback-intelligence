@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect width="240" height="240" rx="36" fill="#0F5E5A"/>
-<path d="M150 60c10 40 6 92-30 120-22 17-50 20-74 14" fill="none" stroke="#F5EDE3" stroke-width="22" stroke-linecap="round"/>
-<path d="M160 74l10-26 22 16" fill="none" stroke="#D99A1E" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="82" cy="104" r="11" fill="#F5EDE3"/><circle cx="112" cy="88" r="11" fill="#F5EDE3"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Rafiq rd"><rect width="400" height="400" rx="92" fill="#12211F"/><g transform="translate(47.19 47.19) scale(0.7640)"><path fill="none" stroke="#FFFFFF" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" d="M86,346 V172 A86,86 0 0 1 172,86 H200"/><path fill="none" stroke="#5FB8AE" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" d="M314,54 V228 A86,86 0 0 1 228,314 H200"/><path fill="#B58AE8" fill-rule="evenodd" d="M192,134 A54,54 0 1 0 220.6,233.8 L247,260.2 L271.2,236 L244.8,209.6 A54,54 0 0 0 192,134 Z M192,164 A24,24 0 1 1 192,212 A24,24 0 1 1 192,164 Z"/></g></svg>

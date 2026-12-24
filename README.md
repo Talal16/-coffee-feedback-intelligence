@@ -40,12 +40,12 @@ The example uses an invented café. For your own business, follow the [input gui
 
 | | Expression | When you see it |
 | --- | --- | --- |
-| <img src="docs/brand/2a-ra-eyes.svg" width="40" alt=""> | default | Rafiq is ready to answer questions about your feedback |
-| <img src="docs/brand/e-thinking.svg" width="40" alt=""> | thinking | Rafiq is working on an answer |
-| <img src="docs/brand/e-happy.svg" width="40" alt=""> | happy | A check passed |
-| <img src="docs/brand/e-celebrate.svg" width="40" alt=""> | celebrate | A verified improvement, and only when the owner's own target was met |
-| <img src="docs/brand/e-alert.svg" width="40" alt=""> | alert | Something needs your approval or attention |
-| <img src="docs/brand/e-away.svg" width="40" alt=""> | away | Nothing to show right now |
+| <img src="docs/brand/mark.svg" width="40" alt=""> | default | Rafiq is ready to answer questions about your feedback |
+| <img src="docs/brand/state-thinking.svg" width="40" alt=""> | thinking | Rafiq is working on an answer |
+| <img src="docs/brand/state-happy.svg" width="40" alt=""> | happy | A check passed |
+| <img src="docs/brand/state-celebrate.svg" width="40" alt=""> | celebrate | A verified improvement, and only when the owner's own target was met |
+| <img src="docs/brand/state-alert.svg" width="40" alt=""> | alert | Something needs your approval or attention |
+| <img src="docs/brand/state-away.svg" width="40" alt=""> | away | Nothing to show right now |
 
 - Collects feedback only from sources the owner authorizes.
 - Validates and de-duplicates records without inventing missing values.

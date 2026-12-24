@@ -17,4 +17,4 @@
 3. Restyle the task workflow while preserving existing permissions and evidence references.
 4. Add authenticated named responsibility and branch authorization before enabling person-level workflow. Treat agent proposal runs as a separate auditable workflow with tenant opt-in.
 
-Use graphite and ivory for structure, chartreuse for a focused action, and distinct lane colors for task state. Use shared spacing and card borders. Preserve reading direction with logical layout properties and keep controls keyboard-accessible.
+Use ink and cool white for structure, saffron for the one focused action, and distinct lane colors for task state. Use shared spacing and card borders. Preserve reading direction with logical layout properties and keep controls keyboard-accessible.

@@ -298,8 +298,8 @@ def render_cards(cards: list[dict], sources: list[dict], lang: str = "ar") -> st
     out = [f'<!doctype html><html lang="{lang}" dir="{"rtl" if lang == "ar" else "ltr"}"><head><meta charset="utf-8">'
            '<meta name="viewport" content="width=device-width,initial-scale=1">'
            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">'
-           f'<title>{e(head)}</title><style>body{{margin:0;background:#F5EDE3;color:#2B1E17;font:16px/1.7 system-ui,'
-           'sans-serif}main{max-width:860px;margin:auto;padding:24px 18px}.card{background:#fffdf9;border:1px solid '
+           f'<title>{e(head)}</title><style>body{{margin:0;background:#EEF1F0;color:#12211F;font:16px/1.7 system-ui,'
+           'sans-serif}main{max-width:860px;margin:auto;padding:24px 18px}.card{background:#FFFFFF;border:1px solid '
            '#ddd6cb;border-radius:14px;padding:16px 18px;margin:14px 0}h2{color:#0F5E5A;margin:0 0 8px}a{color:#0F5E5A}'
            '.rafiq a{font-weight:800;text-decoration:none}.muted{color:#5f5e59;font-size:14px}footer{margin-top:28px;'
            'font-size:14px;color:#5f5e59}</style></head><body><main>',

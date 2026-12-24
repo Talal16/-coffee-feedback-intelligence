@@ -145,7 +145,7 @@ def test_cards_command_renders_branded_page_offline(tmp_path):
                           capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
     page = (tmp_path / "out" / "solution-cards.html").read_text(encoding="utf-8")
-    assert "✦ رفيق | R&amp;D" in page and "✦ بواسطة رفيق — R&amp;D" in page
+    assert "◆ رفيق | R&amp;D" in page and "◆ بواسطة رفيق — R&amp;D" in page
     assert "https://doi.org/10.1000/ok" in page and "Powered by Coffee Feedback Intelligence" in page
     assert json.loads((tmp_path / "out" / "solution-cards.json").read_text())["identity_version"]
 

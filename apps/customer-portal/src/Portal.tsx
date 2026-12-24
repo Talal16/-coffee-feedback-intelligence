@@ -284,7 +284,7 @@ export default function Portal() {
         <button type="button" className="lang-switch" onClick={() => setLang(lang === "en" ? "ar" : "en")}>{T.switchTo}</button>
       </header>
 
-      {!token || unavailable ? <section className="thanks"><img src="/brand/e-away.svg" alt="" width={56} height={56} /><p>{token ? T.unavailable : T.noCode}</p></section> : <>
+      {!token || unavailable ? <section className="thanks"><img src="/brand/state-away.svg" alt="" width={56} height={56} /><p>{token ? T.unavailable : T.noCode}</p></section> : <>
         <nav className="tabs" role="tablist">
           <button role="tab" aria-selected={view !== "history"} className={view !== "history" ? "on" : ""} onClick={() => { setView("rate"); setError(""); }}>{T.tabRate}</button>
           <button role="tab" aria-selected={view === "history"} className={view === "history" ? "on" : ""} onClick={() => { setView("history"); setError(""); }}>{T.tabHistory}</button>
@@ -315,7 +315,7 @@ export default function Portal() {
         </>}
 
         {view === "thanks" && <section className="thanks">
-          <img src="/brand/e-happy.svg" alt="" width={64} height={64} />
+          <img src="/brand/state-happy.svg" alt="" width={64} height={64} />
           <h1>{T.thanksTitle}</h1>
           <p>{T.thanksBody}</p>
           <button className="submit" onClick={() => setView("history")}>{T.follow}</button>
@@ -350,7 +350,7 @@ export default function Portal() {
               {c.messages.length > 0 && <div className="thread">
                 {c.messages.map((m) => <div key={m.id} className={`bubble ${m.author}`} data-testid="message">
                   <small>{m.author === "customer" ? T.you : m.author === "rafiq" ? T.rafiq : business} · {date(m.created_at)}</small>
-                  <p>{m.author === "rafiq" && <img src="/brand/e-celebrate.svg" alt="" width={18} height={18} />} {m.body}</p>
+                  <p>{m.author === "rafiq" && <img src="/brand/state-celebrate.svg" alt="" width={18} height={18} />} {m.body}</p>
                 </div>)}
               </div>}
               {replyOpen === c.id ? <div className="reply-box">
@@ -368,7 +368,7 @@ export default function Portal() {
       </>}
 
       <footer>
-        <img src="/brand/2a-ra-eyes.svg" alt="Rafiq" width={22} height={22} />
+        <img src="/brand/mark.svg" alt="Rafiq" width={22} height={22} />
         <span>{lang === "ar" ? "رفيق بيسمعك" : "Rafiq is listening"}</span>
         <a href="https://github.com/Talal16/-coffee-feedback-intelligence" target="_blank" rel="noopener noreferrer">{T.footer}</a>
       </footer>

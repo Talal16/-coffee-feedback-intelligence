@@ -1,5 +1,5 @@
 {
-  "identity_version": "1.0.0",
+  "identity_version": "2.0.0",
   "family": {
     "ar": "رفيق",
     "en": "RAFIQ"
@@ -41,14 +41,25 @@
       "internal": true
     }
   },
-  "mark": "✦",
+  "mark": "◆",
+  "story": {
+    "ar": "إنت ورفيق، والقيمة بينكم.",
+    "en": "You and Rafiq, and the value between you.",
+    "detail_ar": "حرف r هو إنت، وحرف ر هو رفيق، والنقطة الزعفراني بينهم هي القيمة.",
+    "detail_en": "The r is you, the ر is Rafiq, and the saffron diamond between them is the value.",
+    "source": "docs/brand/STORY.md"
+  },
+  "campaign_line": {
+    "ar": "رفيق في كتفك",
+    "en": "Rafiq has your back"
+  },
   "header_template": {
-    "ar": "✦ رفيق | {product}",
-    "en": "✦ RAFIQ | {product}"
+    "ar": "◆ رفيق | {product}",
+    "en": "◆ RAFIQ | {product}"
   },
   "signature_template": {
-    "ar": "✦ بواسطة رفيق — {product}",
-    "en": "✦ by Rafiq — {product}"
+    "ar": "◆ بواسطة رفيق — {product}",
+    "en": "◆ by Rafiq — {product}"
   },
   "attribution": {
     "text": "Powered by Coffee Feedback Intelligence",
@@ -64,22 +75,15 @@
     }
   },
   "palette": {
-    "status": "approved (docs/brand/README.md)",
+    "status": "approved 2026-12-24 (docs/brand/README.md)",
     "brand": "#0F5E5A",
-    "surface": "#F5EDE3",
-    "ink": "#2B1E17",
+    "brand_light": "#5FB8AE",
+    "surface": "#EEF1F0",
+    "ink": "#12211F",
+    "muted": "#55625F",
     "accent": "#D99A1E",
     "success": "#3F7D5A",
     "danger": "#B3412E"
-  },
-  "proposed_palette": {
-    "status": "proposed in the 2026-12 identity brief; not applied until the founder approves replacing the approved palette",
-    "primary": "#123C32",
-    "secondary": "#1E594A",
-    "accent": "#D1E8A3",
-    "background": "#F7F9F6",
-    "text": "#182620",
-    "muted": "#66766E"
   },
   "response_contract": [
     "Rafiq header line with the product name",

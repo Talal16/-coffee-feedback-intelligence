@@ -1,8 +1,8 @@
 /* Palette from docs/brand/README.md; layout language from the Rafiq Finance companion. */
-:root{--teal:#0F5E5A;--deep:#0b4643;--cream:#F5EDE3;--ink:#2B1E17;--gold:#D99A1E;--muted:#5f5e59;--line:#d9ded6;--paper:#fffdf9}
+:root{--teal:#0F5E5A;--deep:#0b4643;--cream:#EEF1F0;--ink:#12211F;--gold:#D99A1E;--muted:#5f5e59;--line:#d9ded6;--paper:#FFFFFF}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;color:var(--ink);background:#f8f6f0;font:17px/1.75 "IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+body{margin:0;color:var(--ink);background:#EEF1F0;font:17px/1.75 "IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
 a{color:var(--teal);text-underline-offset:4px}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:4px}
 .wrap{width:100%;max-width:1080px;margin:auto;padding-inline:24px}

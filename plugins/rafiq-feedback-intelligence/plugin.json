@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "rafiq-feedback-intelligence",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "Rafiq Feedback Intelligence: analyse your own customer feedback on your computer into problems with evidence, a practical action and a measure, with optional Rafiq R&D research. No server or account needed.",
   "author": {
     "name": "Talal Ibrahim",

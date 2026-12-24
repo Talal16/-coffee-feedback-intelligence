@@ -26,7 +26,7 @@ DEMO = ROOT / "examples" / "business-xray"
 STATIC = ROOT / "apps" / "hub" / "static"
 SOURCES = (PRODUCT / "RAFIQ_PRODUCTS.json", PRODUCT / "RAFIQ_SKILLS.json", PRODUCT / "RAFIQ_RESULTS.json",
            PRODUCT / "RAFIQ_PLATFORMS.json", ROOT / "docs" / "brand" / "rafiq-identity.json",
-           ROOT / "docs" / "CONTACT.md", DEMO, STATIC, ROOT / "docs" / "brand" / "2a-ra-eyes.svg")
+           ROOT / "docs" / "CONTACT.md", DEMO, STATIC, ROOT / "docs" / "brand" / "mark.svg")
 OUT_MARK = ".rafiq-hub"
 
 # slug: (Arabic name, English name, shown in the top menu)
@@ -353,7 +353,7 @@ def build(out: Path) -> list[Path]:
             written.append(folder / "index.html")
     for name in ("hub.css", "hub.js"):
         shutil.copyfile(STATIC / name, out / name)
-    shutil.copyfile(ROOT / "docs" / "brand" / "2a-ra-eyes.svg", out / "rafiq.svg")
+    shutil.copyfile(ROOT / "docs" / "brand" / "mark.svg", out / "rafiq.svg")
     if OPTIONS["growth_endpoint"]:
         shutil.copyfile(ROOT / "cfi" / "assets" / "growth" / "rafiq-growth.js", out / "rafiq-growth.js")
     reports = out / "reports"

@@ -99,7 +99,7 @@ def test_pasted_reviews_as_text_in_english(skill, tmp_path):
     data, page = report(tmp_path / "r")
     assert data["coverage"]["rated"] == 0 and data["coverage"]["opinions"] == 16
     assert data["cards"][0]["problem"]["topic"] == "speed"
-    assert "✦ RAFIQ | Feedback Intelligence" in page and 'lang="en"' in page
+    assert "◆ RAFIQ | Feedback Intelligence" in page and 'lang="en"' in page
 
 
 def test_permission_is_required_in_quick_mode(skill, tmp_path):
