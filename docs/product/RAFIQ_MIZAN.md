@@ -1,6 +1,6 @@
 # Rafiq Finance | رفيق المال
 
-<img src="../brand/2a-ra-eyes.svg" alt="Rafiq" width="80">
+<img src="../brand/mark.svg" alt="Rafiq" width="80">
 
 **Your Islamic financial companion · رفيقك في القرارات المالية الإسلامية**
 

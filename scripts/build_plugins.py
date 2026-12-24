@@ -115,7 +115,7 @@ def build() -> dict[Path, bytes]:
     files: dict[str, bytes] = {}
     for skill in SPEC["skills"]:
         files.update(_skill_files(skill))
-    files["assets/rafiq-mark.svg"] = (ROOT / "docs" / "brand" / "2a-ra-eyes.svg").read_bytes()
+    files["assets/rafiq-mark.svg"] = (ROOT / "docs" / "brand" / "mark.svg").read_bytes()
     files["LICENSE"] = (ROOT / "LICENSE").read_bytes()
     files["NOTICE"] = (ROOT / "NOTICE").read_bytes()
     files["CREATOR.md"] = (ROOT / "docs" / "CREATOR.md").read_bytes()

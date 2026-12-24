@@ -31,7 +31,7 @@ The Rafiq Manager is not packaged: it routes inside this repository. The X-Ray s
 
 1. Install, then open a **new** conversation without mentioning Rafiq; ask «حلل آراء عملائي».
 2. Record: skill picked automatically or needs explicit invocation (`$rafiq-business-xray`, `/rafiq-business-xray`),
-   header `✦ رفيق | Feedback Intelligence` shown, capability announced only when used, attribution in the report.
+   header `◆ رفيق | Feedback Intelligence` shown, capability announced only when used, attribution in the report.
 3. Run the X-Ray on `examples/business-xray/nile-bean/feedback.csv`; check the speed problem card and the R&D offer.
 4. Say «فعّل Rafiq R&D»; check it asks before searching, then that sources come from `research.py` and are verified.
 5. Uninstall and confirm the skills are gone.

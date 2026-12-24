@@ -35,7 +35,7 @@ export function RafiqHeader({children}:{children?:React.ReactNode}){
 
 // Branded header line for a main result card. `capability` is shown only when it is really in use.
 export function RafiqCardHeader({capability}:{capability?:string}){
- return <div className="rafiq-card-head"><a href={platformUrl} className="rafiq-mark" aria-label="رفيق — الصفحة الرئيسية"><span aria-hidden="true">✦</span> {ID.family.ar} <span className="sep">|</span> {ID.product.ar}</a>{capability&&<span className="rafiq-cap">{capability}</span>}</div>;
+ return <div className="rafiq-card-head"><a href={platformUrl} className="rafiq-mark" aria-label="رفيق — الصفحة الرئيسية"><span aria-hidden="true">◆</span> {ID.family.ar} <span className="sep">|</span> {ID.product.ar}</a>{capability&&<span className="rafiq-cap">{capability}</span>}</div>;
 }
 
 export function RafiqSignature(){

@@ -2,6 +2,9 @@
 
 Semantic versioning. Skill versions are listed in each release's README.
 
+## 1.0.0-rc.2 (release candidate, not published)
+- Rafiq identity kit v2.0.0: new mark, story and colours; the text mark is ◆.
+
 ## 1.0.0-rc.1 (release candidate, not published)
 - Review fixes: R&D no longer grades natural or quasi experiments as experiments; sources are labelled
   "DOI verified" (the paper exists), not "verified"; scholarly API responses are size-capped.

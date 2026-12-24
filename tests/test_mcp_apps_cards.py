@@ -38,10 +38,10 @@ def test_identity_card_and_text_fallback(env):
     token = _token(client, state)
     result = _call(client, token, "show_rafiq", {"language": "en"})
     sc = result["structuredContent"]
-    assert sc["identity"]["header"] == "✦ RAFIQ | Feedback Intelligence"
+    assert sc["identity"]["header"] == "◆ RAFIQ | Feedback Intelligence"
     assert sc["identity"]["destination"].startswith("https://") and sc["identity"]["version"] == rafiq.IDENTITY_VERSION
     text = result["content"][0]["text"]
-    assert text.startswith(f"[✦ RAFIQ | Feedback Intelligence]({sc['identity']['destination']})")
+    assert text.startswith(f"[◆ RAFIQ | Feedback Intelligence]({sc['identity']['destination']})")
     assert text.endswith(rafiq.ATTRIBUTION)
 
 
@@ -96,7 +96,7 @@ def test_rd_card_flags_unverified_sources_and_refuses_bad_input(env):
 
 def test_mark_is_the_approved_brand_mark():
     assert (ROOT / "cfi" / "assets" / "mcp_apps" / "rafiq-mark.svg").read_bytes() == \
-        (ROOT / "docs" / "brand" / "2a-ra-eyes.svg").read_bytes()
+        (ROOT / "docs" / "brand" / "mark.svg").read_bytes()
 
 
 # --- Public, data-free endpoint (for hosts that only support OAuth or no auth) ---------------------------------

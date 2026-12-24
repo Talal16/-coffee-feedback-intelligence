@@ -1,14 +1,14 @@
 // Rafiq brand marks. Files live in public/brand (copies of docs/brand). Expression follows message type.
-export type RafiqExpression = "default" | "thinking" | "happy" | "celebrate" | "alert" | "away" | "wink";
+export type RafiqExpression = "default" | "thinking" | "happy" | "celebrate" | "alert" | "away" | "tip";
 
 const FILES: Record<RafiqExpression, string> = {
-  default: "2a-ra-eyes.svg",
-  thinking: "e-thinking.svg",
-  happy: "e-happy.svg",
-  celebrate: "e-celebrate.svg",
-  alert: "e-alert.svg",
-  away: "e-away.svg",
-  wink: "2b-ra-wink.svg",
+  default: "mark.svg",
+  thinking: "state-thinking.svg",
+  happy: "state-happy.svg",
+  celebrate: "state-celebrate.svg",
+  alert: "state-alert.svg",
+  away: "state-away.svg",
+  tip: "state-tip.svg",
 };
 
 // Message type -> expression. Unknown types fall back to the default mark.
@@ -24,8 +24,8 @@ const BY_TYPE: Record<RafiqMessageType, RafiqExpression> = {
   approval_needed: "alert",
   outside_hours: "away",
   paused: "away",
-  tip: "wink",
-  reminder: "wink",
+  tip: "tip",
+  reminder: "tip",
 };
 
 export function expressionFor(type?: RafiqMessageType | null): RafiqExpression {

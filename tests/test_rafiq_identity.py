@@ -95,10 +95,10 @@ def test_python_identity_matches_canonical_and_reports_are_branded():
 
     identity = json.loads(build.CANONICAL.read_text(encoding="utf-8"))
     assert rafiq.IDENTITY_VERSION == identity["identity_version"]
-    assert rafiq.header() == "✦ رفيق | Feedback Intelligence"
+    assert rafiq.header() == "◆ رفيق | Feedback Intelligence"
     assert f"identity kit v{identity['identity_version']}" in rafiq.PERSONA
     signed = rafiq.sign("body", language="en")
-    assert signed.endswith(rafiq.ATTRIBUTION) and "✦ by Rafiq — Feedback Intelligence" in signed
+    assert signed.endswith(rafiq.ATTRIBUTION) and "◆ by Rafiq — Feedback Intelligence" in signed
     assert rafiq.sign(signed) == signed  # signed once only
 
 
@@ -108,3 +108,32 @@ def test_identity_kit_comes_first_so_direct_invocation_is_branded():
         sections = [m.start() for m in __import__("re").finditer(r"^## ", text, __import__("re").M)]
         assert sections and text[sections[0]:].startswith("## Rafiq identity kit"), skill.parent.name
         assert "also when this skill is invoked directly" in text, skill.parent.name
+
+
+def test_brand_assets_match_the_script_and_old_marks_are_gone():
+    from scripts import build_brand_assets as assets
+
+    assert assets.main(["--check"]) == 0
+    for folder in (ROOT / "docs" / "brand", ROOT / "apps" / "dashboard" / "public" / "brand",
+                   ROOT / "apps" / "customer-portal" / "public" / "brand"):
+        assert not list(folder.glob("2?-ra-*.svg")) and not list(folder.glob("e-*.svg"))
+
+
+def test_both_letters_of_the_mark_are_the_same_stroke():
+    """The story says you and Rafiq are equal: rotating r by 180 degrees must give ra."""
+    import re
+
+    from scripts import build_brand_assets as assets
+
+    def points(path):  # end points only; H and V carry one coordinate
+        x = y = 0.0
+        out = []
+        for cmd, args in re.findall(r"([MVHA])([^MVHA]*)", path):
+            n = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", args)]
+            x, y = {"M": lambda: (n[0], n[1]), "V": lambda: (x, n[0]), "H": lambda: (n[0], y),
+                    "A": lambda: (n[5], n[6])}[cmd]()
+            out.append((x, y))
+        return out
+
+    turned = [(400 - x, 400 - y) for x, y in points(assets.R_YOU)]
+    assert turned == points(assets.RA_RAFIQ)

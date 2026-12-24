@@ -1,7 +1,7 @@
 // Generated from docs/brand/rafiq-identity.json by scripts/build_rafiq_identity.py.
 // Do not edit by hand; change the canonical JSON and re-run the script.
 export const RAFIQ_IDENTITY = {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "family": {
     "ar": "رفيق",
     "en": "RAFIQ"
@@ -17,12 +17,12 @@ export const RAFIQ_IDENTITY = {
     "display_en": "Rafiq Finance"
   },
   "header": {
-    "ar": "✦ رفيق | Finance",
-    "en": "✦ RAFIQ | Finance"
+    "ar": "◆ رفيق | Finance",
+    "en": "◆ RAFIQ | Finance"
   },
   "signature": {
-    "ar": "✦ بواسطة رفيق — Finance",
-    "en": "✦ by Rafiq — Finance"
+    "ar": "◆ بواسطة رفيق — Finance",
+    "en": "◆ by Rafiq — Finance"
   },
   "platformUrl": null,
   "attribution": {
@@ -31,10 +31,12 @@ export const RAFIQ_IDENTITY = {
     "creator": "Talal Ibrahim"
   },
   "palette": {
-    "status": "approved (docs/brand/README.md)",
+    "status": "approved 2026-12-24 (docs/brand/README.md)",
     "brand": "#0F5E5A",
-    "surface": "#F5EDE3",
-    "ink": "#2B1E17",
+    "brand_light": "#5FB8AE",
+    "surface": "#EEF1F0",
+    "ink": "#12211F",
+    "muted": "#55625F",
     "accent": "#D99A1E",
     "success": "#3F7D5A",
     "danger": "#B3412E"

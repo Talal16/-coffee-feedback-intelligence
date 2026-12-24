@@ -77,6 +77,9 @@ Skill `{skill_id}` ({spec["role"]}) is part of the Rafiq family ({identity["fami
 Its product line is **{product["display_ar"]} | {product["display_en"]}**.
 Brand promise: **{identity["promise"]["ar"]}** — {identity["promise"]["en"]}
 
+If someone asks what the logo means, use this wording only: **{identity["story"]["ar"]}** {identity["story"]["detail_ar"]}
+({identity["story"]["en"]} {identity["story"]["detail_en"]})
+
 This file is generated. Do not restate or change Rafiq's name, branding, attribution or response rules
 inside the skill; change `{CANONICAL_REL}` and regenerate.
 
